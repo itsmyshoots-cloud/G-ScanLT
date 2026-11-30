@@ -531,6 +531,7 @@ function isAutoActualBrand(plan){
 }
 function getSerialRangeCount(startValue,endValue){
   var start=String(startValue||'').trim(),end=String(endValue||'').trim();
+  if(!start&&!end)return 0;
   if(!start||!end)return null;
   var startMatch=start.match(/^(.*?)(\d+)$/),endMatch=end.match(/^(.*?)(\d+)$/);
   if(!startMatch||!endMatch||startMatch[1]!==endMatch[1])return null;
