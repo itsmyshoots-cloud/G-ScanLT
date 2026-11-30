@@ -3714,3 +3714,27 @@ body.overview-chart-modal-active{overflow:hidden!important}
 .plan-overtime-panel .field{min-width:0}
 .plan-overtime-panel .paneltitle[style]{margin-top:12px!important;padding-top:12px;border-top:1px solid #e2eaf4}
 .plan-overtime-panel .sub{font-size:12px;line-height:1.45}
+
+
+/* Compact, orderly overtime section in the production plan editor. */
+.plan-overtime-panel{margin:12px 0 16px;padding:13px 16px;border:1px solid #d9e4f2;border-radius:12px;background:#f8fbff}
+.plan-ot-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:30px}
+.plan-ot-heading>div{display:flex;align-items:baseline;gap:8px}
+.plan-ot-heading h3{margin:0;font-size:15px;font-weight:750;color:#1f2c3d}
+.plan-ot-heading>div>span{font-size:12px;color:#78879b}
+.plan-overtime-panel .plan-ot-enable{display:inline-flex;align-items:center;gap:8px;margin:0;font-size:13px;font-weight:700;color:#26364b;white-space:nowrap;cursor:pointer}
+.plan-overtime-panel .plan-ot-enable input{width:17px;height:17px;margin:0;accent-color:#3978f6}
+#planOtFields{padding-top:12px}
+#planOtFields.hidden{display:none!important}
+.plan-ot-fields{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;align-items:end}
+.plan-ot-fields .field,.plan-ot-break-fields .field{min-width:0;margin:0}
+.plan-ot-fields .field label,.plan-ot-break-fields .field label{display:block;margin-bottom:5px;font-size:12px;color:#63748b}
+.plan-ot-fields input,.plan-ot-break-fields input{min-width:0}
+.plan-ot-break{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-top:12px;padding-top:10px;border-top:1px solid #e4ebf4}
+.plan-ot-break-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px;flex:1;max-width:560px}
+.plan-ot-break-fields.hidden{display:none!important}
+.plan-overtime-panel+.plan-break-panel{margin-top:12px}
+.plan-overtime-panel .time-picker-group,.plan-overtime-panel .time-picker{max-width:100%}
+.plan-overtime-panel .plan-ot-enable:hover{color:#1d5ed8}
+@media(max-width:760px){.plan-overtime-panel{padding:12px}.plan-ot-fields{grid-template-columns:1fr 1fr}.plan-ot-fields .field:last-child{grid-column:1/-1}.plan-ot-break{flex-direction:column;gap:10px}.plan-ot-break-fields{width:100%;max-width:none}}
+@media(max-width:430px){.plan-ot-fields,.plan-ot-break-fields{grid-template-columns:1fr}.plan-ot-heading{align-items:flex-start}}
