@@ -1811,7 +1811,8 @@ function renderOverviewHourlyDetails(filteredPlans){
 }
 function renderOverviewChart(filteredPlans){
   var host=document.getElementById('overviewBarChart');if(!host)return;
-  var filtered=filteredPlans||getOverviewPlans();
+  /* An empty array can be a stale pre-load render argument. Re-read the current filter result after data refresh. */
+  var filtered=Array.isArray(filteredPlans)&&filteredPlans.length?filteredPlans:getOverviewPlans();
   renderOverviewChartPlanDetails([]);
   if(!filtered.length){host.innerHTML='<div class="chart-empty">No published or completed plans match these filters.</div>';return;}
   function renderPlanGraph(p){
