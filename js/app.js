@@ -286,7 +286,7 @@ function renderPlans(){
     }).join(', ');
     return '<div class="plan"><h3>'+escapeHtml(p.line)+' · '+escapeHtml(p.brand||'Unbranded')+' · '+escapeHtml(p.product)+' · '+escapeHtml(p.model||p.product)+'</h3>'+
       '<div class="planmeta">'+escapeHtml(p.date)+' · '+escapeHtml(p.shift)+'<br>Target: '+p.qty+' units · '+getPlanActual(p)+' actual · '+getPlanGrossProduced(p)+' gross · '+p.rejection+' originally rejected · '+getPlanReworkCompleted(p)+' rework completed · Manpower: '+(Number(p.manpowerCount)||'—')+'<br>'+
-      escapeHtml(formatTime12(p.start))+'–'+escapeHtml(formatTime12(p.end))+' · '+escapeHtml(p.supervisor||'Unassigned')+' · Manpower: '+(Number(p.manpowerCount)||'Not recorded')+' people'+
+      escapeHtml(formatTime12(p.start))+'–'+escapeHtml(formatTime12(p.end))+' · '+escapeHtml(p.supervisor||'Unassigned')+
       (breakText?'<br><span class="plan-break-visible">Breaks: '+escapeHtml(breakText)+'</span>':'')+'</div>'+
       '<div class="planbottom"><span class="pill '+(p.status==='Draft'?'warn':'')+'">'+escapeHtml(p.status)+'</span><div class="filters">'+
       '<button class="btn" onclick="viewPlan(\''+p.id+'\')">View</button>'+
@@ -1750,7 +1750,7 @@ function renderOverviewPlanStatusCards(){
   if(!rows.length){host.innerHTML='<div class="overview-empty">No plans match these filters.</div>';return;}
   host.innerHTML=rows.map(function(p){
     var status=getPlanStatusLabel(p),actual=getPlanActual(p),completed=getPlanReworkCompleted(p),pct=Number(p.qty)?Math.min(100,Math.round(actual/Number(p.qty)*100)):0;
-    return '<article class="overview-plan-status-row"><div class="overview-plan-status-main"><strong>'+escapeHtml(p.line)+' · '+escapeHtml(p.shift)+'</strong><span>'+escapeHtml(p.product||'—')+' / '+escapeHtml(p.model||'—')+'</span></div><span class="overview-state '+status.toLowerCase().replace(/\s+/g,'-')+'">'+escapeHtml(status)+'</span><div class="overview-mini-progress"><i style="width:'+pct+'%"></i></div><small>'+pct+'% · '+actual+' actual / '+(Number(p.qty)||0)+' planned · '+(Number(p.manpowerCount)||'Manpower n/a')+' people · '+completed+' rework completed</small></article>';
+    return '<article class="overview-plan-status-row"><div class="overview-plan-status-main"><strong>'+escapeHtml(p.line)+' · '+escapeHtml(p.shift)+'</strong><span>'+escapeHtml(p.product||'—')+' / '+escapeHtml(p.model||'—')+'</span></div><span class="overview-state '+status.toLowerCase().replace(/\s+/g,'-')+'">'+escapeHtml(status)+'</span><div class="overview-mini-progress"><i style="width:'+pct+'%"></i></div><small>'+pct+'% · '+actual+' actual / '+(Number(p.qty)||0)+' planned · Manpower: '+(Number(p.manpowerCount)>0?Number(p.manpowerCount)+' people':'not recorded')+' · '+completed+' rework completed</small></article>';
   }).join('');
 }
 function renderOverviewSummary(filteredPlans){
