@@ -3454,3 +3454,105 @@ html,body{max-width:100%;overflow-x:hidden}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior:auto!important; animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; }
 }
+
+
+/* Mobile correction: align production-plan filters and keep card actions on one row. */
+@media (max-width: 760px) {
+  #plans .workspace-filter-grid.plan-filter-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-auto-flow: row;
+    grid-auto-rows: minmax(0, auto);
+    align-items: start !important;
+    column-gap: 10px !important;
+    row-gap: 12px !important;
+  }
+  #plans .workspace-filter-grid.plan-filter-grid > .workspace-filter-field {
+    display: flex !important;
+    flex-direction: column !important;
+    align-self: start !important;
+    justify-self: stretch !important;
+    align-items: stretch !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    gap: 6px !important;
+    line-height: 1.25 !important;
+  }
+  #plans .workspace-filter-grid.plan-filter-grid > .workspace-filter-field > span {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    min-height: 14px;
+    margin: 0 !important;
+    padding: 0 !important;
+    line-height: 14px !important;
+    transform: none !important;
+  }
+  #plans #planDateFilter,
+  #plans #planLineFilter,
+  #plans #planShiftFilter,
+  #plans #planStatusFilter,
+  #plans #planSearchFilter {
+    display: block !important;
+    box-sizing: border-box !important;
+    position: relative !important;
+    inset: auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    height: 46px !important;
+    min-height: 46px !important;
+    margin: 0 !important;
+    transform: none !important;
+    vertical-align: top !important;
+  }
+  #plans .workspace-filter-grid.plan-filter-grid > .plan-search-field {
+    grid-column: 1 / -1 !important;
+  }
+  #plans .plan .planbottom {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    gap: 9px !important;
+    width: 100% !important;
+  }
+  #plans .plan .planbottom > .pill {
+    align-self: flex-start !important;
+  }
+  #plans .plan .planbottom > .filters {
+    display: grid !important;
+    grid-auto-flow: column !important;
+    grid-auto-columns: minmax(0, 1fr) !important;
+    grid-template-columns: none !important;
+    align-items: stretch !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    gap: 8px !important;
+    flex-wrap: nowrap !important;
+  }
+  #plans .plan .planbottom > .filters > .btn {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 44px !important;
+    padding: 8px 4px !important;
+    margin: 0 !important;
+    white-space: nowrap !important;
+    font-size: 12px !important;
+    flex: initial !important;
+  }
+}
+@media (max-width: 390px) {
+  #plans .workspace-filter-grid.plan-filter-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  #plans .workspace-filter-grid.plan-filter-grid > .plan-search-field {
+    grid-column: auto !important;
+  }
+}
