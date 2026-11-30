@@ -3679,3 +3679,11 @@ body.overview-chart-modal-active{overflow:hidden!important}
 .plan-chart-shift-legend span{display:inline-flex;align-items:center;gap:6px}
 .plan-chart-shift-legend i{display:inline-block;width:13px;height:13px;border-radius:3px;background:#f0f7ff;border:1px solid #c7dff5}
 .plan-chart-shift-legend i.overtime{background:#fff0d9;border-color:#f0c98c}
+
+
+/* Inline overtime section within the production-plan editor. */
+.plan-overtime-panel{margin-top:16px;border:1px solid #d9e5f2;border-radius:14px;padding:16px;background:#fbfdff}
+.plan-overtime-panel .plan-form-footer{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:14px}
+.plan-overtime-panel .paneltitle label{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:650}
+.plan-overtime-panel .paneltitle input{width:17px;height:17px}
+@media(max-width:760px){.plan-overtime-panel .plan-main-fields,.plan-overtime-panel .plan-break-fields{grid-template-columns:minmax(0,1fr)!important}}
