@@ -1002,6 +1002,8 @@ function planForm(p=null){
   var breaks=Array.isArray(p?.breakTimes)?p.breakTimes:[];
   var slots=timeSlots(start24,end24,breaks);
   var targets=Array.isArray(p?.hourTargets)?p.hourTargets:slots.map(function(){return 0;});
+  var otSlots=p?.overtime&&p.overtime.status==='scheduled'?timeSlots(p.overtime.start,p.overtime.end,p.overtime.breakTimes||[]):[];
+  var otTargets=otSlots.map(function(_,i){return Number(targets[Number(p.overtime.startHourIndex||0)+i])||0;});
   if(!slots.length)return toast('Choose valid shift times and break timings.');
   modal.classList.remove('modalback-rework');
   modal.innerHTML='<div class="modal plan-form-modal"><div class="plan-form-scroll"><h2>'+(p?'Edit Production Plan':'Create Production Plan')+'</h2>'+
@@ -1021,11 +1023,11 @@ function planForm(p=null){
     '<div class="panel plan-break-panel"><div class="paneltitle"><div><h3>Break timings</h3><small>Breaks are excluded from hourly production targets.</small></div><button class="btn plan-break-add" type="button" onclick="addPlanBreak()">＋ Add break</button></div>'+
       '<div id="planBreakRows">'+breaks.map(function(br,i){return '<div class="plan-break-row" data-break-index="'+i+'"><div class="plan-break-title"><strong>Break '+(i+1)+'</strong><button class="btn plan-break-remove" type="button" onclick="removePlanBreak('+i+')">Remove</button></div><div class="plan-break-fields"><div class="field"><label>Break starts</label>'+timePickerMarkup('planBreak'+i+'Start',br.start_time||br.start,'rebuildHourlyPlan()')+'</div><div class="field"><label>Break ends</label>'+timePickerMarkup('planBreak'+i+'End',br.end_time||br.end,'rebuildHourlyPlan()')+'</div></div></div>';}).join('')+'</div>'+
       '<div class="plan-break-empty '+(breaks.length?'hidden':'')+'" id="planBreakEmpty">No breaks added. Select Add break to schedule tea, lunch or other breaks.</div></div>'+
-    '<div class="panel plan-hour-panel"><div class="paneltitle"><h3>Hourly planned quantity</h3><span id="planIntervalCount">'+slots.length+' working intervals</span></div>'+
+    '<div class="panel plan-hour-panel"><div class="paneltitle"><h3>Hourly planned quantity</h3><span id="planIntervalCount">'+(slots.length+otSlots.length)+' working intervals</span></div>'+
       '<div class="field plan-default-qty"><label for="defaultHourlyQty">Default planned quantity for every interval</label><input id="defaultHourlyQty" type="number" min="0" inputmode="numeric" value="'+(targets.length?Number(targets[0])||0:0)+'" placeholder="Enter hourly target" oninput="fillAllHourlyTargets(this.value)"/>'+
       '<small>Break periods are skipped automatically. The last interval can be shorter than one hour.</small></div>'+
-      '<div id="hourtargetfields" class="hourly-target-grid">'+slots.map(function(slot,i){return '<div class="field"><label>'+escapeHtml(slot)+'</label><input class="targetqty" type="number" min="0" inputmode="numeric" value="'+(Number(targets[i])||0)+'"/></div>';}).join('')+'</div>'+
-      '<div class="plan-total-row">Total shift plan: <strong id="planTotal">'+targets.reduce(function(a,b){return a+(Number(b)||0);},0)+'</strong> units</div></div>'+
+      '<div id="hourtargetfields" class="hourly-target-grid">'+slots.map(function(slot,i){return '<div class="field"><label>'+escapeHtml(slot)+'</label><input class="targetqty" type="number" min="0" inputmode="numeric" value="'+(Number(targets[i])||0)+'"/></div>';}).join('')+(otSlots.length?'<div class="hourly-target-section-label">OT planned quantities</div>'+otSlots.map(function(slot,i){return '<div class="field ot-hour-target"><label>'+escapeHtml(slot)+' · OT</label><input class="ot-targetqty" type="number" value="'+otTargets[i]+'" readonly aria-label="OT planned quantity '+escapeHtml(slot)+'"/></div>';}).join(''):'')+'</div>'+
+      '<div class="plan-total-row">Total planned including OT: <strong id="planTotal">'+targets.reduce(function(a,b){return a+(Number(b)||0);},0)+otTargets.reduce(function(a,b){return a+(Number(b)||0);},0)+'</strong> units</div></div>'+
     '</div>'+    (p&&['Active','Draft','Published'].indexOf(p.status)>=0&&(window.pmCurrentRole==='admin'||window.pmIsSuperAdmin)?'<div class="panel plan-overtime-panel"><div class="paneltitle"><div><h3>Overtime</h3><small>Enable overtime for this production plan.</small></div><label class="plan-ot-enable"><input id="planOtEnabled" type="checkbox" '+(p.overtime&&p.overtime.status==='scheduled'?'checked':'')+' onchange="togglePlanOvertimeFields()"/> Enable OT</label></div>'+
       '<div id="planOtFields" class="'+(p.overtime&&p.overtime.status==='scheduled'?'':'hidden')+'"><div class="formgrid plan-main-fields"><div class="field"><label>OT start time</label>'+timePickerMarkup('otstart',p.overtime?p.overtime.start:p.end,'')+'</div><div class="field"><label>OT end time</label>'+timePickerMarkup('otend',p.overtime?p.overtime.end:(addMinutesToTime(p.end,120)||'19:00'),'')+'</div><div class="field"><label for="otmanpower">Workers retained for OT</label><input id="otmanpower" type="number" min="1" max="'+Number(p.manpowerCount||9999)+'" step="1" value="'+(p.overtime?p.overtime.retainedManpower:'')+'" placeholder="Number staying for OT"/></div></div>'+
       '<div class="paneltitle" style="margin-top:12px"><div><strong>OT break</strong><small>Optional; excluded from OT working intervals.</small></div><label class="plan-ot-enable"><input id="otBreakEnabled" type="checkbox" '+(p.overtime&&p.overtime.breakTimes&&p.overtime.breakTimes.length?'checked':'')+' onchange="toggleOvertimeBreakFields()"/> Include break</label></div>'+
@@ -1060,7 +1062,7 @@ function pModelLookup(b,x){return productModels[b+'|'+x]||'';}function openPlanM
   if(field&&selected)field.value=selected;
   if(menu)menu.classList.add('hidden');
 }
-function updatePlanTotal(){let total=[...document.querySelectorAll('.targetqty')].reduce((sum,x)=>sum+Math.max(0,Number(x.value)||0),0);let el=document.getElementById('planTotal');if(el)el.textContent=total;}function fillAllHourlyTargets(value){let qty=Math.max(0,Number(value)||0);document.querySelectorAll('.targetqty').forEach(x=>x.value=qty);updatePlanTotal();}
+function updatePlanTotal(){let total=[...document.querySelectorAll('.targetqty,.ot-targetqty')].reduce((sum,x)=>sum+Math.max(0,Number(x.value)||0),0);let el=document.getElementById('planTotal');if(el)el.textContent=total;}function fillAllHourlyTargets(value){let qty=Math.max(0,Number(value)||0);document.querySelectorAll('.targetqty').forEach(x=>x.value=qty);updatePlanTotal();}
 function rebuildHourlyPlan(){
   var start=parseTime24(getTimePickerValue('pstart'));
   var end=parseTime24(getTimePickerValue('pend'));
@@ -1083,12 +1085,20 @@ function rebuildHourlyPlan(){
   });
   var defaultQty=Math.max(0,Number(document.getElementById('defaultHourlyQty')?.value)||0);
   container.className='hourly-target-grid';
-  container.innerHTML=slots.map(function(slot){
+  var regularHtml=slots.map(function(slot){
     var value=Object.prototype.hasOwnProperty.call(previous,slot)?previous[slot]:defaultQty;
     return '<div class="field"><label>'+escapeHtml(slot)+'</label><input class="targetqty" type="number" min="0" inputmode="numeric" value="'+value+'"/></div>';
   }).join('');
+  var otHtml='';
+  if(document.getElementById('planOtEnabled')?.checked){
+    var otStart=parseTime24(getTimePickerValue('otstart')),otEnd=parseTime24(getTimePickerValue('otend'));
+    var otBreaks=getOvertimeBreaks(),otIntervals=otStart&&otEnd?timeSlots(otStart,otEnd,otBreaks):[];
+    var average=slots.length?Math.round(slots.reduce(function(total,label){return total+(Object.prototype.hasOwnProperty.call(previous,label)?previous[label]:defaultQty);},0)/slots.length):defaultQty;
+    if(otIntervals.length)otHtml='<div class="hourly-target-section-label">OT planned quantities · estimated</div>'+otIntervals.map(function(label){return '<div class="field ot-hour-target"><label>'+escapeHtml(label)+' · OT</label><input class="ot-targetqty" type="number" value="'+average+'" readonly/></div>';}).join('');
+  }
+  container.innerHTML=regularHtml+otHtml;
   container.querySelectorAll('.targetqty').forEach(function(x){x.addEventListener('input',updatePlanTotal);});
-  var count=document.getElementById('planIntervalCount');if(count)count.textContent=slots.length+' working intervals';
+  var count=document.getElementById('planIntervalCount');if(count)count.textContent=slots.length+' regular'+(container.querySelectorAll('.ot-targetqty').length?' + '+container.querySelectorAll('.ot-targetqty').length+' OT':'')+' intervals';
   var empty=document.getElementById('planBreakEmpty');if(empty)empty.classList.toggle('hidden',breaks.length>0);
   updatePlanTotal();
 }
