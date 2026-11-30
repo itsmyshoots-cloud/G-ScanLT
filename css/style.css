@@ -3738,3 +3738,5 @@ body.overview-chart-modal-active{overflow:hidden!important}
 .plan-overtime-panel .plan-ot-enable:hover{color:#1d5ed8}
 @media(max-width:760px){.plan-overtime-panel{padding:12px}.plan-ot-fields{grid-template-columns:1fr 1fr}.plan-ot-fields .field:last-child{grid-column:1/-1}.plan-ot-break{flex-direction:column;gap:10px}.plan-ot-break-fields{width:100%;max-width:none}}
 @media(max-width:430px){.plan-ot-fields,.plan-ot-break-fields{grid-template-columns:1fr}.plan-ot-heading{align-items:flex-start}}
+
+@media(min-width:761px){.plan-form-modal{width:min(1080px,calc(100vw - 32px))!important;max-width:1080px!important}.plan-form-scroll{padding-left:24px;padding-right:24px}}
