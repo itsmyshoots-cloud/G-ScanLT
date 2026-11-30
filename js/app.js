@@ -1809,6 +1809,76 @@ function renderOverviewHourlyDetails(filteredPlans){
     return '<tr><td>'+escapeHtml(r.date)+'</td><td><strong>'+escapeHtml(r.line)+'</strong><small class="overview-cell-sub">'+escapeHtml(r.shift)+'</small></td><td>'+escapeHtml([r.brand,r.product,r.model].filter(Boolean).join(' · '))+'</td><td>'+escapeHtml(r.hour)+'</td><td>'+r.target+'</td><td>'+r.grossProduced+'</td><td>'+r.actual+'</td><td>'+r.rejected+'</td><td>'+r.reworkCompleted+'</td><td><span class="overview-entry-state '+(r.recorded?'recorded':'not-recorded')+'">'+(r.recorded?'Recorded':'Not recorded')+'</span></td></tr>';
   }).join('')||'<tr><td colspan="10" class="overview-table-empty">No scheduled hours match the selected filters.</td></tr>';
 }
+var overviewChartModalOpen=false;
+var overviewChartModalHistoryPending=false;
+function openOverviewChartModal(card){
+  if(overviewChartModalOpen||!card)return;
+  var overlay=document.createElement('div');
+  overlay.className='overview-chart-modal-overlay';
+  overlay.id='overviewChartModal';
+  overlay.setAttribute('role','dialog');
+  overlay.setAttribute('aria-modal','true');
+  overlay.setAttribute('aria-label','Expanded hourly production graph');
+  var dialog=document.createElement('div');
+  dialog.className='overview-chart-modal-dialog';
+  var close=document.createElement('button');
+  close.type='button';close.className='overview-chart-modal-close';
+  close.setAttribute('aria-label','Close expanded graph');close.innerHTML='×';
+  var content=document.createElement('div');
+  content.className='overview-chart-modal-content';
+  var clone=card.cloneNode(true);
+  clone.removeAttribute('role');clone.removeAttribute('tabindex');
+  clone.classList.add('overview-chart-modal-card');
+  content.appendChild(clone);
+  dialog.appendChild(close);dialog.appendChild(content);overlay.appendChild(dialog);
+  document.body.appendChild(overlay);
+  document.body.classList.add('overview-chart-modal-active');
+  overviewChartModalOpen=true;
+  close.addEventListener('click',function(){closeOverviewChartModal(false);});
+  overlay.addEventListener('click',function(event){
+    if(event.target===overlay)closeOverviewChartModal(false);
+  });
+  dialog.addEventListener('click',function(event){event.stopPropagation();});
+  if(window.history&&window.history.pushState){
+    window.history.pushState({overviewChartModal:true},'',window.location.pathname+window.location.search+'#overview-chart');
+    overviewChartModalHistoryPending=true;
+  }
+  close.focus();
+}
+function closeOverviewChartModal(fromPopState){
+  if(!overviewChartModalOpen)return;
+  var overlay=document.getElementById('overviewChartModal');
+  if(overlay)overlay.remove();
+  document.body.classList.remove('overview-chart-modal-active');
+  overviewChartModalOpen=false;
+  if(overviewChartModalHistoryPending){
+    overviewChartModalHistoryPending=false;
+    if(!fromPopState&&window.history)window.history.back();
+  }
+}
+function setupOverviewChartEnlarge(){
+  var host=document.getElementById('overviewBarChart');
+  if(!host||host.dataset.enlargeBound)return;
+  host.dataset.enlargeBound='1';
+  host.addEventListener('click',function(event){
+    var card=event.target.closest('.plan-hour-chart-card');
+    if(!card||!host.contains(card))return;
+    if(event.target.closest('button,a,input,select,textarea'))return;
+    openOverviewChartModal(card);
+  });
+  host.addEventListener('keydown',function(event){
+    if(event.key!=='Enter'&&event.key!==' ')return;
+    var card=event.target.closest('.plan-hour-chart-card');
+    if(!card||!host.contains(card))return;
+    event.preventDefault();openOverviewChartModal(card);
+  });
+  document.addEventListener('keydown',function(event){
+    if(event.key==='Escape'&&overviewChartModalOpen){event.preventDefault();closeOverviewChartModal(false);}
+  });
+  window.addEventListener('popstate',function(){
+    if(overviewChartModalOpen)closeOverviewChartModal(true);
+  });
+}
 function renderOverviewChart(filteredPlans){
   var host=document.getElementById('overviewBarChart');if(!host)return;
   /* Ignore browser event timestamps and other non-array callback arguments. */
@@ -1846,6 +1916,10 @@ function renderOverviewChart(filteredPlans){
       '<div class="plan-hour-chart-svg">'+svg.join('')+'</div></article>';
   }
   host.innerHTML='<div class="plan-hour-chart-list">'+filtered.map(renderPlanGraph).join('')+'</div>';
+  host.querySelectorAll('.plan-hour-chart-card').forEach(function(card){
+    card.setAttribute('role','button');card.setAttribute('tabindex','0');
+    card.setAttribute('aria-label','Open larger hourly graph');
+  });
 }
 function renderOverviewChartPlanDetails(){
   var host=document.getElementById('overviewChartPlanDetails');if(host)host.innerHTML='';
@@ -2147,7 +2221,7 @@ function syncAll(){
   try{renderRework();}catch(e){console.error('Rework render error',e);}
 }
 window.addEventListener('resize',function(){requestAnimationFrame(function(){renderOverviewChart(getOverviewPlans());});});window.addEventListener('pageshow',function(){requestAnimationFrame(function(){refreshOverview();});});document.getElementById('reportType')?.addEventListener('change',renderReports);
-initializeTodayDateFilters();syncAll();requestAnimationFrame(()=>{renderOverviewChart();setTimeout(renderOverviewChart,100);});
+initializeTodayDateFilters();syncAll();setupOverviewChartEnlarge();requestAnimationFrame(()=>{renderOverviewChart();setTimeout(renderOverviewChart,100);});
 
 
 /* Live factory clock: shared by Overview and Operator workspaces. */
