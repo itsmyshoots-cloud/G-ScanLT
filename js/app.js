@@ -311,7 +311,7 @@ function renderPlans(){
       ((p.status==='Draft'&&(window.pmCurrentRole==='admin'||window.pmIsSuperAdmin))||((p.status==='Published'||p.status==='Completed')&&window.pmIsSuperAdmin)?'<button class="btn" onclick="editPlan(\''+p.id+'\')">Edit</button>':'')+
       (p.status==='Draft'&&(window.pmCurrentRole==='admin'||window.pmCurrentRole==='supervisor'||window.pmIsSuperAdmin)?'<button class="btn primary" onclick="publishPlan(\''+p.id+'\')">Publish</button>':'')+
       ((window.pmIsSuperAdmin||(p.status==='Draft'&&window.pmCurrentRole==='admin'))?'<button class="btn danger" type="button" onclick="deleteProductionPlan(\''+p.id+'\')">Delete</button>':'')+
-      (p.status==='Published'&&(window.pmCurrentRole==='admin'||window.pmIsSuperAdmin)?'<button class="btn" type="button" onclick="openOvertimeModal(\\''+p.id+'\\')">OT</button>':'')+
+      (p.status==='Published'&&(window.pmCurrentRole==='admin'||window.pmIsSuperAdmin)?'<button class="btn" type="button" onclick="openOvertimeModal(\''+p.id+'\')">OT</button>':'')+
       '</div></div></div>';
   }).join('')||'<div class="panel workspace-empty"><div class="sub">'+(plans.length?'No production plans match these filters.':'No production plans have been created yet.')+'</div></div>';
 }
@@ -333,8 +333,8 @@ function openOvertimeModal(id){
     '<div class="panel plan-break-panel"><div class="paneltitle"><div><h3>OT break</h3><small>Optional. Excluded from OT hourly intervals.</small></div><label><input id="otBreakEnabled" type="checkbox" '+(enabled?'checked':'')+' onchange="toggleOvertimeBreakFields()"/> Include break</label></div>'+
     '<div id="otBreakFields" class="'+(enabled?'':'hidden')+'"><div class="plan-break-fields"><div class="field"><label>Break starts</label>'+timePickerMarkup('otbreakstart',br.start_time||br.start,'')+'</div><div class="field"><label>Break ends</label>'+timePickerMarkup('otbreakend',br.end_time||br.end,'')+'</div></div></div></div>'+
     '<div class="sub">Hourly OT intervals will be added to this existing plan automatically.</div></div><div class="plan-form-footer"><button class="btn" type="button" onclick="closePlanModal()">Close</button>'+
-    (canCancel?'<button class="btn danger" type="button" onclick="cancelPlanOvertime(\\''+p.id+'\\')">Cancel OT</button>':'')+
-    '<button class="btn primary" type="button" onclick="savePlanOvertime(\\''+p.id+'\\')">Save OT</button></div></div>';
+    (canCancel?'<button class="btn danger" type="button" onclick="cancelPlanOvertime(\''+p.id+'\')">Cancel OT</button>':'')+
+    '<button class="btn primary" type="button" onclick="savePlanOvertime(\''+p.id+'\')">Save OT</button></div></div>';
   modal.classList.remove('hidden');
 }
 function toggleOvertimeBreakFields(){document.getElementById('otBreakFields')?.classList.toggle('hidden',!document.getElementById('otBreakEnabled')?.checked);}
