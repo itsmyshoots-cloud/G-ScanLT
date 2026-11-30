@@ -2847,3 +2847,11 @@ html,body{max-width:100%;overflow-x:hidden}
     width:980px!important;
   }
 }
+
+
+/* Rework workspace: selection-only column, no serial-number column */
+.rw-modern-unit-table{min-width:1000px}
+.rw-modern-unit-table th:first-child,
+.rw-modern-unit-table td.rw-select-cell{width:42px;min-width:42px;max-width:42px;text-align:center;padding-left:8px;padding-right:8px}
+.rw-modern-unit-table td.rw-select-cell input[type="checkbox"]{display:inline-block;width:16px;height:16px;margin:0;vertical-align:middle;cursor:pointer}
+.rw-bulk-unit-preview span{font-family:inherit}
