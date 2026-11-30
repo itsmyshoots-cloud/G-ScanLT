@@ -3672,3 +3672,10 @@ body.overview-chart-modal-active{overflow:hidden!important}
 .overtime-form-modal .paneltitle label{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:650}
 .overtime-form-modal .paneltitle input{width:17px;height:17px}
 @media(max-width:760px){.overtime-form-modal .plan-main-fields{grid-template-columns:minmax(0,1fr)!important}.overtime-form-modal .plan-break-fields{grid-template-columns:minmax(0,1fr)!important}}
+
+
+/* Distinguish regular and overtime periods in hourly production charts. */
+.plan-chart-shift-legend{display:flex;flex-wrap:wrap;gap:14px;margin:8px 0 10px;color:#526277;font-size:12px;font-weight:650}
+.plan-chart-shift-legend span{display:inline-flex;align-items:center;gap:6px}
+.plan-chart-shift-legend i{display:inline-block;width:13px;height:13px;border-radius:3px;background:#f0f7ff;border:1px solid #c7dff5}
+.plan-chart-shift-legend i.overtime{background:#fff0d9;border-color:#f0c98c}
