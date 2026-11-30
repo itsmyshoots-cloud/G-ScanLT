@@ -291,9 +291,36 @@ function renderPlans(){
       '<div class="planbottom"><span class="pill '+(p.status==='Draft'?'warn':'')+'">'+escapeHtml(p.status)+'</span><div class="filters">'+
       '<button class="btn" onclick="viewPlan(\''+p.id+'\')">View</button>'+
       (p.status==='Draft'?'<button class="btn" onclick="editPlan(\''+p.id+'\')">Edit</button><button class="btn primary" onclick="publishPlan(\''+p.id+'\')">Publish</button>':'')+
+      ((window.pmIsSuperAdmin||(p.status==='Draft'&&window.pmCurrentRole==='admin'))?'<button class="btn danger" type="button" onclick="deleteProductionPlan(\''+p.id+'\')">Delete</button>':'')+
       '</div></div></div>';
   }).join('')||'<div class="panel workspace-empty"><div class="sub">'+(plans.length?'No production plans match these filters.':'No production plans have been created yet.')+'</div></div>';
 }
+async function deleteProductionPlan(id){
+  var p=plans.find(function(x){return String(x.id)===String(id);});
+  if(!p)return toast('Production plan not found.');
+  var isSuper=!!window.pmIsSuperAdmin;
+  var canDeleteDraft=p.status==='Draft'&&window.pmCurrentRole==='admin';
+  if(!isSuper&&!canDeleteDraft){
+    return toast(p.status==='Draft'
+      ?'Only an Admin or Super Admin can delete a draft plan.'
+      :'Only a Super Admin can delete a published or completed plan.');
+  }
+  var label=[p.date,p.shift,p.line,p.brand,p.product,p.model].filter(Boolean).join(' · ');
+  var warning=p.status==='Draft'
+    ?'Delete this draft production plan? Its hourly targets will also be removed.'
+    :'This plan is '+p.status+'. Only a Super Admin can delete it. All linked hourly production and rework records will be permanently removed.';
+  if(!window.confirm(warning+'\n\n'+label+'\n\nThis action cannot be undone.'))return;
+  try{
+    var result=await pmRequireDb().rpc('pm_delete_production_plan',{p_plan_id:id});
+    if(result.error)throw result.error;
+    await pmReloadProductionData();
+    renderPlans();
+    toast('Production plan deleted successfully.');
+  }catch(error){
+    toast('Could not delete production plan: '+(error.message||'Unknown error'));
+  }
+}
+
 function resetPlanFilters(){
   ['planDateFilter','planSearchFilter'].forEach(function(id){var el=document.getElementById(id);if(el)el.value='';});
   ['planLineFilter','planShiftFilter','planStatusFilter'].forEach(function(id){var el=document.getElementById(id);if(el)el.value='all';});
