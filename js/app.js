@@ -211,7 +211,20 @@ function planHourTargets(p){
   return timeSlots(p.start,p.end).map(function(){return 0;});
 }
 function recalcPlan(p){p.actual=sumEntries(p,'actual');p.rejection=sumEntries(p,'rejected');}
+function updateHeaderLiveClock(){
+  var dateEl=document.getElementById('headerClockDate'),timeEl=document.getElementById('headerClockTime');
+  if(!dateEl||!timeEl)return;
+  var now=new Date();
+  dateEl.textContent=new Intl.DateTimeFormat('en-IN',{day:'2-digit',month:'short',year:'numeric',timeZone:'Asia/Kolkata'}).format(now);
+  timeEl.textContent=new Intl.DateTimeFormat('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true,timeZone:'Asia/Kolkata'}).format(now);
+}
+function syncHeaderLiveClock(page){
+  var clock=document.getElementById('headerLiveClock');
+  if(clock)clock.hidden=page!=='overview'&&page!=='operator';
+  updateHeaderLiveClock();
+}
 function showPage(page){
+  syncHeaderLiveClock(page);
   var modal=document.getElementById('modal');
   if(modal&&!modal.classList.contains('hidden'))closePlanModal();
   document.querySelectorAll('.page').forEach(function(x){x.classList.add('hidden');});
@@ -2174,3 +2187,8 @@ function syncAll(){
 }
 window.addEventListener('resize',()=>requestAnimationFrame(renderOverviewChart));window.addEventListener('pageshow',()=>requestAnimationFrame(renderOverviewChart));document.getElementById('reportType')?.addEventListener('change',renderReports);
 initializeTodayDateFilters();syncAll();requestAnimationFrame(()=>{renderOverviewChart();setTimeout(renderOverviewChart,100);});
+
+
+/* Live factory clock: shared by Overview and Operator workspaces. */
+syncHeaderLiveClock(document.querySelector('.page:not(.hidden)')?.id||'overview');
+setInterval(updateHeaderLiveClock,1000);
