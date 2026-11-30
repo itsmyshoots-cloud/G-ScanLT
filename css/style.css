@@ -3687,3 +3687,16 @@ body.overview-chart-modal-active{overflow:hidden!important}
 .plan-overtime-panel .paneltitle label{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:650}
 .plan-overtime-panel .paneltitle input{width:17px;height:17px}
 @media(max-width:760px){.plan-overtime-panel .plan-main-fields,.plan-overtime-panel .plan-break-fields{grid-template-columns:minmax(0,1fr)!important}}
+
+
+/* Compact, collapsible OT controls in the shared plan editor. */
+.plan-overtime-panel{margin-top:14px;padding:16px 18px;border:1px solid #dbe5f1;border-radius:14px;background:#fbfdff}
+.plan-overtime-panel>.paneltitle{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0}
+.plan-overtime-panel .plan-ot-enable{display:inline-flex;align-items:center;gap:9px;font-weight:700;color:#25354b;white-space:nowrap;cursor:pointer}
+.plan-overtime-panel .plan-ot-enable input{width:18px;height:18px;margin:0;accent-color:#3978f6}
+#planOtFields{padding-top:16px}
+#planOtFields.hidden{display:none!important}
+.plan-overtime-panel .plan-main-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.plan-overtime-panel .paneltitle[style]{padding-top:12px;border-top:1px solid #e5ebf3}
+.plan-overtime-panel .sub{margin-top:12px;line-height:1.5}
+@media(max-width:760px){.plan-overtime-panel .plan-main-fields{grid-template-columns:minmax(0,1fr)!important}.plan-overtime-panel>.paneltitle{align-items:flex-start;flex-direction:column}}
