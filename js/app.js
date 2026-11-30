@@ -1312,7 +1312,6 @@ function openReworkPlan(id){
   if(!p)return;
   var rows=planReworkUnits(p);
   var pending=rows.filter(function(x){return (x.unit.status||'Pending')==='Pending';});
-  var selectablePending=pending;
   var completed=rows.filter(function(x){return x.unit.status==='Completed';});
   var finalRejected=rows.filter(function(x){return x.unit.status==='Finally Rejected';});
    var modal=document.getElementById('modal');
@@ -1348,7 +1347,7 @@ function openReworkPlan(id){
         '<div class="rw-summary-card completed"><span>Rework completed</span><strong>'+completed.length+'</strong></div>'+
         '<div class="rw-summary-card final"><span>Finally rejected</span><strong>'+finalRejected.length+'</strong></div>'+
       '</div>'+
-       '<div class="rw-section-title"><div><h3>Rejected units</h3><p>Open a unit to record its problem, repair action, changed components and operator. Select serialised units to apply the same repair.</p></div><span class="rw-pending-badge">'+pending.length+' pending</span></div>'+
+       '<div class="rw-section-title"><div><h3>Rejected units</h3><p>Open a unit to record its problem, repair action, changed components and operator. Select pending units to apply the same repair.</p></div><span class="rw-pending-badge">'+pending.length+' pending</span></div>'+
       '<div class="rw-bulk-toolbar"><div><strong id="rwBulkSelectedCount">0 units selected</strong><small>Batch rework applies the same problem and repair details to each selected unit.</small></div><button class="btn primary" id="rwBulkOpenBtn" type="button" disabled onclick="openReworkBulkModal(\''+p.id+'\')">Apply same repair to selected</button></div>'+
       '<div class="report-table-scroll"><table class="rw-unit-table rw-modern-unit-table"><thead><tr><th><input type="checkbox" id="rwBulkSelectAll" aria-label="Select all pending rejected units" onchange="toggleAllReworkUnits(this)"/></th><th>Production hour</th><th>Problem type</th><th>Rework details</th><th>Rework type</th><th>Operator</th><th>Outcome</th><th>Action</th></tr></thead><tbody>'+
       (tableRows||'<tr><td colspan="8" class="rework-empty">No rejected units are recorded for this plan.</td></tr>')+
