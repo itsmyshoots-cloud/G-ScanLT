@@ -3700,3 +3700,17 @@ body.overview-chart-modal-active{overflow:hidden!important}
 .plan-overtime-panel .paneltitle[style]{padding-top:12px;border-top:1px solid #e5ebf3}
 .plan-overtime-panel .sub{margin-top:12px;line-height:1.5}
 @media(max-width:760px){.plan-overtime-panel .plan-main-fields{grid-template-columns:minmax(0,1fr)!important}.plan-overtime-panel>.paneltitle{align-items:flex-start;flex-direction:column}}
+
+
+/* Clear regular-versus-OT target grouping in the hourly plan editor. */
+.hourly-target-section-label{grid-column:1/-1;margin:10px 0 2px;padding:10px 12px;border-radius:9px;background:#fff3e2;color:#86521a;font-size:12px;font-weight:750;letter-spacing:.02em}
+.ot-hour-target{padding:9px;border:1px solid #f0d4a9;border-radius:10px;background:#fffaf2}
+.ot-hour-target label{color:#8a5a20;font-weight:650}
+.ot-hour-target input[readonly]{background:#fff2dc;border-color:#efd2a3;color:#744714;font-weight:700;cursor:default}
+.plan-overtime-panel{margin-top:14px;padding:14px 16px;border:1px solid #d7e4f4;border-radius:14px;background:#f8fbff}
+.plan-overtime-panel>.paneltitle{min-height:40px}
+.plan-overtime-panel #planOtFields{padding-top:12px}
+.plan-overtime-panel .formgrid{gap:12px}
+.plan-overtime-panel .field{min-width:0}
+.plan-overtime-panel .paneltitle[style]{margin-top:12px!important;padding-top:12px;border-top:1px solid #e2eaf4}
+.plan-overtime-panel .sub{font-size:12px;line-height:1.45}
