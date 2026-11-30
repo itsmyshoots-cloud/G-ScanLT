@@ -3604,3 +3604,62 @@ html,body{max-width:100%;overflow-x:hidden}
     grid-template-columns: minmax(0, 1fr) !important;
   }
 }
+
+
+/* Expand an Overview hourly graph into a centered, dismissible lightbox. */
+body.overview-chart-modal-active{overflow:hidden!important}
+.overview-chart-modal-overlay{
+  position:fixed;inset:0;z-index:100200;
+  display:flex;align-items:center;justify-content:center;
+  padding:24px;background:rgba(13,24,40,.72);
+  -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
+  overscroll-behavior:contain;
+}
+.overview-chart-modal-dialog{
+  position:relative;width:min(1180px,96vw);max-height:min(90dvh,1000px);
+  display:flex;flex-direction:column;min-width:0;overflow:hidden;
+  border:1px solid rgba(255,255,255,.22);border-radius:18px;
+  background:#f5f7fb;box-shadow:0 24px 90px rgba(0,0,0,.35);
+}
+.overview-chart-modal-close{
+  position:absolute;top:12px;right:12px;z-index:2;
+  display:grid;place-items:center;width:42px;height:42px;
+  border:1px solid #dce3ed;border-radius:50%;background:#fff;
+  color:#1c2d43;font-size:28px;line-height:1;cursor:pointer;
+  box-shadow:0 3px 12px rgba(15,30,50,.12);
+}
+.overview-chart-modal-content{
+  width:100%;min-width:0;overflow:auto;padding:22px;
+  overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+}
+.overview-chart-modal-card{
+  width:100%;min-width:0;padding:20px!important;
+  border-radius:14px;background:#fff;
+  cursor:default!important;box-shadow:none!important;
+}
+.overview-chart-modal-card .plan-hour-chart-heading{padding-right:48px}
+.overview-chart-modal-card .plan-hour-chart-heading strong{font-size:18px}
+.overview-chart-modal-card .plan-hour-chart-heading small{font-size:13px}
+.overview-chart-modal-card .plan-hour-chart-meta{font-size:13px;gap:16px 24px}
+.overview-chart-modal-card .plan-hour-chart-meta b{font-size:15px}
+.overview-chart-modal-card .plan-hour-chart-svg{overflow:visible}
+.overview-chart-modal-card .plan-hour-chart-svg svg{width:100%;height:auto;max-width:none}
+#overviewBarChart .plan-hour-chart-card[role="button"]{cursor:zoom-in}
+#overviewBarChart .plan-hour-chart-card[role="button"]:focus-visible{
+  outline:3px solid #8bb5ff;outline-offset:3px
+}
+@media(max-width:760px){
+  .overview-chart-modal-overlay{padding:10px}
+  .overview-chart-modal-dialog{
+    width:100%;max-height:calc(100dvh - 20px);
+    border-radius:14px;
+  }
+  .overview-chart-modal-content{padding:12px}
+  .overview-chart-modal-close{top:8px;right:8px;width:38px;height:38px}
+  .overview-chart-modal-card{padding:13px!important}
+  .overview-chart-modal-card .plan-hour-chart-heading{padding-right:42px;gap:7px}
+  .overview-chart-modal-card .plan-hour-chart-heading strong{font-size:15px}
+  .overview-chart-modal-card .plan-hour-chart-heading small{font-size:11px}
+  .overview-chart-modal-card .plan-hour-chart-meta{font-size:11px;gap:8px 12px}
+  .overview-chart-modal-card .plan-hour-chart-meta b{font-size:13px}
+}
