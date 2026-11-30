@@ -311,14 +311,14 @@ function renderPlans(){
       ((p.status==='Draft'&&(window.pmCurrentRole==='admin'||window.pmIsSuperAdmin))||((p.status==='Published'||p.status==='Completed')&&window.pmIsSuperAdmin)?'<button class="btn" onclick="editPlan(\''+p.id+'\')">Edit</button>':'')+
       (p.status==='Draft'&&(window.pmCurrentRole==='admin'||window.pmCurrentRole==='supervisor'||window.pmIsSuperAdmin)?'<button class="btn primary" onclick="publishPlan(\''+p.id+'\')">Publish</button>':'')+
       ((window.pmIsSuperAdmin||(p.status==='Draft'&&window.pmCurrentRole==='admin'))?'<button class="btn danger" type="button" onclick="deleteProductionPlan(\''+p.id+'\')">Delete</button>':'')+
-      (p.status==='Published'&&(window.pmCurrentRole==='admin'||window.pmIsSuperAdmin)?'<button class="btn" type="button" onclick="openOvertimeModal(\''+p.id+'\')">OT</button>':'')+
+      (['Active','Draft','Published'].indexOf(p.status)>=0&&(window.pmCurrentRole==='admin'||window.pmIsSuperAdmin)?'<button class="btn" type="button" onclick="openOvertimeModal(\''+p.id+'\')">OT</button>':'')+
       '</div></div></div>';
   }).join('')||'<div class="panel workspace-empty"><div class="sub">'+(plans.length?'No production plans match these filters.':'No production plans have been created yet.')+'</div></div>';
 }
 function addMinutesToTime(value,minutes){var t=parseTime24(value);if(!t)return '';var a=t.split(':').map(Number),n=a[0]*60+a[1]+minutes;return n<1440?minuteTime24(n):'';}
 function openOvertimeModal(id){
   var p=plans.find(function(x){return String(x.id)===String(id);});if(!p)return;
-  if(p.status!=='Published')return toast('OT can only be added to a published plan.');
+  if(['Active','Draft','Published'].indexOf(p.status)<0)return toast('OT is available only for Active, Draft or Published plans.');
   if(!(window.pmCurrentRole==='admin'||window.pmIsSuperAdmin))return toast('Only Admin or Super Admin can add OT.');
   var ot=p.overtime&&p.overtime.status==='scheduled'?p.overtime:null,start=ot?ot.start:p.end,end=ot?ot.end:(addMinutesToTime(p.end,120)||'19:00');
   var breaks=ot&&Array.isArray(ot.breakTimes)?ot.breakTimes:[],enabled=breaks.length>0;
@@ -332,7 +332,7 @@ function openOvertimeModal(id){
     '<div class="field"><label for="otmanpower">Workers retained for OT</label><input id="otmanpower" type="number" min="1" max="'+Number(p.manpowerCount||9999)+'" step="1" value="'+(ot?ot.retainedManpower:'')+'" placeholder="Number staying for OT" required/><small class="sub">Must not exceed regular shift manpower.</small></div></div>'+
     '<div class="panel plan-break-panel"><div class="paneltitle"><div><h3>OT break</h3><small>Optional. Excluded from OT hourly intervals.</small></div><label><input id="otBreakEnabled" type="checkbox" '+(enabled?'checked':'')+' onchange="toggleOvertimeBreakFields()"/> Include break</label></div>'+
     '<div id="otBreakFields" class="'+(enabled?'':'hidden')+'"><div class="plan-break-fields"><div class="field"><label>Break starts</label>'+timePickerMarkup('otbreakstart',br.start_time||br.start,'')+'</div><div class="field"><label>Break ends</label>'+timePickerMarkup('otbreakend',br.end_time||br.end,'')+'</div></div></div></div>'+
-    '<div class="sub">Hourly OT intervals will be added to this existing plan automatically.</div></div><div class="plan-form-footer"><button class="btn" type="button" onclick="closePlanModal()">Close</button>'+
+    '<div class="sub">Each OT hour uses the average hourly planned quantity from the regular shift. OT hours remain part of this daily production plan.</div></div><div class="plan-form-footer"><button class="btn" type="button" onclick="closePlanModal()">Close</button>'+
     (canCancel?'<button class="btn danger" type="button" onclick="cancelPlanOvertime(\''+p.id+'\')">Cancel OT</button>':'')+
     '<button class="btn primary" type="button" onclick="savePlanOvertime(\''+p.id+'\')">Save OT</button></div></div>';
   modal.classList.remove('hidden');
@@ -1951,6 +1951,8 @@ function renderOverviewChart(filteredPlans){
     labels.forEach(function(label,i){
       var cx=L+slot*i+slot/2,ph=plotH*planned[i]/ceil,ah=plotH*actual[i]/ceil;
       var px=cx-barW-2,ax=cx+2,py=T+plotH-ph,ay=T+plotH-ah;
+      var isOt=!!(p.overtime&&p.overtime.status==='scheduled'&&i>=Number(p.overtime.startHourIndex||0));
+      svg.push('<rect x="'+(L+slot*i)+'" y="'+T+'" width="'+slot+'" height="'+plotH+'" fill="'+(isOt?'#fff0d9':'#f0f7ff')+'" opacity="'+(isOt?'0.78':'0.28')+'"/>');
       svg.push('<rect x="'+px+'" y="'+py+'" width="'+barW+'" height="'+ph+'" rx="4" fill="#3978f6"/><rect x="'+ax+'" y="'+ay+'" width="'+barW+'" height="'+ah+'" rx="4" fill="#18a66b"/>');
       if(planned[i]>0)svg.push('<text x="'+(px+barW/2)+'" y="'+Math.max(14,py-6)+'" text-anchor="middle" font-size="11" font-weight="600" fill="#2459b8">'+planned[i]+'</text>');
       if(actual[i]>0)svg.push('<text x="'+(ax+barW/2)+'" y="'+Math.max(14,ay-6)+'" text-anchor="middle" font-size="11" font-weight="600" fill="#118456">'+actual[i]+'</text>');
@@ -1963,6 +1965,7 @@ function renderOverviewChart(filteredPlans){
     return '<article class="plan-hour-chart-card"><div class="plan-hour-chart-heading"><div><strong>'+escapeHtml(p.line)+' · '+escapeHtml(p.shift)+'</strong><small>'+escapeHtml(p.brand)+' · '+escapeHtml(p.product)+' · '+escapeHtml(p.model)+'</small></div><span>'+escapeHtml(getPlanStatusLabel(p))+'</span></div>'+
       '<div class="plan-hour-chart-meta"><span>Planned <b>'+p.qty+'</b></span><span>Gross <b>'+getPlanGrossProduced(p)+'</b></span><span>Actual <b>'+planActual+'</b></span><span>Originally rejected <b>'+p.rejection+'</b></span><span>Rework completed <b>'+getPlanReworkCompleted(p)+'</b></span><span>'+pct+'% complete</span></div>'+
       (breakText?'<div class="plan-break-visible plan-chart-breaks">Breaks: '+escapeHtml(breakText)+'</div>':'')+
+      (p.overtime&&p.overtime.status==='scheduled'?'<div class="plan-chart-shift-legend"><span><i class="regular"></i> Regular shift</span><span><i class="overtime"></i> OT shift</span></div>':'')+
       '<div class="plan-hour-chart-svg">'+svg.join('')+'</div></article>';
   }
   host.innerHTML='<div class="plan-hour-chart-list">'+filtered.map(renderPlanGraph).join('')+'</div>';
