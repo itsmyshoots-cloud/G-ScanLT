@@ -2108,12 +2108,24 @@ function closeChartExportMenu(){var menu=document.getElementById('chartExportMen
 function setupChartExportGestures(){
   var host=document.getElementById('overviewBarChart');if(!host||host.dataset.exportBound)return;
   host.dataset.exportBound='1';
-  host.addEventListener('contextmenu',function(event){event.preventDefault();openChartExportMenu(event.clientX,event.clientY);});
+  /* Use document-level capture so the custom menu also works on the enlarged
+     graph clone, which lives outside #overviewBarChart in the modal overlay. */
+  document.addEventListener('contextmenu',function(event){
+    var chart=event.target.closest('.plan-hour-chart-card');
+    if(!chart)return;
+    event.preventDefault();
+    event.stopPropagation();
+    openChartExportMenu(event.clientX,event.clientY);
+  },true);
   var timer=null,startX=0,startY=0;
-  host.addEventListener('pointerdown',function(event){if(event.pointerType!=='touch')return;startX=event.clientX;startY=event.clientY;timer=setTimeout(function(){openChartExportMenu(startX,startY);},650);});
-  ['pointerup','pointercancel','pointerleave'].forEach(function(name){host.addEventListener(name,function(){if(timer){clearTimeout(timer);timer=null;}});});
-  host.addEventListener('pointermove',function(event){if(timer&&Math.abs(event.clientX-startX)+Math.abs(event.clientY-startY)>14){clearTimeout(timer);timer=null;}});
-  document.addEventListener('click',function(event){if(!event.target.closest('#chartExportMenu')&&!event.target.closest('#overviewBarChart'))closeChartExportMenu();});
+  document.addEventListener('pointerdown',function(event){
+    if(event.pointerType!=='touch'||!event.target.closest('.plan-hour-chart-card'))return;
+    startX=event.clientX;startY=event.clientY;
+    timer=setTimeout(function(){openChartExportMenu(startX,startY);},650);
+  },true);
+  ['pointerup','pointercancel','pointerleave'].forEach(function(name){document.addEventListener(name,function(){if(timer){clearTimeout(timer);timer=null;}},true);});
+  document.addEventListener('pointermove',function(event){if(timer&&Math.abs(event.clientX-startX)+Math.abs(event.clientY-startY)>14){clearTimeout(timer);timer=null;}},true);
+  document.addEventListener('click',function(event){if(!event.target.closest('#chartExportMenu')&&!event.target.closest('.plan-hour-chart-card'))closeChartExportMenu();});
 }
 function clearReportFilters(){
   ['reportFrom','reportTo'].forEach(function(id){var el=document.getElementById(id);if(el)el.value='';});
