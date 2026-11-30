@@ -147,6 +147,7 @@ async function pmLoadProductionData(client){
       end:pmDbTime(row.end_time),
       breakTimes:Array.isArray(row.break_times)?row.break_times:[],
       supervisor:row.supervisor_name||'',
+      manpowerCount:row.manpower_count==null?null:Number(row.manpower_count),
       status:pmTitleStatus(row.status),
       hourTargets:hourTargets,
       hourLabels:hourLabels,
@@ -284,8 +285,8 @@ function renderPlans(){
       return formatTime12(x.start_time||x.start)+'–'+formatTime12(x.end_time||x.end);
     }).join(', ');
     return '<div class="plan"><h3>'+escapeHtml(p.line)+' · '+escapeHtml(p.brand||'Unbranded')+' · '+escapeHtml(p.product)+' · '+escapeHtml(p.model||p.product)+'</h3>'+
-      '<div class="planmeta">'+escapeHtml(p.date)+' · '+escapeHtml(p.shift)+'<br>Target: '+p.qty+' units · '+getPlanActual(p)+' actual · '+getPlanGrossProduced(p)+' gross · '+p.rejection+' originally rejected · '+getPlanReworkCompleted(p)+' rework completed<br>'+
-      escapeHtml(formatTime12(p.start))+'–'+escapeHtml(formatTime12(p.end))+' · '+escapeHtml(p.supervisor||'Unassigned')+
+      '<div class="planmeta">'+escapeHtml(p.date)+' · '+escapeHtml(p.shift)+'<br>Target: '+p.qty+' units · '+getPlanActual(p)+' actual · '+getPlanGrossProduced(p)+' gross · '+p.rejection+' originally rejected · '+getPlanReworkCompleted(p)+' rework completed · Manpower: '+(Number(p.manpowerCount)||'—')+'<br>'+
+      escapeHtml(formatTime12(p.start))+'–'+escapeHtml(formatTime12(p.end))+' · '+escapeHtml(p.supervisor||'Unassigned')+' · Manpower: '+(Number(p.manpowerCount)||'Not recorded')+' people'+
       (breakText?'<br><span class="plan-break-visible">Breaks: '+escapeHtml(breakText)+'</span>':'')+'</div>'+
       '<div class="planbottom"><span class="pill '+(p.status==='Draft'?'warn':'')+'">'+escapeHtml(p.status)+'</span><div class="filters">'+
       '<button class="btn" onclick="viewPlan(\''+p.id+'\')">View</button>'+
@@ -309,7 +310,7 @@ function renderOperator(){
       return formatTime12(x.start_time||x.start)+'–'+formatTime12(x.end_time||x.end);
     }).join(', ');
     return '<div class="plan"><h3>'+escapeHtml(p.line)+' · '+escapeHtml(p.brand||'Unbranded')+' · '+escapeHtml(p.product)+' · '+escapeHtml(p.model||p.product)+'</h3>'+
-      '<div class="planmeta">'+escapeHtml(p.date)+' · '+escapeHtml(p.shift)+'<br>Target: '+p.qty+' units · '+escapeHtml(formatTime12(p.start))+'–'+escapeHtml(formatTime12(p.end))+
+      '<div class="planmeta">'+escapeHtml(p.date)+' · '+escapeHtml(p.shift)+'<br>Target: '+p.qty+' units · Manpower: '+(Number(p.manpowerCount)||'Not recorded')+' · '+escapeHtml(formatTime12(p.start))+'–'+escapeHtml(formatTime12(p.end))+
       (breakText?'<br><span class="plan-break-visible">Breaks: '+escapeHtml(breakText)+'</span>':'')+'</div>'+
       '<div class="progress"><i style="width:'+Math.min(100,percentage)+'%"></i></div>'+
       '<div class="linemeta"><span>'+netActual+' actual / '+p.qty+' planned · '+getPlanReworkCompleted(p)+' rework completed</span><span>'+percentage+'%</span></div>'+
@@ -351,9 +352,11 @@ function openExecution(id){
   var admin=!!window.pmCanEditSavedHours,safeId=String(p.id);
   var content='<div class="panel execution-panel"><div class="pagehead execution-header"><div>'+
     '<h2 style="margin:0 0 5px;font-size:18px">'+escapeHtml(p.line)+' · '+escapeHtml(p.brand)+' · '+escapeHtml(p.product)+' · '+escapeHtml(p.model||'—')+'</h2>'+
-    '<div class="sub">'+escapeHtml(p.date)+' · '+escapeHtml(p.shift)+' · Plan '+p.qty+' units · '+escapeHtml(formatTime12(p.start))+'–'+escapeHtml(formatTime12(p.end))+'</div></div>'+
+    '<div class="sub">'+escapeHtml(p.date)+' · '+escapeHtml(p.shift)+' · Plan '+p.qty+' units · Manpower '+(Number(p.manpowerCount)||'Not recorded')+' · '+escapeHtml(formatTime12(p.start))+'–'+escapeHtml(formatTime12(p.end))+'</div></div>'+
     '<button class="btn execution-back" type="button" onclick="closeExecution(\''+safeId+'\')">← Back to plans</button></div>'+
     '<div class="detailgrid"><div class="detailbox"><div class="klabel">Planned</div><div class="num">'+p.qty+'</div></div>'+
+    '<div class="detailbox"><div class="klabel">Manpower</div><div class="num">'+(Number(p.manpowerCount)||'—')+'</div></div>'+
+    '<div class="detailbox"><div class="klabel">Output / person</div><div class="num">'+(Number(p.manpowerCount)>0?(getPlanActual(p)/Number(p.manpowerCount)).toFixed(1):'—')+'</div></div>'+
     '<div class="detailbox"><div class="klabel">Gross produced</div><div class="num">'+getPlanGrossProduced(p)+'</div></div>'+
     '<div class="detailbox"><div class="klabel">Actual output</div><div class="num">'+getPlanActual(p)+'</div></div>'+
     '<div class="detailbox"><div class="klabel">Originally rejected</div><div class="num">'+p.rejection+'</div></div>'+
@@ -961,6 +964,7 @@ function planForm(p=null){
       '<div class="field"><label>Start time</label>'+timePickerMarkup('pstart',start24,'rebuildHourlyPlan()')+'</div>'+
       '<div class="field"><label>End time</label>'+timePickerMarkup('pend',end24,'rebuildHourlyPlan()')+'</div>'+
       '<div class="field"><label for="psuper">Supervisor</label><input id="psuper" value="'+escapeHtml(p?.supervisor||'')+'" placeholder="Supervisor name"/></div>'+
+      '<div class="field"><label for="pmanpower">Manpower count</label><input id="pmanpower" type="number" min="1" step="1" inputmode="numeric" value="'+escapeHtml(p?.manpowerCount||'')+'" placeholder="Number of people assigned" required/><small class="sub">Total people assigned to this production plan for the shift.</small></div>'+
     '</div>'+
     '<div class="panel plan-break-panel"><div class="paneltitle"><div><h3>Break timings</h3><small>Breaks are excluded from hourly production targets.</small></div><button class="btn plan-break-add" type="button" onclick="addPlanBreak()">＋ Add break</button></div>'+
       '<div id="planBreakRows">'+breaks.map(function(br,i){return '<div class="plan-break-row" data-break-index="'+i+'"><div class="plan-break-title"><strong>Break '+(i+1)+'</strong><button class="btn plan-break-remove" type="button" onclick="removePlanBreak('+i+')">Remove</button></div><div class="plan-break-fields"><div class="field"><label>Break starts</label>'+timePickerMarkup('planBreak'+i+'Start',br.start_time||br.start,'rebuildHourlyPlan()')+'</div><div class="field"><label>Break ends</label>'+timePickerMarkup('planBreak'+i+'End',br.end_time||br.end,'rebuildHourlyPlan()')+'</div></div></div>';}).join('')+'</div>'+
@@ -1033,11 +1037,13 @@ async function savePlan(){
     var end=parseTime24(getTimePickerValue('pend'));
     var breaks=readPlanBreakTimes();
     var supervisor=document.getElementById('psuper').value.trim();
+    var manpowerCount=Number(document.getElementById('pmanpower').value);
     var targets=Array.from(document.querySelectorAll('.targetqty')).map(function(x){return Math.max(0,Number(x.value)||0);});
     var slots=start&&end?timeSlots(start,end,breaks):[];
     var qty=targets.reduce(function(a,b){return a+b;},0);
     var catalogHas=function(value,list){return list.some(function(item){return String(item).trim().toLocaleLowerCase()===String(value).trim().toLocaleLowerCase();});};
     if(!date||!brand||!product||!model||qty<=0){toast('Select production date, brand, product, model and hourly quantities');return;}
+    if(!Number.isInteger(manpowerCount)||manpowerCount<1){toast('Enter a valid manpower count (at least 1 person).');return;}
     if(!catalogHas(brand,pmBrandNames)||!catalogHas(product,pmProductNames)||!catalogHas(model,pmModelNumbers)){
       toast('Choose an available Brand, Product and Model Number, or add it using the + button.');return;
     }
@@ -1052,7 +1058,7 @@ async function savePlan(){
     const result=await db.rpc('pm_save_production_plan_v2',{
       p_plan_id:editingPlanId||null,p_plan_date:date,p_shift:shift,p_line:line,
       p_brand_name:brand,p_product_name:product,p_model_number:model,p_planned_qty:qty,
-      p_start_time:start,p_end_time:end,p_supervisor_name:supervisor||null,
+      p_start_time:start,p_end_time:end,p_supervisor_name:supervisor||null,p_manpower_count:manpowerCount,
       p_hour_targets:slots.map(function(label,i){return {hour_label:label,planned_qty:targets[i]};}),
       p_break_times:breaks
     });
@@ -1088,7 +1094,7 @@ function viewPlan(id){
     '<h3>'+escapeHtml(p.line)+' · '+escapeHtml(p.brand)+' · '+escapeHtml(p.product)+' · '+escapeHtml(p.model||'—')+'</h3>'+
     '<div class="sub">'+escapeHtml(p.date)+' · '+escapeHtml(p.shift)+' · '+escapeHtml(formatTime12(p.start))+'–'+escapeHtml(formatTime12(p.end))+' · '+escapeHtml(p.supervisor||'Unassigned')+
     (breakText?' · Breaks: '+escapeHtml(breakText):'')+'</div>'+
-    '<div class="detailgrid"><div class="detailbox"><div class="klabel">Planned</div><div class="num">'+p.qty+'</div></div><div class="detailbox"><div class="klabel">Gross produced</div><div class="num">'+getPlanGrossProduced(p)+'</div></div><div class="detailbox"><div class="klabel">Actual output</div><div class="num">'+getPlanActual(p)+'</div></div><div class="detailbox"><div class="klabel">Originally rejected</div><div class="num">'+p.rejection+'</div></div><div class="detailbox"><div class="klabel">Rework completed</div><div class="num">'+getPlanReworkCompleted(p)+'</div></div></div>'+
+    '<div class="detailgrid"><div class="detailbox"><div class="klabel">Planned</div><div class="num">'+p.qty+'</div></div><div class="detailbox"><div class="klabel">Manpower</div><div class="num">'+(Number(p.manpowerCount)||'Not recorded')+'</div></div><div class="detailbox"><div class="klabel">Output / person</div><div class="num">'+(Number(p.manpowerCount)>0?(getPlanActual(p)/Number(p.manpowerCount)).toFixed(1):'—')+'</div></div><div class="detailbox"><div class="klabel">Gross produced</div><div class="num">'+getPlanGrossProduced(p)+'</div></div><div class="detailbox"><div class="klabel">Actual output</div><div class="num">'+getPlanActual(p)+'</div></div><div class="detailbox"><div class="klabel">Originally rejected</div><div class="num">'+p.rejection+'</div></div><div class="detailbox"><div class="klabel">Rework completed</div><div class="num">'+getPlanReworkCompleted(p)+'</div></div></div>'+
     '<div class="panel"><div class="paneltitle"><h3>Hourly Plan & Production</h3></div><div class="report-table-scroll"><table><thead><tr><th>Hour</th><th>Plan</th><th>Gross produced</th><th>Actual output</th><th>Originally rejected</th><th>Rework completed</th><th>Missing serial qty</th></tr></thead><tbody>'+body+'</tbody></table></div></div>'+
     '<div class="modalactions"><button class="btn" onclick="closePlanModal()">Close</button></div></div>';
   modal.classList.remove('hidden');
@@ -1744,7 +1750,7 @@ function renderOverviewPlanStatusCards(){
   if(!rows.length){host.innerHTML='<div class="overview-empty">No plans match these filters.</div>';return;}
   host.innerHTML=rows.map(function(p){
     var status=getPlanStatusLabel(p),actual=getPlanActual(p),completed=getPlanReworkCompleted(p),pct=Number(p.qty)?Math.min(100,Math.round(actual/Number(p.qty)*100)):0;
-    return '<article class="overview-plan-status-row"><div class="overview-plan-status-main"><strong>'+escapeHtml(p.line)+' · '+escapeHtml(p.shift)+'</strong><span>'+escapeHtml(p.product||'—')+' / '+escapeHtml(p.model||'—')+'</span></div><span class="overview-state '+status.toLowerCase().replace(/\s+/g,'-')+'">'+escapeHtml(status)+'</span><div class="overview-mini-progress"><i style="width:'+pct+'%"></i></div><small>'+pct+'% · '+actual+' actual / '+(Number(p.qty)||0)+' planned · '+completed+' rework completed</small></article>';
+    return '<article class="overview-plan-status-row"><div class="overview-plan-status-main"><strong>'+escapeHtml(p.line)+' · '+escapeHtml(p.shift)+'</strong><span>'+escapeHtml(p.product||'—')+' / '+escapeHtml(p.model||'—')+'</span></div><span class="overview-state '+status.toLowerCase().replace(/\s+/g,'-')+'">'+escapeHtml(status)+'</span><div class="overview-mini-progress"><i style="width:'+pct+'%"></i></div><small>'+pct+'% · '+actual+' actual / '+(Number(p.qty)||0)+' planned · '+(Number(p.manpowerCount)||'Manpower n/a')+' people · '+completed+' rework completed</small></article>';
   }).join('');
 }
 function renderOverviewSummary(filteredPlans){
@@ -1753,17 +1759,17 @@ function renderOverviewSummary(filteredPlans){
   var groups=new Map();
   filteredPlans.forEach(function(p){
     var key=p.line||'Unassigned',g=groups.get(key);
-    if(!g){g={line:key,plans:0,planned:0,grossProduced:0,actual:0,rejected:0,reworkCompleted:0,completed:0};groups.set(key,g);}
+    if(!g){g={line:key,plans:0,planned:0,grossProduced:0,actual:0,rejected:0,reworkCompleted:0,manpower:0,manpowerPlans:0,completed:0};groups.set(key,g);}
     var gross=getPlanGrossProduced(p),actual=getPlanActual(p),rejected=Number(p.rejection)||0;
-    g.plans++;g.planned+=Number(p.qty)||0;g.grossProduced+=gross;g.actual+=actual;g.rejected+=rejected;g.reworkCompleted+=getPlanReworkCompleted(p);if(p.status==='Completed')g.completed++;
+    g.plans++;g.planned+=Number(p.qty)||0;g.grossProduced+=gross;g.actual+=actual;g.rejected+=rejected;g.reworkCompleted+=getPlanReworkCompleted(p);if(Number(p.manpowerCount)>0){g.manpower+=Number(p.manpowerCount);g.manpowerPlans++;}if(p.status==='Completed')g.completed++;
   });
   var rows=Array.from(groups.values()).sort(function(a,b){return a.line.localeCompare(b.line);});
   if(count)count.textContent=rows.length+' lines';
   body.innerHTML=rows.map(function(g){
     var pct=g.planned?Math.round(g.actual/g.planned*100):0;
     var status=g.completed===g.plans?'Completed':(g.actual?'In progress':'Awaiting entries');
-    return '<tr><td><strong>'+escapeHtml(g.line)+'</strong></td><td>'+g.plans+'</td><td>'+g.planned+'</td><td>'+g.grossProduced+'</td><td>'+g.actual+'</td><td>'+g.rejected+'</td><td>'+g.reworkCompleted+'</td><td><div class="overview-achievement"><b>'+pct+'%</b><span><i style="width:'+Math.min(100,Math.max(0,pct))+'%"></i></span></div></td><td><span class="overview-state '+status.toLowerCase().replace(/\s+/g,'-')+'">'+status+'</span></td></tr>';
-  }).join('')||'<tr><td colspan="9" class="overview-table-empty">No published or completed production plans for these filters.</td></tr>';
+    return '<tr><td><strong>'+escapeHtml(g.line)+'</strong></td><td>'+g.plans+'</td><td>'+g.planned+'</td><td>'+g.manpower+(g.manpowerPlans<g.plans?'*':'')+'</td><td>'+(g.manpower>0?(g.actual/g.manpower).toFixed(1):'—')+'</td><td>'+g.grossProduced+'</td><td>'+g.actual+'</td><td>'+g.rejected+'</td><td>'+g.reworkCompleted+'</td><td><div class="overview-achievement"><b>'+pct+'%</b><span><i style="width:'+Math.min(100,Math.max(0,pct))+'%"></i></span></div></td><td><span class="overview-state '+status.toLowerCase().replace(/\s+/g,'-')+'">'+status+'</span></td></tr>';
+  }).join('')||'<tr><td colspan="11" class="overview-table-empty">No published or completed production plans for these filters.</td></tr>';
 }
 function renderOverviewAttention(filteredPlans){
   var host=document.getElementById('overviewAttentionList'),count=document.getElementById('overviewAttentionCount');
