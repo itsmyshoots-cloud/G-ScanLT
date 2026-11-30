@@ -212,14 +212,14 @@ function planHourTargets(p){
 }
 function recalcPlan(p){p.actual=sumEntries(p,'actual');p.rejection=sumEntries(p,'rejected');}
 function updateHeaderLiveClock(){
-  var dateEl=document.getElementById('headerClockDate'),timeEl=document.getElementById('headerClockTime');
+  var dateEl=document.getElementById('sidebarClockDate'),timeEl=document.getElementById('sidebarClockTime');
   if(!dateEl||!timeEl)return;
   var now=new Date();
   dateEl.textContent=new Intl.DateTimeFormat('en-IN',{day:'2-digit',month:'short',year:'numeric',timeZone:'Asia/Kolkata'}).format(now);
   timeEl.textContent=new Intl.DateTimeFormat('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true,timeZone:'Asia/Kolkata'}).format(now);
 }
 function syncHeaderLiveClock(page){
-  var clock=document.getElementById('headerLiveClock');
+  var clock=document.getElementById('sidebarLiveClock');
   if(clock)clock.hidden=page!=='overview'&&page!=='operator';
   updateHeaderLiveClock();
 }
