@@ -3454,3 +3454,269 @@ html,body{max-width:100%;overflow-x:hidden}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior:auto!important; animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; }
 }
+
+
+/* V7.4 — final mobile alignment pass across every workspace. */
+@media (max-width: 760px) {
+  /* Keep the live clock out of the scrolling content and bottom navigation. */
+  .sidebar-live-clock { display:none!important; }
+  .toast {
+    left:12px!important; right:12px!important;
+    bottom:calc(76px + env(safe-area-inset-bottom))!important;
+    width:auto!important; max-width:none!important; text-align:center;
+    z-index:12050!important;
+  }
+  .main, .main > .content, .page { min-width:0!important; width:100%!important; }
+  .main > .content {
+    padding:14px 12px calc(82px + env(safe-area-inset-bottom))!important;
+  }
+  .pagehead, .workspace-pagehead, .report-pagehead, .rework-pagehead {
+    align-items:stretch!important; flex-direction:column!important;
+    gap:10px!important; margin-bottom:14px!important;
+  }
+  .pagehead-actions, .report-actions, .overview-head-actions {
+    display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    width:100%; gap:8px!important;
+  }
+  .pagehead-actions > *, .report-actions > *, .overview-head-actions > * {
+    width:100%!important; min-width:0!important; max-width:100%;
+  }
+  .workspace-filter-panel, .report-filter-panel, .rework-filter-panel {
+    padding:13px!important; overflow:visible!important;
+  }
+  .workspace-filter-heading, .overview-filter-heading {
+    display:flex!important; align-items:flex-start!important;
+    flex-wrap:wrap!important; gap:9px!important;
+  }
+  .workspace-filter-heading > div, .overview-filter-heading > div {
+    flex:1 1 100%; min-width:0;
+  }
+  .workspace-filter-heading > .btn, .overview-filter-heading > .btn {
+    flex:0 0 auto!important; width:auto!important; min-height:40px;
+  }
+  .workspace-filter-grid, .report-filter-grid,
+  .rework-primary-filters, .rework-advanced-filters,
+  .overview-filter-controls {
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    align-items:end!important; gap:10px!important;
+  }
+  .workspace-filter-field, .report-filter-field, .rework-filter-field,
+  .overview-filter-field { display:flex; flex-direction:column; gap:6px; min-width:0!important; }
+  .workspace-filter-field > span, .report-filter-field > span,
+  .rework-filter-field > label, .overview-filter-field > span {
+    display:block; font-size:11px; line-height:1.3; font-weight:650;
+    color:var(--muted); overflow-wrap:anywhere;
+  }
+  .workspace-filter-field input, .workspace-filter-field select,
+  .report-filter-field input, .report-filter-field select,
+  .rework-filter-field input, .rework-filter-field select,
+  .overview-filter-field input, .overview-filter-field select {
+    display:block; width:100%!important; min-width:0!important;
+    max-width:100%!important; min-height:44px!important;
+    margin:0!important; font-size:16px!important;
+  }
+  .plan-search-field, .report-mode-field { grid-column:1/-1!important; }
+  .workspace-result-meta { margin:10px 0; line-height:1.45; font-size:11px; }
+  #plans .planlist, #operator .planlist {
+    display:grid!important; grid-template-columns:minmax(0,1fr)!important;
+    gap:10px!important; width:100%; min-width:0;
+  }
+  #plans .plan, #operator .plan {
+    width:100%; min-width:0; height:auto!important;
+    padding:13px!important; gap:0;
+  }
+  #plans .plan h3, #operator .plan h3 {
+    font-size:14px!important; line-height:1.4!important;
+    white-space:normal!important; overflow-wrap:anywhere;
+  }
+  #plans .planmeta, #operator .planmeta {
+    font-size:11px!important; line-height:1.55!important;
+    white-space:normal!important; overflow-wrap:anywhere;
+  }
+  #plans .planbottom, #operator .planbottom {
+    display:flex!important; flex-wrap:wrap!important; align-items:center!important;
+    gap:8px!important; width:100%; padding-top:11px!important;
+  }
+  #plans .planbottom > *, #operator .planbottom > * {
+    min-width:0!important; max-width:100%;
+  }
+  #plans .planbottom .btn, #operator .planbottom .btn {
+    flex:1 1 120px!important; width:auto!important; min-height:44px!important;
+  }
+  #operator #execution {
+    width:100%; min-width:0; margin-top:12px!important;
+    scroll-margin-top:68px;
+  }
+  #operator .execution-panel {
+    width:100%; min-width:0; padding:12px!important;
+    overflow:visible!important;
+  }
+  #operator .execution-header {
+    display:flex!important; flex-direction:column!important;
+    align-items:stretch!important; gap:9px!important;
+  }
+  #operator .execution-header h2 { font-size:16px!important; line-height:1.35; }
+  #operator .execution-header .sub { line-height:1.5; overflow-wrap:anywhere; }
+  #operator .execution-back { width:100%; min-height:44px!important; }
+  #operator .execution-panel .detailgrid {
+    display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:8px!important;
+  }
+  #operator .execution-panel .detailbox {
+    min-width:0!important; padding:10px!important;
+  }
+  #operator .execution-panel .detailbox .num {
+    font-size:19px!important; overflow-wrap:anywhere;
+  }
+  #operator .execution-panel .hourgrid {
+    display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:8px!important;
+  }
+  #operator .execution-panel .hour {
+    min-width:0!important; padding:10px!important; overflow-wrap:anywhere;
+  }
+  #operator .execution-panel .hour button {
+    width:100%!important; min-height:43px!important;
+    padding:8px 5px!important; white-space:normal!important;
+  }
+  #operator .execution-panel .paneltitle {
+    display:flex!important; flex-wrap:wrap!important;
+    align-items:flex-start!important; gap:6px!important;
+  }
+  #operator .execution-panel .paneltitle > span {
+    flex:1 1 100%!important; text-align:left!important;
+  }
+
+  /* Overview chart: render the full list naturally; no fixed-height empty canvas. */
+  #overview .overview-dashboard-grid, #overview .overview-secondary-grid {
+    display:grid!important; grid-template-columns:minmax(0,1fr)!important;
+    gap:10px!important;
+  }
+  #overview .overview-chart-panel {
+    width:100%!important; min-width:0!important; padding:12px!important;
+    overflow:visible!important;
+  }
+  #overview .overview-chart-panel > .paneltitle {
+    display:flex!important; flex-wrap:wrap!important;
+    align-items:flex-start!important; gap:8px!important;
+  }
+  #overview .overview-chart-panel > .paneltitle > div {
+    flex:1 1 100%; min-width:0;
+  }
+  #overview .overview-chart-panel .paneltitle h3 {
+    white-space:normal!important; overflow:visible!important;
+    text-overflow:clip!important; font-size:14px!important;
+  }
+  #overview .overview-chart-panel .chart-subtitle {
+    white-space:normal!important; overflow:visible!important;
+    font-size:10px!important; line-height:1.4;
+  }
+  #overview .overview-chart-panel .chart-export-trigger {
+    flex:0 0 auto!important; width:auto!important;
+    min-height:38px!important; padding:8px 10px!important;
+  }
+  #overview #overviewBarChart, #overview #overviewBarChart.chart {
+    display:block!important; width:100%!important; max-width:100%!important;
+    height:auto!important; min-height:0!important; max-height:none!important;
+    aspect-ratio:auto!important; overflow:visible!important;
+  }
+  #overview #overviewBarChart .plan-hour-chart-list {
+    display:grid!important; grid-template-columns:minmax(0,1fr)!important;
+    gap:10px!important; width:100%; height:auto!important; overflow:visible!important;
+  }
+  #overview #overviewBarChart .plan-hour-chart-card {
+    display:block!important; width:100%!important; min-width:0!important;
+    height:auto!important; min-height:0!important; margin:0!important;
+    padding:11px!important; overflow:hidden!important;
+  }
+  #overview #overviewBarChart .plan-hour-chart-meta {
+    display:flex!important; flex-wrap:wrap!important;
+    gap:7px 12px!important; line-height:1.4;
+  }
+  #overview #overviewBarChart .plan-hour-chart-svg {
+    width:100%!important; min-width:0!important; overflow:hidden!important;
+  }
+  #overview #overviewBarChart .plan-hour-chart-svg svg {
+    display:block!important; width:100%!important; height:auto!important;
+    max-width:100%!important;
+  }
+  #overview #overviewBarChart .chart-empty {
+    display:grid!important; place-items:center!important;
+    width:100%!important; height:auto!important; min-height:132px!important;
+    padding:18px 12px!important; text-align:center; line-height:1.45;
+    font-size:12px!important;
+  }
+
+  /* Rework and reports: filter labels and actions never share the same line. */
+  #rework .rework-filter-heading {
+    display:flex!important; flex-wrap:wrap!important;
+    align-items:flex-start!important; gap:8px!important;
+  }
+  #rework .rework-filter-heading > div { flex:1 1 100%; min-width:0; }
+  #rework .rework-reset { width:auto!important; min-height:40px!important; }
+  #rework .rework-primary-filters,
+  #rework .rework-advanced-filters {
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  }
+  #rework #reworkKpis { grid-template-columns:repeat(2,minmax(0,1fr))!important; }
+  #reports .report-pagehead { align-items:stretch!important; }
+  #reports .report-filter-grid { grid-template-columns:repeat(2,minmax(0,1fr))!important; }
+  #reports .report-mode-field { grid-column:1/-1!important; }
+  #reports .report-actions { grid-template-columns:repeat(2,minmax(0,1fr))!important; }
+  #reports .report-actions .btn { min-height:43px!important; white-space:normal; }
+  #reports .report-register-panel .paneltitle {
+    display:flex!important; flex-wrap:wrap!important; gap:6px!important;
+  }
+  #reports .report-register-panel .paneltitle > span {
+    flex:1 1 100%; text-align:left!important;
+  }
+
+  /* User Access is a wide table, but its controls stay inside their own card. */
+  #pmAdmin .pagehead { align-items:stretch!important; }
+  #pmAdmin .pm-admin-note, #pmAdmin .pm-admin-message {
+    width:100%; min-width:0; line-height:1.5; overflow-wrap:anywhere;
+  }
+  #pmAdmin .pm-admin-table-wrap {
+    display:block!important; width:100%!important; max-width:100%!important;
+    overflow-x:auto!important; overflow-y:visible!important;
+    -webkit-overflow-scrolling:touch;
+  }
+  #pmAdmin .pm-admin-table { min-width:900px!important; }
+  #pmAdmin .pm-admin-actions { display:flex; flex-direction:column; gap:7px; min-width:145px; }
+  #pmAdmin .pm-admin-actions .btn { width:100%; min-height:40px!important; white-space:normal; }
+  #pmAdmin .pm-admin-tabs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+  #pmAdmin .pm-admin-tabs label { min-width:0; white-space:normal; line-height:1.3; }
+  #pmAdmin .pm-admin-fullname { width:100%; min-width:150px; }
+  #pmAdmin .pm-admin-role { width:100%; min-width:130px; }
+
+  /* Popups respect phone safe areas and keep their own scroll region. */
+  #modal.modalback:not(.hidden) {
+    align-items:center!important; justify-content:center!important;
+    padding: max(8px,env(safe-area-inset-top)) 8px
+      max(8px,env(safe-area-inset-bottom))!important;
+  }
+  #modal .hourly-entry-wizard {
+    width:calc(100vw - 16px)!important; max-width:520px!important;
+    max-height:calc(100dvh - 24px)!important; overflow-y:auto!important;
+    padding:13px!important;
+  }
+  #modal .hourly-entry-grid { grid-template-columns:repeat(2,minmax(0,1fr))!important; }
+  #modal .hourly-step-actions { display:flex!important; flex-wrap:wrap!important; }
+  #modal .hourly-step-actions .btn { flex:1 1 120px!important; min-width:0!important; }
+}
+@media (max-width: 420px) {
+  #plans .workspace-filter-grid, #reports .report-filter-grid,
+  #rework .rework-primary-filters, #rework .rework-advanced-filters,
+  #overview .overview-filter-controls {
+    grid-template-columns:minmax(0,1fr)!important;
+  }
+  #plans .plan-search-field, #reports .report-mode-field { grid-column:auto!important; }
+  #operator .execution-panel .hourgrid { grid-template-columns:repeat(2,minmax(0,1fr))!important; }
+  #operator .execution-panel .detailgrid { grid-template-columns:repeat(2,minmax(0,1fr))!important; }
+  #reports .report-actions { grid-template-columns:minmax(0,1fr)!important; }
+  #pmAdmin .pm-admin-tabs { grid-template-columns:minmax(0,1fr); }
+}
+@media (max-width: 760px) and (orientation: landscape) {
+  #modal .hourly-entry-wizard { max-height:calc(100dvh - 16px)!important; }
+}
