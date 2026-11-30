@@ -308,10 +308,10 @@ function renderPlans(){
       (p.overtime&&p.overtime.status==='scheduled'?'<br><strong class="plan-ot-summary">OT: '+escapeHtml(formatTime12(p.overtime.start))+'–'+escapeHtml(formatTime12(p.overtime.end))+' · Retained manpower: '+p.overtime.retainedManpower+'</strong>':'')+'</div>'+
       '<div class="planbottom"><span class="pill '+(p.status==='Draft'?'warn':'')+'">'+escapeHtml(p.status)+'</span><div class="filters">'+
       '<button class="btn" onclick="viewPlan(\''+p.id+'\')">View</button>'+
-      ((p.status==='Draft'&&(window.pmCurrentRole==='admin'||window.pmIsSuperAdmin))||((p.status==='Published'||p.status==='Completed')&&window.pmIsSuperAdmin)?'<button class="btn" onclick="editPlan(\''+p.id+'\')">Edit</button>':'')+
+      ((p.status==='Draft'&&(window.pmCurrentRole==='admin'||window.pmIsSuperAdmin))||(['Active','Published'].indexOf(p.status)>=0&&(window.pmCurrentRole==='admin'||window.pmIsSuperAdmin))||(p.status==='Completed'&&window.pmIsSuperAdmin)?'<button class="btn" onclick="editPlan(\''+p.id+'\')">Edit</button>':'')+
       (p.status==='Draft'&&(window.pmCurrentRole==='admin'||window.pmCurrentRole==='supervisor'||window.pmIsSuperAdmin)?'<button class="btn primary" onclick="publishPlan(\''+p.id+'\')">Publish</button>':'')+
       ((window.pmIsSuperAdmin||(p.status==='Draft'&&window.pmCurrentRole==='admin'))?'<button class="btn danger" type="button" onclick="deleteProductionPlan(\''+p.id+'\')">Delete</button>':'')+
-      (['Active','Draft','Published'].indexOf(p.status)>=0&&(window.pmCurrentRole==='admin'||window.pmIsSuperAdmin)?'<button class="btn" type="button" onclick="openOvertimeModal(\''+p.id+'\')">OT</button>':'')+
+'+p.id+'\')">OT</button>':'')+
       '</div></div></div>';
   }).join('')||'<div class="panel workspace-empty"><div class="sub">'+(plans.length?'No production plans match these filters.':'No production plans have been created yet.')+'</div></div>';
 }
@@ -347,9 +347,9 @@ async function savePlanOvertime(id){
   if(breaks.length&&(!breaks[0].start_time||!breaks[0].end_time))return toast('Enter valid OT break start and end times.');
   var err=validatePlanBreakTimes(start,end,breaks);if(err)return toast('OT break: '+err);
   var labels=timeSlots(start,end,breaks);if(!labels.length||labels.length>8)return toast('OT must contain between 1 and 8 hourly intervals.');
-  var button=document.querySelector('#modal .plan-form-footer .btn.primary');if(button){button.disabled=true;button.textContent='Saving…';}
+  var button=document.getElementById('saveOtInline')||document.querySelector('#modal .plan-form-footer .btn.primary');if(button){button.disabled=true;button.textContent='Saving…';}
   try{var result=await pmRequireDb().rpc('pm_save_plan_overtime',{p_plan_id:id,p_start_time:start,p_end_time:end,p_retained_manpower:manpower,p_break_times:breaks,p_hour_labels:labels,p_action:'save'});
-    if(result.error)throw result.error;closePlanModal();await pmReloadProductionData();renderPlans();toast('OT details saved to the existing production plan.');
+    if(result.error)throw result.error;closePlanModal();await pmReloadProductionData();renderPlans();if(document.getElementById('overviewBarChart'))refreshOverview();toast('OT details saved to the existing production plan.');
   }catch(error){toast('Could not save OT: '+error.message);if(button){button.disabled=false;button.textContent='Save OT';}}
 }
 async function cancelPlanOvertime(id){
@@ -1026,14 +1026,24 @@ function planForm(p=null){
       '<small>Break periods are skipped automatically. The last interval can be shorter than one hour.</small></div>'+
       '<div id="hourtargetfields" class="hourly-target-grid">'+slots.map(function(slot,i){return '<div class="field"><label>'+escapeHtml(slot)+'</label><input class="targetqty" type="number" min="0" inputmode="numeric" value="'+(Number(targets[i])||0)+'"/></div>';}).join('')+'</div>'+
       '<div class="plan-total-row">Total shift plan: <strong id="planTotal">'+targets.reduce(function(a,b){return a+(Number(b)||0);},0)+'</strong> units</div></div>'+
-    '</div><div class="plan-form-footer"><button class="btn" type="button" onclick="closePlanModal()">Cancel</button><button class="btn primary" type="button" onclick="savePlan()">'+(p?'Save changes':'Save plan')+'</button></div></div>';
+    '</div>'+otPanel+'<div class="plan-form-footer"><button class="btn" type="button" onclick="closePlanModal()">Cancel</button><button class="btn primary" id="savePlanMain" type="button" onclick="savePlan()">'+(p?'Save changes':'Save plan')+'</button></div></div>';
 
   attachCatalogAutocomplete('pbrand',function(){return pmBrandNames;});
   attachCatalogAutocomplete('pproduct',function(){return pmProductNames;});
   attachCatalogAutocomplete('pmodel',function(){return pmModelNumbers;});
   updatePlanProducts(p?.product||'');updatePlanModels(p?.model||'');
   document.querySelectorAll('.targetqty').forEach(function(x){x.addEventListener('input',updatePlanTotal);});
-  updatePlanTotal();modal.classList.remove('hidden');
+  updatePlanTotal();
+  if(p&&p.status!=='Draft'&&!window.pmIsSuperAdmin){
+    var locked=document.querySelector('.plan-form-scroll');
+    if(locked)locked.querySelectorAll('input,select,textarea,button').forEach(function(control){
+      if(control.closest('.plan-overtime-panel'))return;
+      if(control.id==='savePlanMain')return;
+      control.disabled=true;
+    });
+    var saveMain=document.getElementById('savePlanMain');if(saveMain)saveMain.style.display='none';
+  }
+  modal.classList.remove('hidden');
 }
 function pModelLookup(b,x){return productModels[b+'|'+x]||'';}function openPlanModal(){planForm();}function editPlan(id){planForm(plans.find(function(x){return String(x.id)===String(id);}));}function updatePlanProducts(selected){
   var field=document.getElementById('pproduct');
