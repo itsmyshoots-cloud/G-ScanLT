@@ -220,7 +220,7 @@ function updateHeaderLiveClock(){
 }
 function syncHeaderLiveClock(page){
   var clock=document.getElementById('sidebarLiveClock');
-  if(clock)clock.hidden=page!=='overview'&&page!=='operator';
+  if(clock)clock.hidden=false;
   updateHeaderLiveClock();
 }
 function showPage(page){
