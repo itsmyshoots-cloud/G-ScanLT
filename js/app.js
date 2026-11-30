@@ -1980,7 +1980,7 @@ function renderOverviewChart(filteredPlans){
     var targets=planHourTargets(p);
     var actual=labels.map(function(_,i){return getHourlyActual(p,i);});
     var planned=labels.map(function(_,i){return Number(targets[i])||0;});
-    var W=900,H=252,L=48,R=18,T=24,B=40,plotW=W-L-R,plotH=H-T-B;
+    var W=900,H=266,L=48,R=18,T=24,B=54,plotW=W-L-R,plotH=H-T-B;
     var max=Math.max(1,...planned,...actual),ceil=Math.max(1,Math.ceil(max/5)*5);
     var slot=plotW/Math.max(1,labels.length),barW=Math.min(22,slot*.28),svg=[];
     svg.push('<svg viewBox="0 0 '+W+' '+H+'" width="100%" height="252" role="img" aria-label="Hourly plan versus actual for '+escapeHtml(p.line)+'">');
@@ -1996,8 +1996,10 @@ function renderOverviewChart(filteredPlans){
       svg.push('<rect x="'+px+'" y="'+py+'" width="'+barW+'" height="'+ph+'" rx="4" fill="#3978f6"/><rect x="'+ax+'" y="'+ay+'" width="'+barW+'" height="'+ah+'" rx="4" fill="#18a66b"/>');
       if(planned[i]>0)svg.push('<text x="'+(px+barW/2)+'" y="'+Math.max(14,py-6)+'" text-anchor="middle" font-size="11" font-weight="600" fill="#2459b8">'+planned[i]+'</text>');
       if(actual[i]>0)svg.push('<text x="'+(ax+barW/2)+'" y="'+Math.max(14,ay-6)+'" text-anchor="middle" font-size="11" font-weight="600" fill="#118456">'+actual[i]+'</text>');
-      var shortLabel=label.split('–')[0];
-      svg.push('<text x="'+cx+'" y="'+(H-13)+'" text-anchor="middle" font-size="10" fill="#7b8798">'+escapeHtml(shortLabel)+'</text>');
+      var timeParts=label.split('–');
+      var startLabel=(timeParts[0]||'').trim(),endLabel=(timeParts[1]||'').trim();
+      svg.push('<text x="'+cx+'" y="'+(H-25)+'" text-anchor="middle" font-size="9" fill="#64748b">'+escapeHtml(startLabel)+'</text>');
+      svg.push('<text x="'+cx+'" y="'+(H-10)+'" text-anchor="middle" font-size="9" fill="#64748b">'+escapeHtml(endLabel)+'</text>');
     });
     svg.push('</svg>');
     var planActual=getPlanActual(p),pct=p.qty?Math.round(planActual/p.qty*100):0;
@@ -2057,7 +2059,9 @@ function makeOverviewReportCanvas(){
       rr(cx+2,chartY+chartH-ah,barW,ah,4,'#18a66b');
       txt(planned[i],cx-barW-4,chartY+chartH-ph-5,10,'#2459b8','700');
       if(actual[i])txt(actual[i],cx+1,chartY+chartH-ah-5,10,'#118456','700');
-      txt(label.split('–')[0],cx-21,chartY+chartH+18,9,'#64748b');
+      var timeParts=label.split('–');
+      txt((timeParts[0]||'').trim(),cx-31,chartY+chartH+16,8,'#64748b');
+      txt((timeParts[1]||'').trim(),cx-31,chartY+chartH+27,8,'#64748b');
     });
     y+=chartCard+gap;
   });
@@ -2083,6 +2087,16 @@ async function shareOverviewReport(){
     catch(error){if(error&&error.name==='AbortError')return;}
     downloadOverviewReport();
   },'image/png');
+}
+async function copyOverviewReport(){
+  var canvas=makeOverviewReportCanvas();
+  try{
+    if(!navigator.clipboard||!window.ClipboardItem)throw new Error('Image clipboard is not supported by this browser. Use Download PNG instead.');
+    var blob=await new Promise(function(resolve){canvas.toBlob(resolve,'image/png');});
+    if(!blob)throw new Error('Could not create the report image.');
+    await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);
+    closeChartExportMenu();toast('Production report image copied. You can paste it now.');
+  }catch(error){toast(error&&error.message?error.message:'Could not copy the report image.');}
 }
 function openChartExportMenu(x,y){
   var menu=document.getElementById('chartExportMenu');if(!menu)return;
