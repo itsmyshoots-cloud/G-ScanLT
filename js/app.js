@@ -1091,7 +1091,7 @@ function rebuildHourlyPlan(){
     var otStart=parseTime24(getTimePickerValue('otstart')),otEnd=parseTime24(getTimePickerValue('otend'));
     var otBreaks=getOvertimeBreaks(),otIntervals=otStart&&otEnd?timeSlots(otStart,otEnd,otBreaks):[];
     var average=slots.length?Math.round(slots.reduce(function(total,label){return total+(Object.prototype.hasOwnProperty.call(previous,label)?previous[label]:defaultQty);},0)/slots.length):defaultQty;
-    if(otIntervals.length)otHtml='<div class="hourly-target-section-label">OT hours</div>'+otIntervals.map(function(label){return '<div class="field ot-hour-target"><label>'+escapeHtml(label)+' · OT</label><input class="ot-targetqty" type="number" value="'+average+'" readonly/></div>';}).join('');
+    if(otIntervals.length)otHtml=otIntervals.map(function(label){return '<div class="field ot-hour-target"><label>'+escapeHtml(label)+' · OT</label><input class="ot-targetqty" type="number" value="'+average+'" readonly/></div>';}).join('');
   }
   container.innerHTML=regularHtml+otHtml;
   container.querySelectorAll('.targetqty').forEach(function(x){x.addEventListener('input',updatePlanTotal);});
