@@ -1273,6 +1273,7 @@ function openReworkPlan(id){
   if(!p)return;
   var rows=planReworkUnits(p);
   var pending=rows.filter(function(x){return (x.unit.status||'Pending')==='Pending';});
+  var selectablePending=pending.filter(function(x){return !!x.unit.serial;});
   var completed=rows.filter(function(x){return x.unit.status==='Completed';});
   var finalRejected=rows.filter(function(x){return x.unit.status==='Finally Rejected';});
   var legacy=rows.filter(function(x){return !x.unit.serial;}).length;
