@@ -3663,3 +3663,12 @@ body.overview-chart-modal-active{overflow:hidden!important}
   .overview-chart-modal-card .plan-hour-chart-meta{font-size:11px;gap:8px 12px}
   .overview-chart-modal-card .plan-hour-chart-meta b{font-size:13px}
 }
+
+
+/* Production plan overtime details and controls. */
+.plan-ot-summary{display:inline-block;margin-top:5px;color:#8a4b0a;font-weight:750}
+.overtime-form-modal .plan-form-scroll{padding-bottom:14px}
+.overtime-form-modal .plan-break-panel{margin-top:14px}
+.overtime-form-modal .paneltitle label{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:650}
+.overtime-form-modal .paneltitle input{width:17px;height:17px}
+@media(max-width:760px){.overtime-form-modal .plan-main-fields{grid-template-columns:minmax(0,1fr)!important}.overtime-form-modal .plan-break-fields{grid-template-columns:minmax(0,1fr)!important}}
