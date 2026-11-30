@@ -2855,3 +2855,88 @@ html,body{max-width:100%;overflow-x:hidden}
 .rw-modern-unit-table td.rw-select-cell{width:42px;min-width:42px;max-width:42px;text-align:center;padding-left:8px;padding-right:8px}
 .rw-modern-unit-table td.rw-select-cell input[type="checkbox"]{display:inline-block;width:16px;height:16px;margin:0;vertical-align:middle;cursor:pointer}
 .rw-bulk-unit-preview span{font-family:inherit}
+
+
+/* Overview data tables: contain wide reports inside their own panels.
+   Keep every column reachable on desktop and touch devices without letting
+   the table overlap the adjacent status panel or clip the page. */
+#overview .overview-secondary-grid,
+#overview .overview-secondary-grid>.panel,
+#overview .overview-hourly-panel{
+  min-width:0;
+  max-width:100%;
+}
+#overview .overview-secondary-grid .table-scroll,
+#overview .overview-hourly-panel .table-scroll{
+  display:block;
+  width:100%;
+  max-width:100%;
+  min-width:0;
+  overflow-x:auto;
+  overflow-y:hidden;
+  overscroll-behavior-x:contain;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-width:thin;
+  scrollbar-color:#9aaac0 #edf2f8;
+  padding-bottom:7px;
+  position:relative;
+}
+#overview .overview-secondary-grid .table-scroll::-webkit-scrollbar,
+#overview .overview-hourly-panel .table-scroll::-webkit-scrollbar{
+  height:9px;
+}
+#overview .overview-secondary-grid .table-scroll::-webkit-scrollbar-track,
+#overview .overview-hourly-panel .table-scroll::-webkit-scrollbar-track{
+  background:#edf2f8;
+  border-radius:10px;
+}
+#overview .overview-secondary-grid .table-scroll::-webkit-scrollbar-thumb,
+#overview .overview-hourly-panel .table-scroll::-webkit-scrollbar-thumb{
+  background:#9aaac0;
+  border:2px solid #edf2f8;
+  border-radius:10px;
+}
+#overview .overview-secondary-grid .overview-data-table{
+  width:max-content;
+  min-width:100%;
+  max-width:none;
+  table-layout:auto;
+}
+#overview .overview-secondary-grid .overview-data-table th,
+#overview .overview-secondary-grid .overview-data-table td{
+  white-space:nowrap;
+}
+#overview .overview-hourly-table{
+  width:max-content;
+  min-width:1250px;
+  max-width:none;
+  table-layout:auto;
+}
+#overview .overview-hourly-table th,
+#overview .overview-hourly-table td{
+  white-space:nowrap;
+}
+#overview .overview-hourly-panel .paneltitle,
+#overview .overview-secondary-grid .paneltitle{
+  min-width:0;
+}
+#overview .overview-hourly-panel .paneltitle>div,
+#overview .overview-secondary-grid .paneltitle>div{
+  min-width:0;
+}
+#overview .overview-hourly-panel .paneltitle>span,
+#overview .overview-secondary-grid .paneltitle>span{
+  flex:0 0 auto;
+  white-space:nowrap;
+}
+@media(max-width:950px){
+  #overview .overview-secondary-grid{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:650px){
+  #overview .overview-secondary-grid .table-scroll,
+  #overview .overview-hourly-panel .table-scroll{
+    margin-right:-2px;
+  }
+  #overview .overview-secondary-grid .overview-data-table{min-width:1080px}
+  #overview .overview-hourly-table{min-width:1250px}
+}
