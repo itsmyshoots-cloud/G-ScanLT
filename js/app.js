@@ -1312,21 +1312,17 @@ function openReworkPlan(id){
   if(!p)return;
   var rows=planReworkUnits(p);
   var pending=rows.filter(function(x){return (x.unit.status||'Pending')==='Pending';});
-  var selectablePending=pending.filter(function(x){return !!x.unit.serial;});
+  var selectablePending=pending;
   var completed=rows.filter(function(x){return x.unit.status==='Completed';});
   var finalRejected=rows.filter(function(x){return x.unit.status==='Finally Rejected';});
-  var legacy=rows.filter(function(x){return !x.unit.serial;}).length;
-  var modal=document.getElementById('modal');
+   var modal=document.getElementById('modal');
   modal.classList.add('modalback-rework');
   var tableRows=rows.map(function(row){
     var unit=row.unit,status=unit.status||'Pending',resolved=status!=='Pending';
-    var serialDisplay=unit.serial
-      ?'<strong class="rw-serial-number">'+escapeHtml(unit.serial)+'</strong>'
-      :'<span class="rw-bulk-serial-required">Serial needed</span>';
-    var bulkCheckbox=status==='Pending'&&unit.serial
-      ?'<input type="checkbox" class="rw-bulk-unit" data-hour="'+row.hourIndex+'" data-unit="'+row.unitIndex+'" aria-label="Select '+escapeHtml(unit.serial)+' for batch rework" onchange="updateReworkBulkSelection()"/>'
+    var bulkCheckbox=status==='Pending'
+      ?'<input type="checkbox" class="rw-bulk-unit" data-hour="'+row.hourIndex+'" data-unit="'+row.unitIndex+'" aria-label="Select rejected unit '+Number(unit.unitNumber||row.unitIndex+1)+' for batch rework" onchange="updateReworkBulkSelection()"/>'
       :'';
-    var bulkCell='<td class="rw-serial-cell"><div class="rw-serial-cell-content">'+bulkCheckbox+serialDisplay+'</div></td>';
+    var bulkCell='<td class="rw-select-cell">'+bulkCheckbox+'</td>';
     var details=unit.reworkDetails?reworkDetailsLabel(unit.reworkDetails):'Not recorded';
     var materials=reworkMaterialDisplay(unit);
     var outcome=status==='Completed'?'Rework completed':status==='Finally Rejected'?'Finally rejected':'Pending rework';
@@ -1352,10 +1348,9 @@ function openReworkPlan(id){
         '<div class="rw-summary-card completed"><span>Rework completed</span><strong>'+completed.length+'</strong></div>'+
         '<div class="rw-summary-card final"><span>Finally rejected</span><strong>'+finalRejected.length+'</strong></div>'+
       '</div>'+
-      (legacy?'<div class="rw-legacy-notice"><strong>'+legacy+' legacy unit(s) have no serial number.</strong> Their original serial was not captured in the previous hourly entry. Enter the correct serial when recording or correcting their rework; no serials have been guessed.</div>':'')+
-      '<div class="rw-section-title"><div><h3>Rejected units</h3><p>Open a unit to record its problem, repair action, changed components and operator. Select serialised units to apply the same repair.</p></div><span class="rw-pending-badge">'+pending.length+' pending</span></div>'+
+       '<div class="rw-section-title"><div><h3>Rejected units</h3><p>Open a unit to record its problem, repair action, changed components and operator. Select serialised units to apply the same repair.</p></div><span class="rw-pending-badge">'+pending.length+' pending</span></div>'+
       '<div class="rw-bulk-toolbar"><div><strong id="rwBulkSelectedCount">0 units selected</strong><small>Batch rework applies the same problem and repair details to each selected unit.</small></div><button class="btn primary" id="rwBulkOpenBtn" type="button" disabled onclick="openReworkBulkModal(\''+p.id+'\')">Apply same repair to selected</button></div>'+
-      '<div class="report-table-scroll"><table class="rw-unit-table rw-modern-unit-table"><thead><tr><th><div class="rw-serial-heading"><input type="checkbox" id="rwBulkSelectAll" aria-label="Select pending serialised units" onchange="toggleAllReworkUnits(this)"/><span>Serial number</span></div></th><th>Production hour</th><th>Problem type</th><th>Rework details</th><th>Rework type</th><th>Operator</th><th>Outcome</th><th>Action</th></tr></thead><tbody>'+
+      '<div class="report-table-scroll"><table class="rw-unit-table rw-modern-unit-table"><thead><tr><th><input type="checkbox" id="rwBulkSelectAll" aria-label="Select all pending rejected units" onchange="toggleAllReworkUnits(this)"/></th><th>Production hour</th><th>Problem type</th><th>Rework details</th><th>Rework type</th><th>Operator</th><th>Outcome</th><th>Action</th></tr></thead><tbody>'+
       (tableRows||'<tr><td colspan="8" class="rework-empty">No rejected units are recorded for this plan.</td></tr>')+
       '</tbody></table></div>'+
       '<div class="modalactions"><button class="btn" type="button" onclick="closePlanModal()">Close</button></div>'+
@@ -1451,19 +1446,19 @@ function toggleReworkMaterialControls(materialId,detailsId,typeId){
 async function openReworkBulkModal(id){
   var p=plans.find(function(x){return String(x.id)===String(id);});
   var selection=window.pmReworkBulkSelection||[];
-  if(!p||!selection.length)return toast('Select at least one pending unit with a serial number.');
+  if(!p||!selection.length)return toast('Select at least one pending rejected unit.');
   var selectedRows=selection.map(function(item){
     var unit=normalizeReworkItems(p.entries&&p.entries[item.hourIndex])[item.unitIndex];
     return {item:item,unit:unit};
   });
-  if(selectedRows.some(function(x){return !x.unit||x.unit.status!=='Pending'||!x.unit.serial;}))
-    return toast('Only pending rejected units with a captured serial can be batch processed.');
+  if(selectedRows.some(function(x){return !x.unit||x.unit.status!=='Pending';}))
+    return toast('Only pending rejected units can be batch processed.');
   await pmLoadReworkLookups();
   var modal=document.getElementById('modal');
   modal.innerHTML=
     '<div class="modal rework-modal rw-unit-modal rw-bulk-modal">'+
       '<div class="rw-modal-header"><div><span class="workspace-eyebrow">BATCH REWORK</span><h2>Apply the same repair to selected units</h2><div class="sub">'+escapeHtml(p.line)+' · '+escapeHtml(p.product)+' · '+selectedRows.length+' selected units</div></div><button class="btn rw-modal-close" type="button" onclick="openReworkPlan(\''+p.id+'\')">×</button></div>'+
-      '<div class="rw-bulk-unit-preview">'+selectedRows.map(function(x){return '<span>'+escapeHtml(x.unit.serial)+'</span>';}).join('')+'</div>'+
+      '<div class="rw-bulk-unit-preview">'+selectedRows.map(function(x){return '<span>Unit '+escapeHtml(x.unit.unitNumber||x.item.unitIndex+1)+' · '+escapeHtml(rowLabelForHour(p,x.item.hourIndex))+'</span>';}).join('')+'</div>'+
       '<div class="rw-form-grid">'+
         '<div class="field"><label for="rwBulkProblem">Problem Type</label><select id="rwBulkProblem">'+reworkProblemOptions('')+'</select></div>'+
         '<div class="field"><label for="rwBulkDetails">Rework Details</label><select id="rwBulkDetails" onchange="toggleReworkBulkMaterialVisibility()"><option value="">Select repair performed</option><option value="adjusted">Adjusted</option><option value="component_changed">Component Changed</option></select></div>'+
@@ -1508,7 +1503,7 @@ async function saveReworkBulkUnits(id){
   var saved=0,failed=[];
   for(var i=0;i<selection.length;i++){
     var selected=selection[i],unit=normalizeReworkItems(p.entries&&p.entries[selected.hourIndex])[selected.unitIndex];
-    if(!unit||!unit.dbId||unit.status!=='Pending'||!unit.serial){failed.push(unit&&unit.serial||'Unit '+(i+1));continue;}
+    if(!unit||!unit.dbId||unit.status!=='Pending'){failed.push('Unit '+(unit&&unit.unitNumber||i+1));continue;}
     var payload={
       problem_type:problem,rework_details:details,material_changed:material,
       rework_type:reworkType,operator_profile_id:matchedOperator?matchedOperator.id:null,operator_name:operatorName,
@@ -1520,7 +1515,7 @@ async function saveReworkBulkUnits(id){
       if(result.error)throw result.error;
       saved++;
     }catch(error){
-      failed.push((unit.serial||'Unit')+': '+error.message);
+      failed.push('Unit '+(unit.unitNumber||i+1)+': '+error.message);
     }
   }
   await pmReloadProductionData();
@@ -1550,13 +1545,12 @@ async function openReworkUnit(id,h,unitIndex){
       '<div class="rw-unit-meta-grid">'+
         '<div><span>Production date</span><strong>'+escapeHtml(p.date||'—')+'</strong></div>'+
         '<div><span>Rework date / time</span><strong>'+escapeHtml(savedTime?reworkDateTimeLabel(savedTime):'Captured automatically when saved')+'</strong></div>'+
-        '<div><span>Unit / serial</span><strong>'+(unit.serial?escapeHtml(unit.serial):'<em>Legacy — serial not captured</em>')+'</strong></div>'+
+        '<div><span>Rejected unit</span><strong>#'+escapeHtml(unit.unitNumber||unitIndex+1)+'</strong></div>'+
         '<div><span>Original rejection record</span><strong>'+escapeHtml(unit.reason||entry.reason||'—')+'</strong></div>'+
       '</div>'+
       (isResolved?'<div class="rw-outcome-locked">Outcome: <strong>'+escapeHtml(reworkStatusLabel(status))+'</strong> · Final disposition is locked; corrections are admin-only.</div>':'')+
       '<div class="rw-form-grid">'+
-        '<div class="field"><label for="rwUnitSerial">Rejected unit serial number</label><input id="rwUnitSerial" value="'+escapeHtml(unit.serial||'')+'" '+(editable?'':'disabled')+' placeholder="Scan or enter the exact serial number"/></div>'+
-        '<div class="field"><label for="rwProblemType">Problem Type</label><select id="rwProblemType" '+(editable?'':'disabled')+'>'+reworkProblemOptions(unit.problemType||'')+'</select></div>'+
+         '<div class="field"><label for="rwProblemType">Problem Type</label><select id="rwProblemType" '+(editable?'':'disabled')+'>'+reworkProblemOptions(unit.problemType||'')+'</select></div>'+
         '<div class="field"><label for="rwReworkDetails">Rework Details</label><select id="rwReworkDetails" '+(editable?'':'disabled')+' onchange="toggleReworkMaterialVisibility()"><option value="">Select repair performed</option><option value="adjusted" '+(unit.reworkDetails==='adjusted'?'selected':'')+'>Adjusted</option><option value="component_changed" '+(unit.reworkDetails==='component_changed'?'selected':'')+'>Component Changed</option></select></div>'+
         '<div class="field rw-material-field" id="rwMaterialField"><label for="rwMaterialChanged">Material Changed</label>'+reworkMaterialSelectMarkup('rwMaterialChanged',unit.materialChanged,unit.reworkDetails,!editable)+'</div>'+
         '<div class="field rw-rework-type-field"><label for="rwReworkType">Rework Type</label><select id="rwReworkType" '+(editable?'':'disabled')+'><option value="">Select rework type</option><option value="incoming_rejection" '+(unit.reworkType==='incoming_rejection'?'selected':'')+'>Incoming Rejection</option><option value="process_rejection" '+(unit.reworkType==='process_rejection'?'selected':'')+'>Process Rejection</option></select></div>'+
@@ -1578,8 +1572,7 @@ async function saveReworkUnitV2(id,h,unitIndex){
   if(!unit.dbId)return toast('This unit has no database ID. Refresh and try again.');
   var isResolved=(unit.status||'Pending')!=='Pending',isAdmin=canManageReworkLists();
   if(isResolved&&!isAdmin)return toast('Only Admin or Super Admin can correct a resolved rework record.');
-  var serial=document.getElementById('rwUnitSerial')?.value.trim()||'';
-  var problem=document.getElementById('rwProblemType')?.value||'';
+   var problem=document.getElementById('rwProblemType')?.value||'';
   var details=document.getElementById('rwReworkDetails')?.value||'';
   var materialValue=document.getElementById('rwMaterialChanged')?.value||'';
   var reworkType=document.getElementById('rwReworkType')?.value||'';
@@ -1598,8 +1591,7 @@ async function saveReworkUnitV2(id,h,unitIndex){
     }
   }
   var status=(unit.status||'Pending')==='Pending'?'pending':(unit.status==='Completed'?'completed':'finally_rejected');
-  if(!serial)return toast('Enter or scan the rejected unit serial number.');
-  if(!problem)return toast('Select a Problem Type.');
+   if(!problem)return toast('Select a Problem Type.');
   if(!details)return toast('Select Adjusted or Component Changed.');
   if(details==='component_changed'&&!material.length)return toast('Select the component that was changed.');
   if(details==='adjusted'&&materialValue!=='__reworked__')return toast('Adjusted rework must show Reworked in Material Changed.');
@@ -1611,8 +1603,7 @@ async function saveReworkUnitV2(id,h,unitIndex){
     status=outcome;
   }
   var payload={
-    serial_number:serial,
-    problem_type:problem,
+     problem_type:problem,
     rework_details:details,
     material_changed:material,
     rework_type:reworkType,
