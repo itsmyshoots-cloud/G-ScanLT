@@ -985,10 +985,14 @@ function planForm(p=null){
 }
 function pModelLookup(b,x){return productModels[b+'|'+x]||'';}function openPlanModal(){planForm();}function editPlan(id){planForm(plans.find(function(x){return String(x.id)===String(id);}));}function updatePlanProducts(selected){
   var field=document.getElementById('pproduct');
-  if(field&&selected){field.value=selected;field.dispatchEvent(new Event('input',{bubbles:true}));}
+  var menu=document.getElementById('pproductMenu');
+  if(field&&selected)field.value=selected;
+  if(menu)menu.classList.add('hidden');
 }function updatePlanModels(selected){
   var field=document.getElementById('pmodel');
-  if(field&&selected){field.value=selected;field.dispatchEvent(new Event('input',{bubbles:true}));}
+  var menu=document.getElementById('pmodelMenu');
+  if(field&&selected)field.value=selected;
+  if(menu)menu.classList.add('hidden');
 }
 function updatePlanTotal(){let total=[...document.querySelectorAll('.targetqty')].reduce((sum,x)=>sum+Math.max(0,Number(x.value)||0),0);let el=document.getElementById('planTotal');if(el)el.textContent=total;}function fillAllHourlyTargets(value){let qty=Math.max(0,Number(value)||0);document.querySelectorAll('.targetqty').forEach(x=>x.value=qty);updatePlanTotal();}
 function rebuildHourlyPlan(){
