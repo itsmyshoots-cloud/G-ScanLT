@@ -311,7 +311,7 @@ function renderPlans(){
       ((p.status==='Draft'&&(window.pmCurrentRole==='admin'||window.pmIsSuperAdmin))||(['Active','Published'].indexOf(p.status)>=0&&(window.pmCurrentRole==='admin'||window.pmIsSuperAdmin))||(p.status==='Completed'&&window.pmIsSuperAdmin)?'<button class="btn" onclick="editPlan(\''+p.id+'\')">Edit</button>':'')+
       (p.status==='Draft'&&(window.pmCurrentRole==='admin'||window.pmCurrentRole==='supervisor'||window.pmIsSuperAdmin)?'<button class="btn primary" onclick="publishPlan(\''+p.id+'\')">Publish</button>':'')+
       ((window.pmIsSuperAdmin||(p.status==='Draft'&&window.pmCurrentRole==='admin'))?'<button class="btn danger" type="button" onclick="deleteProductionPlan(\''+p.id+'\')">Delete</button>':'')+
-'+p.id+'\')">OT</button>':'')+
+
       '</div></div></div>';
   }).join('')||'<div class="panel workspace-empty"><div class="sub">'+(plans.length?'No production plans match these filters.':'No production plans have been created yet.')+'</div></div>';
 }
