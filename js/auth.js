@@ -37,6 +37,7 @@
         '<div class="auth-form-kicker">PRODUCTION WORKSPACE</div>'+
         '<div class="auth-brand">Production Management</div>'+
         '<div class="auth-sub" id="pmAuthSubtitle">Sign in to your production workspace</div>'+
+        '<div class="login-production" aria-hidden="true"><div class="login-production-track"><span class="login-product login-product-one"></span><span class="login-product login-product-two"></span><span class="login-product login-product-three"></span></div><div class="login-production-stages"><span>PLAN</span><span>PRODUCE</span><span>QUALITY</span><span>DISPATCH</span></div></div>'+
         '<form id="pmAuthForm">'+
           '<div id="pmAuthNameWrap" hidden><label for="pmAuthName">Full name</label><input id="pmAuthName" type="text" autocomplete="name" placeholder="Your full name"></div>'+
           '<label for="pmAuthEmail">Email address</label><input id="pmAuthEmail" type="email" autocomplete="username" required placeholder="name@company.com">'+
