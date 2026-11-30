@@ -1811,7 +1811,8 @@ function renderOverviewHourlyDetails(filteredPlans){
 }
 function renderOverviewChart(filteredPlans){
   var host=document.getElementById('overviewBarChart');if(!host)return;
-  var filtered=filteredPlans||getOverviewPlans();
+  /* Ignore browser event timestamps and other non-array callback arguments. */
+  var filtered=Array.isArray(filteredPlans)?filteredPlans:getOverviewPlans();
   renderOverviewChartPlanDetails([]);
   if(!filtered.length){host.innerHTML='<div class="chart-empty">No published or completed plans match these filters.</div>';return;}
   function renderPlanGraph(p){
@@ -2145,7 +2146,7 @@ function syncAll(){
   try{renderReports();}catch(e){console.error('Reports render error',e);}
   try{renderRework();}catch(e){console.error('Rework render error',e);}
 }
-window.addEventListener('resize',()=>requestAnimationFrame(renderOverviewChart));window.addEventListener('pageshow',()=>requestAnimationFrame(renderOverviewChart));document.getElementById('reportType')?.addEventListener('change',renderReports);
+window.addEventListener('resize',function(){requestAnimationFrame(function(){renderOverviewChart(getOverviewPlans());});});window.addEventListener('pageshow',function(){requestAnimationFrame(function(){refreshOverview();});});document.getElementById('reportType')?.addEventListener('change',renderReports);
 initializeTodayDateFilters();syncAll();requestAnimationFrame(()=>{renderOverviewChart();setTimeout(renderOverviewChart,100);});
 
 
