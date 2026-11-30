@@ -2791,3 +2791,59 @@ html,body{max-width:100%;overflow-x:hidden}
   }
   #modal.modalback-rework .rw-plan-modal .rw-modern-unit-table tbody tr{height:50px!important}
 }
+
+
+/* Rework plan modal: keep the footer fixed and make the unit list vertically scrollable. */
+#modal.modalback-rework .rw-plan-modal{
+  height:min(90dvh,900px)!important;
+  max-height:calc(100dvh - 20px)!important;
+  min-height:0!important;
+  overflow:hidden!important;
+}
+#modal.modalback-rework .rw-plan-modal>.report-table-scroll{
+  display:block!important;
+  flex:1 1 0!important;
+  min-height:0!important;
+  max-height:none!important;
+  width:100%!important;
+  overflow:auto!important;
+  overscroll-behavior:contain!important;
+  scrollbar-gutter:stable;
+  -webkit-overflow-scrolling:touch;
+  border-top:1px solid #edf1f6;
+  border-bottom:1px solid #edf1f6;
+}
+#modal.modalback-rework .rw-plan-modal>.report-table-scroll table{
+  margin:0!important;
+}
+#modal.modalback-rework .rw-plan-modal>.report-table-scroll thead th{
+  position:sticky!important;
+  top:0!important;
+  z-index:2!important;
+  background:#f8fafd!important;
+}
+#modal.modalback-rework .rw-plan-modal .modalactions{
+  flex:0 0 auto!important;
+  margin-top:8px!important;
+  padding:8px 0 0!important;
+}
+#modal.modalback-rework .rw-plan-modal #rwBulkSelectAll:disabled{
+  opacity:.35!important;
+  cursor:not-allowed!important;
+}
+#modal.modalback-rework .rw-plan-modal .rw-bulk-unit{
+  width:17px!important;
+  height:17px!important;
+  min-width:17px!important;
+  min-height:17px!important;
+  margin:0!important;
+  display:inline-block!important;
+  pointer-events:auto!important;
+  cursor:pointer!important;
+}
+@media(max-width:900px){
+  #modal.modalback-rework .rw-plan-modal>.report-table-scroll table.rw-modern-unit-table{
+    min-width:980px!important;
+    width:980px!important;
+  }
+}
