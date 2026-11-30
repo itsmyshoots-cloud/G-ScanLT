@@ -3057,3 +3057,58 @@ html,body{max-width:100%;overflow-x:hidden}
 @media(prefers-reduced-motion:reduce){
   #pmAuthGate .factory-belt,#pmAuthGate .factory-box,#pmAuthGate .factory-arm,#pmAuthGate .factory-signal{animation:none!important}
 }
+
+
+/* Refined GSONS brand assets and restrained production-line animation */
+#pmAuthGate .auth-showcase-logo{width:min(270px,82%);height:auto;max-height:118px;object-fit:contain;object-position:left center;filter:none}
+#pmAuthGate .auth-form-logo{width:220px;height:auto;max-height:94px;object-fit:contain;object-position:left center;margin:0 0 30px}
+#pmAuthGate .auth-showcase-glow{width:320px;height:320px;right:-130px;top:210px;opacity:.55;filter:blur(18px)}
+#pmAuthGate .factory-scene{
+  position:relative;display:flex;flex:1;flex-direction:column;justify-content:center;
+  min-height:170px;margin:20px -4px 12px;padding:18px 0 10px;overflow:hidden;
+  border-top:1px solid rgba(147,190,215,.16);border-bottom:1px solid rgba(147,190,215,.16);
+}
+#pmAuthGate .factory-scene-heading{display:flex;align-items:center;justify-content:space-between;color:#9db8cc;font-size:9px;font-weight:800;letter-spacing:1.7px}
+#pmAuthGate .factory-live{display:flex;align-items:center;gap:7px;color:#65d8bb;letter-spacing:1.2px}
+#pmAuthGate .factory-live i{width:7px;height:7px;border-radius:50%;background:#49d6a5;box-shadow:0 0 0 4px rgba(73,214,165,.13)}
+#pmAuthGate .factory-conveyor{
+  position:relative;left:auto;right:auto;bottom:auto;height:82px;margin:24px 0 17px;
+  border:0;border-bottom:4px solid rgba(97,202,213,.45);border-radius:0;
+  background:linear-gradient(180deg,transparent 0%,rgba(91,168,195,.10) 100%);
+  box-shadow:none;transform:none;overflow:hidden;
+}
+#pmAuthGate .factory-track{position:absolute;inset:0 0 7px;display:flex;align-items:center;justify-content:space-around;overflow:hidden}
+#pmAuthGate .factory-box{
+  position:relative;left:auto;bottom:auto;display:flex;align-items:center;justify-content:center;
+  width:42px;height:42px;flex:0 0 42px;border:1px solid rgba(121,232,232,.85);
+  border-radius:7px;background:linear-gradient(145deg,#5bd1d7,#258ca7);
+  color:#0e344a;font-size:10px;font-weight:800;letter-spacing:.4px;
+  box-shadow:0 5px 15px rgba(40,191,204,.14);animation:factory-product-glide 5.5s ease-in-out infinite;
+}
+#pmAuthGate .factory-box:after{content:none}
+#pmAuthGate .box-one{animation-delay:0s}
+#pmAuthGate .box-two{animation-delay:1.8s}
+#pmAuthGate .box-three{animation-delay:3.6s}
+#pmAuthGate .factory-rail{position:absolute;left:0;right:0;bottom:0;height:2px;background:rgba(106,193,209,.32)}
+#pmAuthGate .factory-belt{
+  position:absolute;left:0;right:0;bottom:-4px;height:3px;
+  background:repeating-linear-gradient(90deg,#4acbd3 0 16px,transparent 16px 27px);
+  animation:factory-belt-move 1.7s linear infinite;
+}
+#pmAuthGate .factory-stages{display:flex;justify-content:space-between;gap:8px;color:#a9c0d1;font-size:8px;font-weight:800;letter-spacing:1px}
+#pmAuthGate .factory-stages span{display:flex;align-items:center;gap:5px;white-space:nowrap}
+#pmAuthGate .factory-stages i{width:5px;height:5px;border-radius:50%;background:#55cbd3}
+@keyframes factory-product-glide{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes factory-belt-move{to{background-position:27px 0}}
+@media(max-width:680px){
+  #pmAuthGate .auth-showcase-logo{width:190px;max-height:84px}
+  #pmAuthGate .auth-form-logo{width:170px;max-height:74px;margin-bottom:18px}
+  #pmAuthGate .factory-scene{position:relative;right:auto;bottom:auto;width:100%;height:auto;min-height:120px;margin:14px 0 4px;opacity:1}
+  #pmAuthGate .factory-conveyor{height:62px;margin:12px 0}
+  #pmAuthGate .factory-box{width:31px;height:31px;flex-basis:31px;font-size:8px}
+  #pmAuthGate .factory-stages{font-size:7px;letter-spacing:.5px}
+  #pmAuthGate .auth-showcase-footer{margin-top:12px}
+}
+@media(prefers-reduced-motion:reduce){
+  #pmAuthGate .factory-box,#pmAuthGate .factory-belt{animation:none!important}
+}
