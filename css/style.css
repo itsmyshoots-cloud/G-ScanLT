@@ -3556,3 +3556,51 @@ html,body{max-width:100%;overflow-x:hidden}
     grid-column: auto !important;
   }
 }
+
+
+/* Mobile follow-up: stack the date and line controls to avoid native date
+   input intrinsic sizing overlap; keep remaining filters aligned in two columns. */
+@media (max-width: 760px) {
+  #plans .workspace-filter-grid.plan-filter-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 11px !important;
+  }
+  #plans .workspace-filter-grid.plan-filter-grid > .workspace-filter-field,
+  #plans .workspace-filter-grid.plan-filter-grid > .plan-search-field {
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+  #plans #planDateFilter,
+  #plans #planLineFilter,
+  #plans #planShiftFilter,
+  #plans #planStatusFilter,
+  #plans #planSearchFilter {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    min-inline-size: 0 !important;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  #plans .plan .planbottom > .filters {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    grid-auto-flow: row !important;
+    grid-auto-columns: auto !important;
+    gap: 7px !important;
+  }
+  #plans .plan .planbottom > .filters > .btn {
+    min-width: 0 !important;
+    padding-left: 3px !important;
+    padding-right: 3px !important;
+    font-size: 11px !important;
+  }
+  .sidebar-live-clock { display: none !important; }
+}
+@media (max-width: 390px) {
+  #plans .workspace-filter-grid.plan-filter-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
