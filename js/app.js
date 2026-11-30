@@ -290,7 +290,8 @@ function renderPlans(){
       (breakText?'<br><span class="plan-break-visible">Breaks: '+escapeHtml(breakText)+'</span>':'')+'</div>'+
       '<div class="planbottom"><span class="pill '+(p.status==='Draft'?'warn':'')+'">'+escapeHtml(p.status)+'</span><div class="filters">'+
       '<button class="btn" onclick="viewPlan(\''+p.id+'\')">View</button>'+
-      (p.status==='Draft'?'<button class="btn" onclick="editPlan(\''+p.id+'\')">Edit</button><button class="btn primary" onclick="publishPlan(\''+p.id+'\')">Publish</button>':'')+
+      ((p.status==='Draft'&&(window.pmCurrentRole==='admin'||window.pmIsSuperAdmin))||((p.status==='Published'||p.status==='Completed')&&window.pmIsSuperAdmin)?'<button class="btn" onclick="editPlan(\''+p.id+'\')">Edit</button>':'')+
+      (p.status==='Draft'&&(window.pmCurrentRole==='admin'||window.pmCurrentRole==='supervisor'||window.pmIsSuperAdmin)?'<button class="btn primary" onclick="publishPlan(\''+p.id+'\')">Publish</button>':'')+
       ((window.pmIsSuperAdmin||(p.status==='Draft'&&window.pmCurrentRole==='admin'))?'<button class="btn danger" type="button" onclick="deleteProductionPlan(\''+p.id+'\')">Delete</button>':'')+
       '</div></div></div>';
   }).join('')||'<div class="panel workspace-empty"><div class="sub">'+(plans.length?'No production plans match these filters.':'No production plans have been created yet.')+'</div></div>';
@@ -981,6 +982,7 @@ function planForm(p=null){
   if(!slots.length)return toast('Choose valid shift times and break timings.');
   modal.classList.remove('modalback-rework');
   modal.innerHTML='<div class="modal plan-form-modal"><div class="plan-form-scroll"><h2>'+(p?'Edit Production Plan':'Create Production Plan')+'</h2>'+
+    (p&&p.status!=='Draft'?'<div class="sub" style="margin:8px 0 16px;padding:10px 12px;border:1px solid #f0d9a8;border-radius:10px;background:#fff9eb;color:#805b18">Super Admin edit mode. Existing production and rework records are retained. Avoid changing the shift schedule after hourly production has been recorded.</div>':'')+
     '<div class="formgrid plan-main-fields">'+
       '<div class="field"><label for="pdate">Production date</label><input id="pdate" type="date" value="'+escapeHtml(p?.date||todayLocalDate())+'" required/></div>'+
       '<div class="field"><label for="pshift">Shift</label><select id="pshift" required>'+['Shift 1','Shift 2','Shift 3'].map(function(x){return '<option '+(p?.shift===x?'selected':'')+'>'+x+'</option>';}).join('')+'</select></div>'+
@@ -1098,7 +1100,7 @@ async function savePlan(){
     await pmReloadProductionData();toast('Production plan saved to Supabase');
     if(savedId)document.getElementById('plans')?.scrollIntoView({behavior:'smooth',block:'start'});
   }catch(error){toast('Could not save plan: '+error.message);}
-  finally{if(button){button.disabled=false;button.textContent='Save plan';}}
+  finally{if(button){button.disabled=false;button.textContent=editingPlanId?'Save changes':'Save plan';}}
 }
 
 async function publishPlan(id){
