@@ -427,7 +427,6 @@ function hourEntry(id,h){
   window.pmHourlyEntryDraft={
     id:String(id),hourIndex:h,saved:saved,previous:entry,
     serialPairs:serialPairs,
-    rejectedSerials:Array.isArray(entry.rejectedSerials)?entry.rejectedSerials.slice():[],
     confirmedOverproductionQty:null
   };
 
@@ -438,11 +437,11 @@ function hourEntry(id,h){
       (saved?'<span class="hourly-admin-badge">Admin edit</span>':'')+'</div>'+
     '<section id="hourlyInitialStep">'+
       '<div class="hourly-entry-grid">'+
+        '<div class="field"><label>Starting serial number</label><input id="hs" value="'+escapeHtml(entry.startSerial||'')+'" placeholder="First production serial" oninput="updateHourlyActualFromSerials()"/></div>'+
+        '<div class="field"><label>Ending serial number</label><input id="he" value="'+escapeHtml(entry.endSerial||'')+'" placeholder="Last production serial" oninput="updateHourlyActualFromSerials()"/></div>'+
         '<div class="field"><label>Planned quantity</label><input value="'+planHourTargets(p)[h]+'" disabled/></div>'+
-        '<div class="field"><label>Actual quantity</label><input id="ha" type="number" min="0" inputmode="numeric" value="'+(entry.actual==null?'':entry.actual)+'" placeholder="Actual produced"/></div>'+
+        '<div class="field"><label>Actual quantity</label><input id="ha" type="number" min="0" inputmode="numeric" value="'+(isAutoActualBrand(p)?(getSerialRangeCount(entry.startSerial,entry.endSerial)??(entry.actual==null?'':entry.actual)):(entry.actual==null?'':entry.actual))+'" '+(isAutoActualBrand(p)?'readonly aria-readonly="true" title="Calculated automatically from the serial range"':'')+' placeholder="'+(isAutoActualBrand(p)?'Calculated from serial range':'Actual produced')+'"/></div>'+
         '<div class="field"><label>Rejected quantity</label><input id="hr" type="number" min="0" inputmode="numeric" value="'+(entry.rejected==null?0:entry.rejected)+'" placeholder="0"/></div>'+
-        '<div class="field"><label>Starting serial number</label><input id="hs" value="'+escapeHtml(entry.startSerial||'')+'" placeholder="First production serial"/></div>'+
-        '<div class="field"><label>Ending serial number</label><input id="he" value="'+escapeHtml(entry.endSerial||'')+'" placeholder="Last production serial"/></div>'+
         '<div class="field"><label>Missing / damaged sticker quantity</label><input id="hmissqty" type="number" min="0" inputmode="numeric" value="'+(entry.missingSerialQty||0)+'" placeholder="0"/></div>'+
       '</div>'+
       '<div class="modalactions hourly-step-actions"><button class="btn" type="button" onclick="closePlanModal()">← Back to plan</button>'+
@@ -454,7 +453,6 @@ function hourEntry(id,h){
       '<div class="modalactions hourly-step-actions"><button class="btn" type="button" onclick="backToHourlyEntry()">← Back</button>'+
         '<button class="btn primary" type="button" onclick="submitHour(\''+String(p.id)+'\','+h+')">'+(saved?'Save correction':'Save hourly record')+'</button></div>'+
     '</section>'+
-    '<div id="hourlyRejectedSerialPopupHost"></div>'+
     '<div id="hourlySerialPopupHost"></div>'+
   '</div>';
   modal.classList.remove('hidden');
@@ -528,97 +526,60 @@ async function confirmHourlyOverproduction(plan,hourIndex,actualQty,draft){
   return true;
 }
 
+function isAutoActualBrand(plan){
+  return String(plan&&plan.brand||'').trim().toLocaleLowerCase()!=='panasonic';
+}
+function getSerialRangeCount(startValue,endValue){
+  var start=String(startValue||'').trim(),end=String(endValue||'').trim();
+  if(!start||!end)return null;
+  var startMatch=start.match(/^(.*?)(\\d+)$/),endMatch=end.match(/^(.*?)(\\d+)$/);
+  if(!startMatch||!endMatch||startMatch[1]!==endMatch[1])return null;
+  var first=Number(startMatch[2]),last=Number(endMatch[2]);
+  if(!Number.isSafeInteger(first)||!Number.isSafeInteger(last)||last<first)return null;
+  return last-first+1;
+}
+function updateHourlyActualFromSerials(){
+  var draft=window.pmHourlyEntryDraft;
+  if(!draft)return;
+  var plan=plans.find(function(item){return String(item.id)===draft.id;});
+  if(!plan||!isAutoActualBrand(plan))return;
+  var actualInput=document.getElementById('ha');
+  if(!actualInput)return;
+  var count=getSerialRangeCount(
+    document.getElementById('hs')?.value,
+    document.getElementById('he')?.value
+  );
+  actualInput.value=count==null?'':String(count);
+}
 async function continueHourlyEntry(){
   var draft=window.pmHourlyEntryDraft;if(!draft)return;
   var p=plans.find(function(x){return String(x.id)===draft.id;});if(!p)return;
-  var q=Number(document.getElementById('ha').value||0);
   var rejected=Number(document.getElementById('hr').value||0);
   var serialStart=document.getElementById('hs').value.trim();
   var serialEnd=document.getElementById('he').value.trim();
   var missingQty=Number(document.getElementById('hmissqty').value||0);
+  var q;
+  if(isAutoActualBrand(p)){
+    q=getSerialRangeCount(serialStart,serialEnd);
+    if(q==null)return toast('Enter a valid serial range. The starting and ending serials must have the same prefix, and the ending number must not be smaller.');
+    var actualInput=document.getElementById('ha');if(actualInput)actualInput.value=String(q);
+  }else{
+    q=Number(document.getElementById('ha').value||0);
+  }
   if(!Number.isInteger(q)||q<0||!Number.isInteger(rejected)||rejected<0||rejected>q)return toast('Rejected quantity must be a whole number between zero and actual quantity.');
   if(!await confirmHourlyOverproduction(p,draft.hourIndex,q,draft))return;
   if(q>0&&(!serialStart||!serialEnd))return toast('Enter the starting and ending production serial numbers.');
   if(!Number.isInteger(missingQty)||missingQty<0||missingQty>q)return toast('Missing sticker quantity must be a whole number between zero and actual quantity.');
   draft.actualQty=q;draft.rejectedQty=rejected;draft.serialStart=serialStart;draft.serialEnd=serialEnd;
   draft.rejectionReason=rejected&&draft.saved?(draft.previous?.reason||null):null;draft.missingQty=missingQty;
-
-  if(rejected>0){
-    openRejectedSerialPopup(rejected,draft.rejectedSerials||[]);
-    return;
-  }
   draft.rejectedSerials=[];
+
   if(missingQty>0){
     openHourlySerialPopup(missingQty,draft.serialPairs||[]);
     return;
   }
   draft.serialPairs=[];
   showHourlyFinalStep();
-}
-
-function openRejectedSerialPopup(quantity,existing){
-  var host=document.getElementById('hourlyRejectedSerialPopupHost');if(!host)return;
-  var existingValues=Array.isArray(existing)?existing:[];
-  var rows=Array.from({length:quantity},function(_,i){
-    var value=existingValues[i]||'';
-    return '<label class="hourly-rejected-serial-row"><span>Rejected unit '+(i+1)+'</span>'+
-      '<input class="pm-rejected-serial" data-index="'+i+'" value="'+escapeHtml(value)+'" autocomplete="off" placeholder="Scan or type rejected serial" required/>'+
-      '<small>Scan barcode or enter serial number</small></label>';
-  }).join('');
-  host.innerHTML='<div class="hourly-rejected-serial-overlay"><section class="hourly-rejected-serial-dialog" role="dialog" aria-modal="true" aria-labelledby="hourlyRejectedSerialTitle">'+
-    '<div class="hourly-rejected-serial-head"><div><h3 id="hourlyRejectedSerialTitle">Identify rejected units</h3><p>Enter one exact serial number for every rejected unit in this hour.</p></div><span class="hourly-admin-badge">'+quantity+' units</span></div>'+
-    '<div class="hourly-rejected-serial-list">'+rows+'</div>'+
-    '<div class="hourly-rejected-serial-note">The number of serials must match the rejected quantity. Duplicate serial numbers are not allowed.</div>'+
-    '<div class="modalactions hourly-rejected-serial-actions"><button class="btn" type="button" onclick="cancelRejectedSerialPopup()">Back</button><button class="btn primary" type="button" onclick="saveRejectedSerialMappings()">Save rejected serials</button></div>'+
-    '</section></div>';
-  var serialInputs=Array.from(host.querySelectorAll('.pm-rejected-serial'));
-  serialInputs.forEach(function(input,index){
-    input.addEventListener('keydown',function(event){
-      if(event.key!=='Enter')return;
-      event.preventDefault();
-      if(index<serialInputs.length-1)serialInputs[index+1].focus();
-      else saveRejectedSerialMappings();
-    });
-  });
-  if(serialInputs[0])serialInputs[0].focus({preventScroll:true});
-}
-function cancelRejectedSerialPopup(){
-  var host=document.getElementById('hourlyRejectedSerialPopupHost');
-  if(host)host.innerHTML='';
-}
-function saveRejectedSerialMappings(){
-  var draft=window.pmHourlyEntryDraft;if(!draft)return;
-  var inputs=Array.from(document.querySelectorAll('.pm-rejected-serial'));
-  var serials=inputs.map(function(input){return input.value.trim();});
-  if(serials.length!==draft.rejectedQty)return toast('Enter one rejected serial for every rejected unit.');
-  if(serials.some(function(serial){return !serial;}))return toast('Complete every rejected serial number.');
-  var normalized=serials.map(function(serial){return serial.toLocaleLowerCase();});
-  if(new Set(normalized).size!==normalized.length)return toast('A rejected serial number cannot be entered more than once.');
-  var currentPlan=plans.find(function(p){return String(p.id)===draft.id;});
-  var usedInOtherHours=[];
-  if(currentPlan){
-    Object.keys(currentPlan.entries||{}).forEach(function(hour){
-      if(Number(hour)===Number(draft.hourIndex))return;
-      var e=currentPlan.entries[hour];
-      (Array.isArray(e.rejectedSerials)?e.rejectedSerials:[]).forEach(function(value){usedInOtherHours.push(String(value).trim().toLowerCase());});
-      (Array.isArray(e.reworkItems)?e.reworkItems:[]).forEach(function(unit){if(unit.serial)usedInOtherHours.push(String(unit.serial).trim().toLowerCase());});
-    });
-  }
-  var duplicateInPlan=serials.find(function(value){return usedInOtherHours.includes(value.toLocaleLowerCase());});
-  if(duplicateInPlan)return toast('Serial '+duplicateInPlan+' is already recorded as rejected in another hour of this plan.');
-  var start=String(draft.serialStart||'').trim(),end=String(draft.serialEnd||'').trim();
-  var startNum=Number(start),endNum=Number(end);
-  if(start&&end&&!Number.isNaN(startNum)&&!Number.isNaN(endNum)){
-    var outOfRange=serials.find(function(serial){
-      var value=Number(serial);
-      return !Number.isNaN(value)&&(value<Math.min(startNum,endNum)||value>Math.max(startNum,endNum));
-    });
-    if(outOfRange)return toast('Rejected serial '+outOfRange+' is outside the recorded production serial range.');
-  }
-  draft.rejectedSerials=serials;
-  cancelRejectedSerialPopup();
-  if(Number(draft.missingQty)>0)openHourlySerialPopup(draft.missingQty,draft.serialPairs||[]);
-  else {draft.serialPairs=[];showHourlyFinalStep();}
 }
 
 function openHourlySerialPopup(quantity,existing){
@@ -696,20 +657,18 @@ async function submitHour(id,h){
   if(alreadySaved&&!admin)return toast('This hourly record is locked. Admin or Super Admin access is required to edit it.');
   if(!alreadySaved&&p.status!=='Published')return toast('Hourly production can only be recorded against a published plan.');
 
-  var q=Number(draft.actualQty)||0,rejected=Number(draft.rejectedQty)||0;
   var serialStart=draft.serialStart||'',serialEnd=draft.serialEnd||'';
+  var q=isAutoActualBrand(p)?getSerialRangeCount(serialStart,serialEnd):Number(draft.actualQty)||0;
+  var rejected=Number(draft.rejectedQty)||0;
+  if(isAutoActualBrand(p)&&q==null)return toast('The serial range is invalid. Reopen the hour and enter matching starting and ending serial numbers.');
   var reason=draft.rejectionReason||null,missingQty=Number(draft.missingQty)||0;
   var pairs=Array.isArray(draft.serialPairs)?draft.serialPairs:[];
-  var rejectedSerials=Array.isArray(draft.rejectedSerials)?draft.rejectedSerials:[];
   var remarks=document.getElementById('hrm')?.value.trim()||'';
 
   if(q<0||rejected<0||rejected>q)return toast('Rejected quantity must be between zero and actual produced quantity.');
   if(missingQty<0||missingQty>q)return toast('Missing sticker quantity must be between zero and actual produced quantity.');
   if(!await confirmHourlyOverproduction(p,h,q,draft))return;
   if(q>0&&(!serialStart||!serialEnd))return toast('Enter the normal serial range.');
-  if(rejectedSerials.length!==rejected)return toast('Enter one serial number for every rejected unit.');
-  if(rejectedSerials.some(function(x){return !String(x||'').trim();}))return toast('Complete every rejected serial number.');
-  if(new Set(rejectedSerials.map(function(x){return String(x).trim().toLowerCase();})).size!==rejectedSerials.length)return toast('Rejected serial numbers must be unique.');
   if(pairs.length!==missingQty)return toast('Enter the missing and replacement serial numbers first.');
   if(pairs.some(function(x){return !x.missing_serial_number||!x.alternate_serial_number;}))return toast('Complete every missing / replacement serial pair.');
 
@@ -723,7 +682,7 @@ async function submitHour(id,h){
   if(button){button.disabled=true;button.textContent='Saving…';}
   try{
     var values={
-      actual_qty:q,rejected_qty:rejected,rejected_serials:rejectedSerials,
+      actual_qty:q,rejected_qty:rejected,rejected_serials:alreadySaved?(Array.isArray(previous.rejectedSerials)?previous.rejectedSerials:[]):[],
       serial_start:serialStart||null,serial_end:serialEnd||null,
       rejection_reason:reason,remarks:remarks,
       missing_serial_qty:missingQty,
