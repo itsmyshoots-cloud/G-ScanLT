@@ -45,12 +45,15 @@ async function pmLoadProductionData(client){
   const models=pmThrowDbError(modelResult,'Loading models')||[];
   const dbPlans=pmThrowDbError(planResult,'Loading production plans')||[];
   const planIds=dbPlans.map(p=>p.id);
-  const [targetResult,hourResult]=planIds.length?await Promise.all([
+  const [targetResult,hourResult,overtimeResult]=planIds.length?await Promise.all([
     db.from('pm_plan_hour_targets').select('*').in('plan_id',planIds).order('hour_index'),
-    db.from('pm_hourly_production').select('*').in('plan_id',planIds).order('hour_index')
-  ]):[{data:[],error:null},{data:[],error:null}];
+    db.from('pm_hourly_production').select('*').in('plan_id',planIds).order('hour_index'),
+    db.from('pm_plan_overtime').select('*').in('plan_id',planIds)
+  ]):[{data:[],error:null},{data:[],error:null},{data:[],error:null}];
   const targets=pmThrowDbError(targetResult,'Loading hourly targets')||[];
   const hourly=pmThrowDbError(hourResult,'Loading hourly production')||[];
+  const overtimeRows=pmThrowDbError(overtimeResult,'Loading overtime details')||[];
+  const overtimeByPlan=new Map(overtimeRows.map(row=>[row.plan_id,row]));
   const hourlyIds=hourly.map(h=>h.id);
   const reworkResult=hourlyIds.length
     ?await db.from('pm_rework_units').select('*').in('hourly_production_id',hourlyIds).order('unit_number')
@@ -155,7 +158,8 @@ async function pmLoadProductionData(client){
       actual:0,
       rejection:0,
       createdBy:row.created_by,
-      createdAt:row.created_at
+      createdAt:row.created_at,
+      overtime:(function(){var ot=overtimeByPlan.get(row.id);return ot?{id:ot.id,start:pmDbTime(ot.ot_start_time),end:pmDbTime(ot.ot_end_time),retainedManpower:Number(ot.retained_manpower)||0,breakTimes:Array.isArray(ot.break_times)?ot.break_times:[],startHourIndex:Number(ot.start_hour_index)||0,status:ot.status}:null;})()
     };
     recalcPlan(plan);
     return plan;
@@ -300,14 +304,59 @@ function renderPlans(){
     return '<div class="plan"><h3>'+escapeHtml(p.line)+' · '+escapeHtml(p.brand||'Unbranded')+' · '+escapeHtml(p.product)+' · '+escapeHtml(p.model||p.product)+'</h3>'+
       '<div class="planmeta">'+escapeHtml(p.date)+' · '+escapeHtml(p.shift)+'<br>Target: '+p.qty+' units · '+getPlanActual(p)+' actual · '+getPlanGrossProduced(p)+' gross · '+p.rejection+' originally rejected · '+getPlanReworkCompleted(p)+' rework completed · Manpower: '+(Number(p.manpowerCount)||'—')+'<br>'+
       escapeHtml(formatTime12(p.start))+'–'+escapeHtml(formatTime12(p.end))+' · '+escapeHtml(p.supervisor||'Unassigned')+
-      (breakText?'<br><span class="plan-break-visible">Breaks: '+escapeHtml(breakText)+'</span>':'')+'</div>'+
+      (breakText?'<br><span class="plan-break-visible">Breaks: '+escapeHtml(breakText)+'</span>':'')+
+      (p.overtime&&p.overtime.status==='scheduled'?'<br><strong class="plan-ot-summary">OT: '+escapeHtml(formatTime12(p.overtime.start))+'–'+escapeHtml(formatTime12(p.overtime.end))+' · Retained manpower: '+p.overtime.retainedManpower+'</strong>':'')+'</div>'+
       '<div class="planbottom"><span class="pill '+(p.status==='Draft'?'warn':'')+'">'+escapeHtml(p.status)+'</span><div class="filters">'+
       '<button class="btn" onclick="viewPlan(\''+p.id+'\')">View</button>'+
       ((p.status==='Draft'&&(window.pmCurrentRole==='admin'||window.pmIsSuperAdmin))||((p.status==='Published'||p.status==='Completed')&&window.pmIsSuperAdmin)?'<button class="btn" onclick="editPlan(\''+p.id+'\')">Edit</button>':'')+
       (p.status==='Draft'&&(window.pmCurrentRole==='admin'||window.pmCurrentRole==='supervisor'||window.pmIsSuperAdmin)?'<button class="btn primary" onclick="publishPlan(\''+p.id+'\')">Publish</button>':'')+
       ((window.pmIsSuperAdmin||(p.status==='Draft'&&window.pmCurrentRole==='admin'))?'<button class="btn danger" type="button" onclick="deleteProductionPlan(\''+p.id+'\')">Delete</button>':'')+
+      (p.status==='Published'&&(window.pmCurrentRole==='admin'||window.pmIsSuperAdmin)?'<button class="btn" type="button" onclick="openOvertimeModal(\\''+p.id+'\\')">OT</button>':'')+
       '</div></div></div>';
   }).join('')||'<div class="panel workspace-empty"><div class="sub">'+(plans.length?'No production plans match these filters.':'No production plans have been created yet.')+'</div></div>';
+}
+function addMinutesToTime(value,minutes){var t=parseTime24(value);if(!t)return '';var a=t.split(':').map(Number),n=a[0]*60+a[1]+minutes;return n<1440?minuteTime24(n):'';}
+function openOvertimeModal(id){
+  var p=plans.find(function(x){return String(x.id)===String(id);});if(!p)return;
+  if(p.status!=='Published')return toast('OT can only be added to a published plan.');
+  if(!(window.pmCurrentRole==='admin'||window.pmIsSuperAdmin))return toast('Only Admin or Super Admin can add OT.');
+  var ot=p.overtime&&p.overtime.status==='scheduled'?p.overtime:null,start=ot?ot.start:p.end,end=ot?ot.end:(addMinutesToTime(p.end,120)||'19:00');
+  var breaks=ot&&Array.isArray(ot.breakTimes)?ot.breakTimes:[],enabled=breaks.length>0;
+  var br=breaks[0]||{start_time:addMinutesToTime(start,60)||start,end_time:addMinutesToTime(start,90)||start};
+  var canCancel=ot&&Date.now()<new Date(p.date+'T'+ot.start+':00+05:30').getTime();
+  var modal=document.getElementById('modal');
+  modal.innerHTML='<div class="modal plan-form-modal overtime-form-modal"><div class="plan-form-scroll"><h2>'+(ot?'Update Overtime':'Add Overtime')+'</h2>'+
+    '<div class="sub" style="margin:6px 0 16px">'+escapeHtml(p.line)+' · '+escapeHtml(p.brand)+' · '+escapeHtml(p.product)+' · '+escapeHtml(p.model)+'<br>Regular shift: '+escapeHtml(formatTime12(p.start))+'–'+escapeHtml(formatTime12(p.end))+' · Regular manpower: '+Number(p.manpowerCount||0)+'</div>'+
+    (ot?'<div class="sub" style="padding:10px;border-radius:9px;background:#f0f5ff;margin-bottom:12px">OT details become fixed once overtime starts. Retained manpower means workers staying from the regular shift.</div>':'')+
+    '<div class="formgrid plan-main-fields"><div class="field"><label>OT start time</label>'+timePickerMarkup('otstart',start,'')+'</div><div class="field"><label>OT end time</label>'+timePickerMarkup('otend',end,'')+'</div>'+
+    '<div class="field"><label for="otmanpower">Workers retained for OT</label><input id="otmanpower" type="number" min="1" max="'+Number(p.manpowerCount||9999)+'" step="1" value="'+(ot?ot.retainedManpower:'')+'" placeholder="Number staying for OT" required/><small class="sub">Must not exceed regular shift manpower.</small></div></div>'+
+    '<div class="panel plan-break-panel"><div class="paneltitle"><div><h3>OT break</h3><small>Optional. Excluded from OT hourly intervals.</small></div><label><input id="otBreakEnabled" type="checkbox" '+(enabled?'checked':'')+' onchange="toggleOvertimeBreakFields()"/> Include break</label></div>'+
+    '<div id="otBreakFields" class="'+(enabled?'':'hidden')+'"><div class="plan-break-fields"><div class="field"><label>Break starts</label>'+timePickerMarkup('otbreakstart',br.start_time||br.start,'')+'</div><div class="field"><label>Break ends</label>'+timePickerMarkup('otbreakend',br.end_time||br.end,'')+'</div></div></div></div>'+
+    '<div class="sub">Hourly OT intervals will be added to this existing plan automatically.</div></div><div class="plan-form-footer"><button class="btn" type="button" onclick="closePlanModal()">Close</button>'+
+    (canCancel?'<button class="btn danger" type="button" onclick="cancelPlanOvertime(\\''+p.id+'\\')">Cancel OT</button>':'')+
+    '<button class="btn primary" type="button" onclick="savePlanOvertime(\\''+p.id+'\\')">Save OT</button></div></div>';
+  modal.classList.remove('hidden');
+}
+function toggleOvertimeBreakFields(){document.getElementById('otBreakFields')?.classList.toggle('hidden',!document.getElementById('otBreakEnabled')?.checked);}
+function getOvertimeBreaks(){return document.getElementById('otBreakEnabled')?.checked?[{start_time:parseTime24(getTimePickerValue('otbreakstart')),end_time:parseTime24(getTimePickerValue('otbreakend'))}]:[];}
+async function savePlanOvertime(id){
+  var p=plans.find(function(x){return String(x.id)===String(id);});if(!p)return;
+  var start=parseTime24(getTimePickerValue('otstart')),end=parseTime24(getTimePickerValue('otend')),manpower=Number(document.getElementById('otmanpower')?.value),breaks=getOvertimeBreaks();
+  if(!start||!end||end<=start||start<p.end)return toast('OT must start at or after the regular shift end time.');
+  if(!Number.isInteger(manpower)||manpower<1||manpower>Number(p.manpowerCount||0))return toast('Retained manpower must be between 1 and regular shift manpower.');
+  if(breaks.length&&(!breaks[0].start_time||!breaks[0].end_time))return toast('Enter valid OT break start and end times.');
+  var err=validatePlanBreakTimes(start,end,breaks);if(err)return toast('OT break: '+err);
+  var labels=timeSlots(start,end,breaks);if(!labels.length||labels.length>8)return toast('OT must contain between 1 and 8 hourly intervals.');
+  var button=document.querySelector('#modal .plan-form-footer .btn.primary');if(button){button.disabled=true;button.textContent='Saving…';}
+  try{var result=await pmRequireDb().rpc('pm_save_plan_overtime',{p_plan_id:id,p_start_time:start,p_end_time:end,p_retained_manpower:manpower,p_break_times:breaks,p_hour_labels:labels,p_action:'save'});
+    if(result.error)throw result.error;closePlanModal();await pmReloadProductionData();renderPlans();toast('OT details saved to the existing production plan.');
+  }catch(error){toast('Could not save OT: '+error.message);if(button){button.disabled=false;button.textContent='Save OT';}}
+}
+async function cancelPlanOvertime(id){
+  if(!window.confirm('Cancel this OT schedule? Cancellation is allowed only before OT starts.'))return;
+  try{var result=await pmRequireDb().rpc('pm_save_plan_overtime',{p_plan_id:id,p_start_time:null,p_end_time:null,p_retained_manpower:null,p_break_times:[],p_hour_labels:[],p_action:'cancel'});
+    if(result.error)throw result.error;closePlanModal();await pmReloadProductionData();renderPlans();toast('OT schedule cancelled.');
+  }catch(error){toast('Could not cancel OT: '+error.message);}
 }
 async function deleteProductionPlan(id){
   var p=plans.find(function(x){return String(x.id)===String(id);});
@@ -352,7 +401,8 @@ function renderOperator(){
     }).join(', ');
     return '<div class="plan"><h3>'+escapeHtml(p.line)+' · '+escapeHtml(p.brand||'Unbranded')+' · '+escapeHtml(p.product)+' · '+escapeHtml(p.model||p.product)+'</h3>'+
       '<div class="planmeta">'+escapeHtml(p.date)+' · '+escapeHtml(p.shift)+'<br>Target: '+p.qty+' units · Manpower: '+(Number(p.manpowerCount)||'Not recorded')+' · '+escapeHtml(formatTime12(p.start))+'–'+escapeHtml(formatTime12(p.end))+
-      (breakText?'<br><span class="plan-break-visible">Breaks: '+escapeHtml(breakText)+'</span>':'')+'</div>'+
+      (breakText?'<br><span class="plan-break-visible">Breaks: '+escapeHtml(breakText)+'</span>':'')+
+      (p.overtime&&p.overtime.status==='scheduled'?'<br><strong class="plan-ot-summary">OT: '+escapeHtml(formatTime12(p.overtime.start))+'–'+escapeHtml(formatTime12(p.overtime.end))+' · '+p.overtime.retainedManpower+' retained</strong>':'')+'</div>'+
       '<div class="progress"><i style="width:'+Math.min(100,percentage)+'%"></i></div>'+
       '<div class="linemeta"><span>'+netActual+' actual / '+p.qty+' planned · '+getPlanReworkCompleted(p)+' rework completed</span><span>'+percentage+'%</span></div>'+
       '<div class="planbottom"><span class="pill">Published</span><button class="btn primary" onclick="openExecution(\''+p.id+'\')">Open plan</button></div></div>';
@@ -393,7 +443,7 @@ function openExecution(id){
   var admin=!!window.pmCanEditSavedHours,safeId=String(p.id);
   var content='<div class="panel execution-panel"><div class="pagehead execution-header"><div>'+
     '<h2 style="margin:0 0 5px;font-size:18px">'+escapeHtml(p.line)+' · '+escapeHtml(p.brand)+' · '+escapeHtml(p.product)+' · '+escapeHtml(p.model||'—')+'</h2>'+
-    '<div class="sub">'+escapeHtml(p.date)+' · '+escapeHtml(p.shift)+' · Plan '+p.qty+' units · Manpower '+(Number(p.manpowerCount)||'Not recorded')+' · '+escapeHtml(formatTime12(p.start))+'–'+escapeHtml(formatTime12(p.end))+'</div></div>'+
+    '<div class="sub">'+escapeHtml(p.date)+' · '+escapeHtml(p.shift)+' · Plan '+p.qty+' units · Manpower '+(Number(p.manpowerCount)||'Not recorded')+' · '+escapeHtml(formatTime12(p.start))+'–'+escapeHtml(formatTime12(p.end))+(p.overtime&&p.overtime.status==='scheduled'?' · OT '+escapeHtml(formatTime12(p.overtime.start))+'–'+escapeHtml(formatTime12(p.overtime.end))+' · '+p.overtime.retainedManpower+' retained':'')+'</div></div>'+
     '<button class="btn execution-back" type="button" onclick="closeExecution(\''+safeId+'\')">← Back to plans</button></div>'+
     '<div class="detailgrid"><div class="detailbox"><div class="klabel">Planned</div><div class="num">'+p.qty+'</div></div>'+
     '<div class="detailbox"><div class="klabel">Manpower</div><div class="num">'+(Number(p.manpowerCount)||'—')+'</div></div>'+
