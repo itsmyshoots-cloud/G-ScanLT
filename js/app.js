@@ -1281,10 +1281,13 @@ function openReworkPlan(id){
   modal.classList.add('modalback-rework');
   var tableRows=rows.map(function(row){
     var unit=row.unit,status=unit.status||'Pending',resolved=status!=='Pending';
-    var label=unit.serial||'Legacy — serial not captured';
-    var bulkCell=status==='Pending'
-      ?(unit.serial?'<td><input type="checkbox" class="rw-bulk-unit" data-hour="'+row.hourIndex+'" data-unit="'+row.unitIndex+'" aria-label="Select '+escapeHtml(unit.serial)+' for batch rework" onchange="updateReworkBulkSelection()"/></td>':'<td><span class="rw-bulk-serial-required">Serial needed</span></td>')
-      :'<td>—</td>';
+    var serialDisplay=unit.serial
+      ?'<strong class="rw-serial-number">'+escapeHtml(unit.serial)+'</strong>'
+      :'<span class="rw-bulk-serial-required">Serial needed</span>';
+    var bulkCheckbox=status==='Pending'&&unit.serial
+      ?'<input type="checkbox" class="rw-bulk-unit" data-hour="'+row.hourIndex+'" data-unit="'+row.unitIndex+'" aria-label="Select '+escapeHtml(unit.serial)+' for batch rework" onchange="updateReworkBulkSelection()"/>'
+      :'';
+    var bulkCell='<td class="rw-serial-cell"><div class="rw-serial-cell-content">'+bulkCheckbox+serialDisplay+'</div></td>';
     var details=unit.reworkDetails?reworkDetailsLabel(unit.reworkDetails):'Not recorded';
     var materials=reworkMaterialDisplay(unit);
     var outcome=status==='Completed'?'Rework completed':status==='Finally Rejected'?'Finally rejected':'Pending rework';
@@ -1292,7 +1295,6 @@ function openReworkPlan(id){
     var actionLabel=resolved?(canManageReworkLists()?'View / correct':'View details'):'Record rework';
     return '<tr>'+bulkCell+
       '<td><strong>'+escapeHtml(row.hour)+'</strong><small class="rw-cell-sub">'+escapeHtml(p.date||'—')+'</small></td>'+
-      '<td><strong>'+escapeHtml(label)+'</strong><small class="rw-cell-sub">Unit '+(unit.unitNumber||row.unitIndex+1)+'</small></td>'+
       '<td>'+escapeHtml(unit.problemType||'Not recorded')+'</td>'+
       '<td>'+escapeHtml(details)+(unit.reworkDetails?'<small class="rw-cell-sub">'+escapeHtml(materials)+'</small>':'')+'</td>'+
       '<td>'+escapeHtml(reworkTypeLabel(unit.reworkType))+'</td>'+
@@ -1314,8 +1316,8 @@ function openReworkPlan(id){
       (legacy?'<div class="rw-legacy-notice"><strong>'+legacy+' legacy unit(s) have no serial number.</strong> Their original serial was not captured in the previous hourly entry. Enter the correct serial when recording or correcting their rework; no serials have been guessed.</div>':'')+
       '<div class="rw-section-title"><div><h3>Rejected units</h3><p>Open a unit to record its problem, repair action, changed components and operator. Select serialised units to apply the same repair.</p></div><span class="rw-pending-badge">'+pending.length+' pending</span></div>'+
       '<div class="rw-bulk-toolbar"><div><strong id="rwBulkSelectedCount">0 units selected</strong><small>Batch rework applies the same problem and repair details to each selected unit.</small></div><button class="btn primary" id="rwBulkOpenBtn" type="button" disabled onclick="openReworkBulkModal(\''+p.id+'\')">Apply same repair to selected</button></div>'+
-      '<div class="report-table-scroll"><table class="rw-unit-table rw-modern-unit-table"><thead><tr><th><input type="checkbox" id="rwBulkSelectAll" aria-label="Select pending serialised units" onchange="toggleAllReworkUnits(this)"/></th><th>Production hour</th><th>Unit / serial</th><th>Problem type</th><th>Rework details</th><th>Rework type</th><th>Operator</th><th>Outcome</th><th>Action</th></tr></thead><tbody>'+
-      (tableRows||'<tr><td colspan="9" class="rework-empty">No rejected units are recorded for this plan.</td></tr>')+
+      '<div class="report-table-scroll"><table class="rw-unit-table rw-modern-unit-table"><thead><tr><th><div class="rw-serial-heading"><input type="checkbox" id="rwBulkSelectAll" aria-label="Select pending serialised units" onchange="toggleAllReworkUnits(this)"/><span>Serial number</span></div></th><th>Production hour</th><th>Problem type</th><th>Rework details</th><th>Rework type</th><th>Operator</th><th>Outcome</th><th>Action</th></tr></thead><tbody>'+
+      (tableRows||'<tr><td colspan="8" class="rework-empty">No rejected units are recorded for this plan.</td></tr>')+
       '</tbody></table></div>'+
       '<div class="modalactions"><button class="btn" type="button" onclick="closePlanModal()">Close</button></div>'+
     '</div>';
