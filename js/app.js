@@ -583,6 +583,8 @@ function getSerialRangeCount(startValue,endValue){
   var start=String(startValue||'').trim(),end=String(endValue||'').trim();
   if(!start&&!end)return 0;
   if(!start||!end)return null;
+  // The hourly-entry form uses 0–0 to explicitly mean no production for this hour.
+  if(start==='0'&&end==='0')return 0;
   var startMatch=start.match(/^(.*?)(\d+)$/),endMatch=end.match(/^(.*?)(\d+)$/);
   if(!startMatch||!endMatch||startMatch[1]!==endMatch[1])return null;
   var first=Number(startMatch[2]),last=Number(endMatch[2]);
