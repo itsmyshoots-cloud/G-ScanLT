@@ -3516,9 +3516,9 @@ function renderReports(){
     },0);
   }
   function keyFor(plan){
-    if(type==='day')return plan.date;
-    if(type==='line')return plan.line;
-    if(type==='model')return [plan.brand,plan.product,plan.model].filter(Boolean).join(' · ');
+    if(type==='day')return [plan.date,plan.shift,plan.line,plan.id].join(' · ');
+    if(type==='line')return [plan.line,plan.date,plan.shift,plan.id].join(' · ');
+    if(type==='model')return [plan.brand,plan.product,plan.model,plan.date,plan.line,plan.shift,plan.id].filter(Boolean).join(' · ');
     if(type==='rejection')return [plan.date,plan.line,plan.shift].join(' · ');
     return plan.id;
   }
@@ -3562,12 +3562,12 @@ function renderReports(){
     if(type==='plan')return String(b.date).localeCompare(String(a.date))||String(a.line).localeCompare(String(b.line));
     return String(a.key).localeCompare(String(b.key));
   });
-  var titles={plan:'Production plan register',day:'Daily production performance',line:'Line-wise production performance',model:'Product & model performance',rejection:'Rejection & rework register'};
+  var titles={plan:'Production plan register',day:'Daily production performance (by shift and line)',line:'Line-wise production performance (by date and shift)',model:'Product & model performance (separate plans and shifts)',rejection:'Rejection & rework register'};
   var subtitles={
     plan:'One row per production plan, including output and quality results.',
-    day:'Daily totals across the selected shifts and production lines.',
-    line:'Compare output, achievement and quality across production lines.',
-    model:'Compare output by product and model number.',
+    day:'One row per production plan, separated by shift and line.',
+    line:'One row per production plan, separated by date and shift.',
+    model:'One row per production plan. Identical models on different shifts are never combined.',
     rejection:'Review rejected quantities, rejection categories, missing stickers and rework disposition.'
   };
   var count=document.getElementById('reportRowCount');if(count)count.textContent=rows.length+' '+(rows.length===1?'group':'groups');
