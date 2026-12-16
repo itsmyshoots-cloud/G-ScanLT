@@ -605,7 +605,7 @@ function getSerialRangeCount(startValue,endValue){
   return last-first+1;
 }
 function getSerialParts(value){
-  var match=String(value||'').trim().match(/^(.*?)(\\d+)$/);
+  var match=String(value||'').trim().match(/^(.*?)(\d+)$/);
   if(!match)return null;
   var number=Number(match[2]);
   if(!Number.isSafeInteger(number))return null;
