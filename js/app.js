@@ -15,6 +15,9 @@ const hours=['09:00 AM–10:00 AM','10:00 AM–11:00 AM','11:00 AM–12:00 PM','
 let plans=[];
 let editingPlanId=null;
 let pmProductionDataLoaded=false;
+let pmLastProductionLoadAt=0;
+let pmBackgroundRefreshPromise=null;
+const PM_DATA_FRESH_MS=60000;
 
 
 function pmRequireDb(){
@@ -165,6 +168,7 @@ async function pmLoadProductionData(client){
     return plan;
   });
   pmProductionDataLoaded=true;
+  pmLastProductionLoadAt=Date.now();
   refreshProductOptions();
   syncAll();
   return {brands:brands.length,products:products.length,models:models.length,plans:plans.length};
@@ -188,9 +192,18 @@ async function pmLoadReworkLookups(force){
   return {problemTypes:pmReworkProblemTypes,components:pmReworkComponents,operators:pmReworkOperators};
 }
 async function pmReloadProductionData(){
-  const result=await pmLoadProductionData();
-  return result;
+  // Explicit refreshes and post-save mutations always fetch the latest database state.
+  return pmLoadProductionData();
 }
+async function pmRefreshProductionDataIfStale(){
+  if(!pmProductionDataLoaded||Date.now()-pmLastProductionLoadAt>=PM_DATA_FRESH_MS){
+    if(pmBackgroundRefreshPromise)return pmBackgroundRefreshPromise;
+    pmBackgroundRefreshPromise=pmLoadProductionData().finally(function(){pmBackgroundRefreshPromise=null;});
+    return pmBackgroundRefreshPromise;
+  }
+  return {cached:true,plans:plans.length};
+}
+window.pmRefreshProductionDataIfStale=pmRefreshProductionDataIfStale;
 
 function sumEntries(p,key){return Object.values(p.entries||{}).reduce((a,e)=>a+(Number(e[key])||0),0)}
 function getHourlyGrossProduced(p,h){return Number(p.entries?.[h]?.actual)||0}
@@ -242,11 +255,11 @@ function showPage(page){
   if(page==='operator')renderOperator();
   if(page==='rework'){
     renderRework();
-    pmLoadReworkLookups(true).then(function(){renderRework();}).catch(function(error){toast('Could not load rework lists: '+error.message);});
+    pmLoadReworkLookups().then(function(){renderRework();}).catch(function(error){toast('Could not load rework lists: '+error.message);});
   }
   if(page==='overview'){requestAnimationFrame(refreshOverview);setTimeout(refreshOverview,80);}
-  if(window.pmProductionDataLoaded&&window.pmReloadProductionData){
-    window.pmReloadProductionData().catch(function(error){toast('Could not refresh shared data: '+error.message);});
+  if(window.pmProductionDataLoaded&&window.pmRefreshProductionDataIfStale){
+    window.pmRefreshProductionDataIfStale().catch(function(error){toast('Could not refresh shared data: '+error.message);});
   }
 }
 let pageHistory=['overview'];if(!history.state)history.replaceState({pmPage:'overview'},'',location.pathname+'#overview');function navigatePage(page,fromPop=false){if(!fromPop&&pageHistory[pageHistory.length-1]!==page){pageHistory.push(page);history.pushState({pmPage:page},'',`#${page}`);}showPage(page); }document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>navigatePage(b.dataset.page)));window.addEventListener('popstate',e=>{let page=e.state?.pmPage||'overview';let idx=pageHistory.lastIndexOf(page);pageHistory=idx>=0?pageHistory.slice(0,idx+1):[page];showPage(page);});window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.getElementById('modal').classList.contains('hidden'))closePlanModal();});document.getElementById('modal').addEventListener('click',e=>{if(e.target.id==='modal')closePlanModal();});
