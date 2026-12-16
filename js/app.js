@@ -1792,7 +1792,7 @@ async function toggleReworkMaster(kind,id,active){
   }catch(error){toast('Could not update Rework Settings: '+error.message);}
 }
 
-function toast(t){let x=document.getElementById('toast');x.textContent=t;x.style.display='block';setTimeout(()=>x.style.display='none',2600);}
+let pmToastTimer=null;function toast(t){let x=document.getElementById('toast');if(!x)return;x.textContent=t;x.classList.remove('toast-visible');x.style.display='block';void x.offsetWidth;x.classList.add('toast-visible');clearTimeout(pmToastTimer);pmToastTimer=setTimeout(function(){x.classList.remove('toast-visible');setTimeout(function(){x.style.display='none';},180);},3200);}
 function refreshOverview(){
   refreshProductOptions();
   var plansForView=getOverviewPlans();
