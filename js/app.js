@@ -618,15 +618,14 @@ function getHourlySerialContinuity(plan,h,startValue){
   var previousParts=getSerialParts(previous.endSerial),startParts=getSerialParts(startValue);
   if(!previousParts||!startParts||previousParts.prefix!==startParts.prefix)return {status:'invalid',expected:previous.endSerial};
   var difference=startParts.number-previousParts.number;
-  if(difference===0)return {status:'continuous',expected:previous.endSerial,sharedBoundary:true};
+  if(difference<=0)return {status:'overlap',expected:previous.endSerial,overlapCount:Math.abs(difference)+1};
   if(difference>0)return {status:'gap',expected:previous.endSerial,missingCount:difference-1,missingNumbers:Array.from({length:Math.min(difference-1,500)},function(_,i){return previousParts.prefix+String(previousParts.number+i+1).padStart(previousParts.width,'0');})};
-  return {status:'overlap',expected:previous.endSerial,overlapCount:Math.abs(difference)};
 }
 function getHourlySerialRangeCount(plan,h,startValue,endValue){
   var count=getSerialRangeCount(startValue,endValue);
   if(count==null||count===0)return count;
   var continuity=getHourlySerialContinuity(plan,h,startValue);
-  return continuity.status==='continuous'?Math.max(0,count-1):count;
+  return count;
 }
 function validateHourlySerialContinuity(plan,h,startValue,missingQty,serialPairs,requirePairs){
   var continuity=getHourlySerialContinuity(plan,h,startValue);
@@ -635,10 +634,12 @@ function validateHourlySerialContinuity(plan,h,startValue,missingQty,serialPairs
   if(continuity.status==='overlap')return {ok:false,message:'Serial overlap detected. Previous hour ended at '+continuity.expected+', but this hour starts at '+startValue+'. Correct the starting serial before saving.'};
   if(continuity.status==='gap'){
     if(Number(missingQty)<continuity.missingCount)return {ok:false,message:'Serial continuity break: '+continuity.missingCount+' sticker serial(s) are missing between '+continuity.expected+' and '+startValue+'. Record at least '+continuity.missingCount+' in Missing / damaged sticker quantity.'};
-    var pairs=Array.isArray(serialPairs)?serialPairs:[];
-    var recorded=new Set(pairs.map(function(pair){return String(pair.missing_serial_number||'').trim().toLocaleLowerCase();}));
-    var unrecorded=continuity.missingNumbers.filter(function(serial){return !recorded.has(serial.toLocaleLowerCase());});
-    if(unrecorded.length)return {ok:false,message:'Record the missing serial number(s): '+unrecorded.join(', ')+' in the Missing / damaged sticker details.'};
+    if(requirePairs){
+      var pairs=Array.isArray(serialPairs)?serialPairs:[];
+      var recorded=new Set(pairs.map(function(pair){return String(pair.missing_serial_number||'').trim().toLocaleLowerCase();}));
+      var unrecorded=continuity.missingNumbers.filter(function(serial){return !recorded.has(serial.toLocaleLowerCase());});
+      if(unrecorded.length)return {ok:false,message:'Record the missing serial number(s): '+unrecorded.join(', ')+' in the Missing / damaged sticker details.'};
+    }
   }
   return {ok:true,continuity:continuity};
 }
