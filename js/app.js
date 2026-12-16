@@ -604,6 +604,44 @@ function getSerialRangeCount(startValue,endValue){
   if(!Number.isSafeInteger(first)||!Number.isSafeInteger(last)||last<first)return null;
   return last-first+1;
 }
+function getSerialParts(value){
+  var match=String(value||'').trim().match(/^(.*?)(\\d+)$/);
+  if(!match)return null;
+  var number=Number(match[2]);
+  if(!Number.isSafeInteger(number))return null;
+  return {prefix:match[1],number:number,width:match[2].length};
+}
+function getHourlySerialContinuity(plan,h,startValue){
+  if(Number(h)<=0)return {status:'first'};
+  var previous=plan.entries&&plan.entries[Number(h)-1];
+  if(!isHourlyEntrySaved(previous)||!previous.endSerial)return {status:'unavailable'};
+  var previousParts=getSerialParts(previous.endSerial),startParts=getSerialParts(startValue);
+  if(!previousParts||!startParts||previousParts.prefix!==startParts.prefix)return {status:'invalid',expected:previous.endSerial};
+  var difference=startParts.number-previousParts.number;
+  if(difference===0)return {status:'continuous',expected:previous.endSerial,sharedBoundary:true};
+  if(difference>0)return {status:'gap',expected:previous.endSerial,missingCount:difference-1,missingNumbers:Array.from({length:Math.min(difference-1,500)},function(_,i){return previousParts.prefix+String(previousParts.number+i+1).padStart(previousParts.width,'0');})};
+  return {status:'overlap',expected:previous.endSerial,overlapCount:Math.abs(difference)};
+}
+function getHourlySerialRangeCount(plan,h,startValue,endValue){
+  var count=getSerialRangeCount(startValue,endValue);
+  if(count==null||count===0)return count;
+  var continuity=getHourlySerialContinuity(plan,h,startValue);
+  return continuity.status==='continuous'?Math.max(0,count-1):count;
+}
+function validateHourlySerialContinuity(plan,h,startValue,missingQty,serialPairs){
+  var continuity=getHourlySerialContinuity(plan,h,startValue);
+  if(continuity.status==='first'||continuity.status==='unavailable')return {ok:true,continuity:continuity};
+  if(continuity.status==='invalid')return {ok:false,message:'Cannot verify serial continuity. Use the same serial prefix as the previous hour. Expected starting serial: '+continuity.expected+'.'};
+  if(continuity.status==='overlap')return {ok:false,message:'Serial overlap detected. Previous hour ended at '+continuity.expected+', but this hour starts at '+startValue+'. Correct the starting serial before saving.'};
+  if(continuity.status==='gap'){
+    if(Number(missingQty)<continuity.missingCount)return {ok:false,message:'Serial continuity break: '+continuity.missingCount+' sticker serial(s) are missing between '+continuity.expected+' and '+startValue+'. Record at least '+continuity.missingCount+' in Missing / damaged sticker quantity.'};
+    var pairs=Array.isArray(serialPairs)?serialPairs:[];
+    var recorded=new Set(pairs.map(function(pair){return String(pair.missing_serial_number||'').trim().toLocaleLowerCase();}));
+    var unrecorded=continuity.missingNumbers.filter(function(serial){return !recorded.has(serial.toLocaleLowerCase());});
+    if(unrecorded.length)return {ok:false,message:'Record the missing serial number(s): '+unrecorded.join(', ')+' in the Missing / damaged sticker details.'};
+  }
+  return {ok:true,continuity:continuity};
+}
 function updateHourlyActualFromSerials(){
   var draft=window.pmHourlyEntryDraft;
   if(!draft)return;
@@ -626,7 +664,7 @@ async function continueHourlyEntry(){
   var missingQty=Number(document.getElementById('hmissqty').value||0);
   var q;
   if(isAutoActualBrand(p)){
-    q=getSerialRangeCount(serialStart,serialEnd);
+    q=getHourlySerialRangeCount(p,draft.hourIndex,serialStart,serialEnd);
     if(q==null)return toast('Enter a valid serial range. The starting and ending serials must have the same prefix, and the ending number must not be smaller.');
     var actualInput=document.getElementById('ha');if(actualInput)actualInput.value=String(q);
   }else{
@@ -635,7 +673,7 @@ async function continueHourlyEntry(){
   if(!Number.isInteger(q)||q<0||!Number.isInteger(rejected)||rejected<0||rejected>q)return toast('Rejected quantity must be a whole number between zero and actual quantity.');
   if(!await confirmHourlyOverproduction(p,draft.hourIndex,q,draft))return;
   if(q>0&&(!serialStart||!serialEnd))return toast('Enter the starting and ending production serial numbers.');
-  if(!Number.isInteger(missingQty)||missingQty<0||missingQty>q)return toast('Missing sticker quantity must be a whole number between zero and actual quantity.');
+  if(!Number.isInteger(missingQty)||missingQty<0||missingQty>q)return toast('Missing sticker quantity must be a whole number between zero and actual quantity.');\n  var continuityCheck=validateHourlySerialContinuity(p,draft.hourIndex,serialStart,missingQty,draft.serialPairs);\n  if(!continuityCheck.ok)return toast(continuityCheck.message);
   draft.actualQty=q;draft.rejectedQty=rejected;draft.serialStart=serialStart;draft.serialEnd=serialEnd;
   draft.rejectionReason=rejected&&draft.saved?(draft.previous?.reason||null):null;draft.missingQty=missingQty;
   draft.rejectedSerials=[];
@@ -724,7 +762,7 @@ async function submitHour(id,h){
   if(!alreadySaved&&p.status!=='Published')return toast('Hourly production can only be recorded against a published plan.');
 
   var serialStart=draft.serialStart||'',serialEnd=draft.serialEnd||'';
-  var q=isAutoActualBrand(p)?getSerialRangeCount(serialStart,serialEnd):Number(draft.actualQty)||0;
+  var q=isAutoActualBrand(p)?getHourlySerialRangeCount(p,h,serialStart,serialEnd):Number(draft.actualQty)||0;
   var rejected=Number(draft.rejectedQty)||0;
   if(isAutoActualBrand(p)&&q==null)return toast('The serial range is invalid. Reopen the hour and enter matching starting and ending serial numbers.');
   var reason=draft.rejectionReason||null,missingQty=Number(draft.missingQty)||0;
@@ -736,7 +774,7 @@ async function submitHour(id,h){
   if(!await confirmHourlyOverproduction(p,h,q,draft))return;
   if(q>0&&(!serialStart||!serialEnd))return toast('Enter the normal serial range.');
   if(pairs.length!==missingQty)return toast('Enter the missing and replacement serial numbers first.');
-  if(pairs.some(function(x){return !x.missing_serial_number||!x.alternate_serial_number;}))return toast('Complete every missing / replacement serial pair.');
+  if(pairs.some(function(x){return !x.missing_serial_number||!x.alternate_serial_number;}))return toast('Complete every missing / replacement serial pair.');\n  var finalContinuityCheck=validateHourlySerialContinuity(p,h,serialStart,missingQty,pairs);\n  if(!finalContinuityCheck.ok)return toast(finalContinuityCheck.message);
 
   if(alreadySaved){
     var resolved=normalizeReworkItems(previous).filter(function(unit){return unit.status!=='Pending';}).length;
