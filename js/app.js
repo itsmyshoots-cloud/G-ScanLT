@@ -787,8 +787,11 @@ async function submitHour(id,h){
   var button=document.querySelector('#modal .hourly-entry-modal .modalactions .btn.primary');
   if(button){button.disabled=true;button.textContent='Saving…';}
   try{
+    var preservedRejectedSerials=alreadySaved&&Array.isArray(previous.rejectedSerials)?previous.rejectedSerials:[];
+    var normalizedRejectedSerials=preservedRejectedSerials.map(function(value){return String(value||'').trim();});
+    var rejectedSerialsAreComplete=normalizedRejectedSerials.length===rejected&&normalizedRejectedSerials.every(function(value){return !!value;})&&new Set(normalizedRejectedSerials.map(function(value){return value.toLocaleLowerCase();})).size===normalizedRejectedSerials.length;
     var values={
-      actual_qty:q,rejected_qty:rejected,rejected_serials:alreadySaved?(Array.isArray(previous.rejectedSerials)?previous.rejectedSerials:[]):[],
+      actual_qty:q,rejected_qty:rejected,rejected_serials:rejectedSerialsAreComplete?normalizedRejectedSerials:[],
       serial_start:serialStart||null,serial_end:serialEnd||null,
       rejection_reason:reason,remarks:remarks,
       missing_serial_qty:missingQty,
