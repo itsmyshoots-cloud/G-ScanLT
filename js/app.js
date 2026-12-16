@@ -649,10 +649,7 @@ function updateHourlyActualFromSerials(){
   if(!plan||!isAutoActualBrand(plan))return;
   var actualInput=document.getElementById('ha');
   if(!actualInput)return;
-  var count=getSerialRangeCount(
-    document.getElementById('hs')?.value,
-    document.getElementById('he')?.value
-  );
+  var count=getHourlySerialRangeCount(plan,draft.hourIndex,document.getElementById('hs')?.value,document.getElementById('he')?.value);
   actualInput.value=count==null?'':String(count);
 }
 async function continueHourlyEntry(){
@@ -673,7 +670,9 @@ async function continueHourlyEntry(){
   if(!Number.isInteger(q)||q<0||!Number.isInteger(rejected)||rejected<0||rejected>q)return toast('Rejected quantity must be a whole number between zero and actual quantity.');
   if(!await confirmHourlyOverproduction(p,draft.hourIndex,q,draft))return;
   if(q>0&&(!serialStart||!serialEnd))return toast('Enter the starting and ending production serial numbers.');
-  if(!Number.isInteger(missingQty)||missingQty<0||missingQty>q)return toast('Missing sticker quantity must be a whole number between zero and actual quantity.');\n  var continuityCheck=validateHourlySerialContinuity(p,draft.hourIndex,serialStart,missingQty,draft.serialPairs,false);\n  if(!continuityCheck.ok)return toast(continuityCheck.message);
+  if(!Number.isInteger(missingQty)||missingQty<0||missingQty>q)return toast('Missing sticker quantity must be a whole number between zero and actual quantity.');
+  var continuityCheck=validateHourlySerialContinuity(p,draft.hourIndex,serialStart,missingQty,draft.serialPairs,false);
+  if(!continuityCheck.ok)return toast(continuityCheck.message);
   draft.actualQty=q;draft.rejectedQty=rejected;draft.serialStart=serialStart;draft.serialEnd=serialEnd;
   draft.rejectionReason=rejected&&draft.saved?(draft.previous?.reason||null):null;draft.missingQty=missingQty;
   draft.rejectedSerials=[];
@@ -774,7 +773,9 @@ async function submitHour(id,h){
   if(!await confirmHourlyOverproduction(p,h,q,draft))return;
   if(q>0&&(!serialStart||!serialEnd))return toast('Enter the normal serial range.');
   if(pairs.length!==missingQty)return toast('Enter the missing and replacement serial numbers first.');
-  if(pairs.some(function(x){return !x.missing_serial_number||!x.alternate_serial_number;}))return toast('Complete every missing / replacement serial pair.');\n  var finalContinuityCheck=validateHourlySerialContinuity(p,h,serialStart,missingQty,pairs,true);\n  if(!finalContinuityCheck.ok)return toast(finalContinuityCheck.message);
+  if(pairs.some(function(x){return !x.missing_serial_number||!x.alternate_serial_number;}))return toast('Complete every missing / replacement serial pair.');
+  var finalContinuityCheck=validateHourlySerialContinuity(p,h,serialStart,missingQty,pairs,true);
+  if(!finalContinuityCheck.ok)return toast(finalContinuityCheck.message);
 
   if(alreadySaved){
     var resolved=normalizeReworkItems(previous).filter(function(unit){return unit.status!=='Pending';}).length;
