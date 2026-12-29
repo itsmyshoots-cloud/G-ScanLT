@@ -4266,11 +4266,18 @@ let targetPlans=[],targetSerials=[];
     status.textContent='Scanned PDF page '+n+' / '+pdf.numPages+' · '+found.size+' serials found';
    }
    const serials=[...found].map(x=>x.replace(/\\s+/g,'').trim()).filter(Boolean);
-   const existing=new Set(targetSerials.map(x=>x.serial_number.toUpperCase())),within=new Set(),dupes=[];const clean=[];for(const sn of serials){const key=sn.toUpperCase();if(within.has(key)||existing.has(key)){dupes.push(sn);continue;}within.add(key);clean.push(sn);}
-   if(!clean.length)throw new Error('All '+serials.length+' extracted serials already exist. Nothing imported.');
-   const brand=$('targetPlanBrand')?.value||'',product=$('targetPlanProduct')?.value||'',model=$('targetPlanModel')?.value||'';if(!brand||!product||!model)throw new Error('Select Brand, Product and Model Number before importing.');const created=await db().from('pm_target_plans').insert({name,brand_name:brand,product_name:product,model_number:model,source_filename:file.name,total_serials:clean.length,created_by:window.pmCurrentUserId}).select('id').single();if(created.error)throw created.error;
+   const brand=$('targetPlanBrand')?.value||'',product=$('targetPlanProduct')?.value||'',model=$('targetPlanModel')?.value||'';if(!brand||!product||!model)throw new Error('Select Brand, Product and Model Number before importing.');
+   const existingRows=[];for(let i=0;i<serials.length;i+=300){const part=serials.slice(i,i+300);const q=await db().from('pm_target_serials').select('serial_number,target_plan_id').in('serial_number',part);if(q.error)throw q.error;existingRows.push(...(q.data||[]));}
+   const existingMap=new Map(existingRows.map(x=>[String(x.serial_number).toUpperCase(),x.target_plan_id]));
+   const clean=[],dupes=[];for(const sn of serials){if(existingMap.has(sn.toUpperCase()))dupes.push(sn);else clean.push(sn);}
+   if(!clean.length){
+    const ids=[...new Set(existingRows.map(x=>x.target_plan_id))],existingPlans=targetPlans.filter(p=>ids.includes(p.id));
+    status.textContent='These '+dupes.length+' serials are already imported. '+(existingPlans.length?'Existing Target Plan: '+existingPlans.map(p=>p.name).join(', ')+'.':'They belong to an existing Target Plan.')+' No duplicate batch was created.';
+    await load();return;
+   }
+   const created=await db().from('pm_target_plans').insert({name,brand_name:brand,product_name:product,model_number:model,source_filename:file.name,total_serials:clean.length,created_by:window.pmCurrentUserId}).select('id').single();if(created.error)throw created.error;
    for(let i=0;i<clean.length;i+=300){const batch=clean.slice(i,i+300).map(serial_number=>({target_plan_id:created.data.id,serial_number}));const result=await db().from('pm_target_serials').insert(batch);if(result.error)throw result.error;}
-   status.textContent='Imported '+clean.length+' unique serials. '+dupes.length+' duplicates skipped.'+(dupes.length?' Duplicate examples: '+dupes.slice(0,5).join(', '):'');await load();
+   status.textContent='Imported '+clean.length+' new unique serials. '+dupes.length+' existing serials skipped.'+(dupes.length?' Duplicate examples: '+dupes.slice(0,5).join(', '):'');await load();
   }catch(e){status.textContent='Import failed: '+e.message;}finally{btn.disabled=false;}
  };
  window.pmOpenTargetPlanDetail=function(id){
