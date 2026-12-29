@@ -2177,6 +2177,9 @@ html,body{max-width:100%;overflow-x:hidden}
 .target-plan-card{display:grid;grid-template-columns:minmax(170px,1.2fr) minmax(260px,2fr) repeat(3,minmax(90px,1fr));align-items:center;gap:14px}.target-plan-card>div{min-width:0}.target-plan-card strong{display:block;font-size:12px}.target-plan-name .sub{display:block;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.target-plan-label{display:block;font-size:10px;color:#718096;margin-bottom:5px}.target-admin-actions{display:flex;gap:6px;justify-content:flex-end}.btn.danger{border-color:#fecaca;color:#b91c1c;background:#fff}
 .target-plan-card .planmeta{line-height:1.6}
 @media(max-width:900px){.target-plan-card{display:grid;grid-template-columns:1fr 1fr}.target-plan-card>*{margin-bottom:6px}}@media(max-width:560px){.target-plan-card{display:block}.target-plan-card>*{margin-bottom:10px}}
+</style><style>
+.planbottom .filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn.danger{border:1px solid #efb6b6!important;color:#b42318!important;background:#fff!important}
 </style></head><body>
 <div class="app"><aside class="sidebar"><div class="brand">Production Management<small>OPERATIONS CONTROL</small></div><div class="navlabel">WORKSPACE</div><nav class="nav" aria-label="Main navigation"><button class="active" data-page="overview"><span class="ico">▦</span><span>Overview</span></button><button data-page="plans"><span class="ico">▤</span><span>Production Plans</span></button><button data-page="targetPlans"><span class="ico">▣</span><span>Target Plans</span></button><button data-page="operator"><span class="ico">◉</span><span>Operator</span></button><button data-page="reports"><span class="ico">▧</span><span>Reports</span></button><button data-page="rework"><span class="ico">↻</span><span>Rework</span></button></nav><div class="sidebottom">Production Control · V6 update</div></aside>
 <main class="main"><header class="topbar"><div class="crumb" id="crumb">Overview</div><div class="user"><div class="avatar">SP</div><div><strong style="color:#263449">Supervisor</strong><br/>Production Control</div></div></header><div class="content">
@@ -2488,6 +2491,7 @@ function renderPlans(){
       '<div class="planbottom"><span class="pill '+(p.status==='Draft'?'warn':'')+'">'+escapeHtml(p.status)+'</span><div class="filters">'+
       '<button class="btn" onclick="viewPlan(\''+p.id+'\')">View</button>'+
       (p.status==='Draft'?'<button class="btn" onclick="editPlan(\''+p.id+'\')">Edit</button><button class="btn primary" onclick="publishPlan(\''+p.id+'\')">Publish</button>':'')+
+      (window.pmIsSuperAdmin?'<button class="btn" onclick="editPlan(\''+p.id+'\')">Edit</button><button class="btn danger" onclick="pmAdminDeleteProductionPlan(\''+p.id+'\')">Delete</button>':'')+
       '</div></div></div>';
   }).join('')||'<div class="panel"><div class="sub">No production plans have been created yet.</div></div>';
 }
