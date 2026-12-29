@@ -2194,7 +2194,95 @@ html,body{max-width:100%;overflow-x:hidden}
 .pm-target-edit-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:24px}
 .pm-target-edit-error{margin-top:14px;padding:12px;border-radius:9px;background:#fff1f0;color:#b42318;font-size:13px}
 @media(max-width:640px){.pm-target-edit-dialog{padding:18px}.pm-target-edit-grid{grid-template-columns:1fr}.pm-target-edit-file{grid-column:auto}.pm-target-edit-head{flex-direction:column}}
-.factory-clock{margin:22px 8px 16px;padding:14px 14px 13px;border:1px solid #34445a;border-radius:14px;background:#1d2a3d;box-shadow:0 8px 20px rgba(0,0,0,.12)}.factory-clock-label{display:flex;align-items:center;gap:8px;font-size:10px;font-weight:800;letter-spacing:1.45px;color:#9aabc0}.factory-clock-dot{width:8px;height:8px;border-radius:50%;background:#20c997;box-shadow:0 0 0 4px rgba(32,201,151,.13);flex:none}.factory-clock-time{margin-top:9px;color:#fff;font-size:24px;line-height:1.15;font-weight:800;letter-spacing:.2px;font-variant-numeric:tabular-nums}.factory-clock-date{margin-top:8px;color:#c0ccda;font-size:13px}.factory-clock-zone{margin-top:7px;color:#54d5c4;font-size:10px;font-weight:800;letter-spacing:1px}@media(max-width:700px){.factory-clock{display:none}}.target-serial-outdated{background:#fff0f0!important;color:#9f1d1d}.target-pill-outdated{background:#fee2e2!important;color:#b42318!important}.target-detail-filter{border:0;border-radius:10px;padding:10px 14px;background:#eef4ff;color:#24569b;font:inherit;font-weight:700;cursor:pointer}.target-detail-filter.active{background:#2563eb;color:white}.target-detail-filter:hover{filter:brightness(.97)}</style></head><body>
+.factory-clock{margin:22px 8px 16px;padding:14px 14px 13px;border:1px solid #34445a;border-radius:14px;background:#1d2a3d;box-shadow:0 8px 20px rgba(0,0,0,.12)}.factory-clock-label{display:flex;align-items:center;gap:8px;font-size:10px;font-weight:800;letter-spacing:1.45px;color:#9aabc0}.factory-clock-dot{width:8px;height:8px;border-radius:50%;background:#20c997;box-shadow:0 0 0 4px rgba(32,201,151,.13);flex:none}.factory-clock-time{margin-top:9px;color:#fff;font-size:24px;line-height:1.15;font-weight:800;letter-spacing:.2px;font-variant-numeric:tabular-nums}.factory-clock-date{margin-top:8px;color:#c0ccda;font-size:13px}.factory-clock-zone{margin-top:7px;color:#54d5c4;font-size:10px;font-weight:800;letter-spacing:1px}@media(max-width:700px){.factory-clock{display:none}}.target-serial-outdated{background:#fff0f0!important;color:#9f1d1d}.target-pill-outdated{background:#fee2e2!important;color:#b42318!important}.target-detail-filter{border:0;border-radius:10px;padding:10px 14px;background:#eef4ff;color:#24569b;font:inherit;font-weight:700;cursor:pointer}.target-detail-filter.active{background:#2563eb;color:white}.target-detail-filter:hover{filter:brightness(.97)}.rework-filter-panel{padding:18px 20px!important;overflow:visible}
+#rework .rework-filter-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:16px}
+#rework .rework-filter-heading>div{display:flex;flex-direction:column;gap:4px;min-width:0}
+#rework .rework-filter-heading h3{margin:0}
+#rework .rework-filter-heading .sub{font-size:12px}
+#rework .rework-reset{flex:0 0 auto}
+#rework .rework-primary-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+#rework .rework-filter-field{display:flex;flex-direction:column;gap:6px;min-width:0}
+#rework .rework-filter-field>label{font-size:11px;font-weight:600;color:var(--muted)}
+#rework .rework-filter-field .input,#rework .rework-filter-field .select{width:100%;min-width:0;height:44px}
+#rework .rework-advanced-filter-details{margin-top:14px;border:1px solid var(--line);border-radius:10px;background:#fbfcfe;overflow:hidden}
+#rework .rework-advanced-filter-details>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;cursor:pointer;font-weight:600;font-size:13px;color:var(--ink)}
+#rework .rework-advanced-filter-details>summary::-webkit-details-marker{display:none}
+#rework .rework-advanced-filter-details>summary:after{content:"+";width:24px;height:24px;border-radius:7px;display:flex;align-items:center;justify-content:center;background:#edf4ff;color:var(--blue);font-size:17px}
+#rework .rework-advanced-filter-details[open]>summary:after{content:"−"}
+#rework .rework-advanced-count{margin-left:auto;color:var(--muted);font-size:11px;font-weight:500}
+#rework .rework-advanced-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:0 14px 14px}
+
+.rework-pagehead{align-items:center;gap:14px}
+.rework-pagehead h1{margin-bottom:5px}
+#reworkSettingsBtn{white-space:nowrap}
+.rw-plan-modal,.rw-unit-modal,.rw-settings-modal{width:min(1180px,calc(100vw - 40px));max-width:1180px;max-height:min(90vh,900px);max-height:min(90dvh,900px);overflow:auto;padding:22px 24px}
+.rw-modal-header{align-items:flex-start}
+.rw-plan-context{margin-top:14px}
+.rw-summary-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:15px 0 18px}
+.rw-summary-card{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);background:#fbfcfe;border-radius:10px;padding:12px 14px;min-width:0}
+.rw-summary-card span{font-size:11px;color:var(--muted)}
+.rw-summary-card strong{font-size:22px;line-height:1.2;color:var(--ink);font-variant-numeric:tabular-nums}
+.rw-summary-card.pending{background:#fff8eb;border-color:#f4e4c7}
+.rw-summary-card.completed{background:#f0faf5;border-color:#d5efe2}
+.rw-summary-card.final{background:#fff3f2;border-color:#f4dddd}
+.rw-legacy-notice,.rw-configuration-notice{padding:11px 13px;margin:0 0 14px;border:1px solid #e8d9b5;background:#fffaf0;border-radius:9px;color:#76551b;font-size:11px;line-height:1.55}
+.rw-legacy-notice strong{display:block;color:#674a13;margin-bottom:3px}
+.rw-section-title{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:18px 0 10px}
+.rw-section-title h3{margin:0;font-size:15px}
+.rw-section-title p{margin:4px 0 0;color:var(--muted);font-size:11px}
+.rw-cell-sub{display:block;margin-top:4px;font-size:10px;color:var(--muted);font-weight:400}
+.rw-modern-unit-table{min-width:1120px}
+.rw-modern-unit-table td{vertical-align:middle}
+.rw-modern-unit-table .rw-status-locked{font-size:10px}
+.rw-unit-meta-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:14px 0;padding:12px;background:#f6f8fb;border:1px solid var(--line);border-radius:10px}
+.rw-unit-meta-grid>div{display:flex;flex-direction:column;gap:5px;min-width:0}
+.rw-unit-meta-grid span{font-size:10px;color:var(--muted)}
+.rw-unit-meta-grid strong{font-size:12px;color:var(--ink);overflow-wrap:anywhere}
+.rw-unit-meta-grid em{font-style:normal;color:#9a6500;font-weight:650}
+.rw-outcome-locked{padding:10px 12px;margin-bottom:14px;border-radius:9px;border:1px solid #d8eadf;background:#f2faf5;color:#536b5d;font-size:12px}
+.rw-outcome-locked strong{color:#16794a}
+.rw-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 14px}
+.rw-form-grid .field{min-width:0;display:flex;flex-direction:column;gap:6px}
+.rw-form-grid .field label{font-size:11px;color:var(--muted);font-weight:650}
+.rw-form-grid .field input,.rw-form-grid .field select,.rw-form-grid .field textarea{width:100%;min-width:0;min-height:42px;border:1px solid var(--line);border-radius:8px;padding:10px 11px;background:#fff;color:var(--ink);font:inherit;font-size:13px}
+.rw-form-grid .field textarea{min-height:78px;resize:vertical}
+.rw-form-grid .field input:focus,.rw-form-grid .field select:focus,.rw-form-grid .field textarea:focus{outline:2px solid #dce8ff;border-color:#8fb2ff}
+.rw-material-field,.rw-remark-field,.rw-correction-note-field{grid-column:1/-1}
+.rw-required{font-size:9px;font-weight:650;color:#ac5b1c}
+.rw-material-dropdown{position:relative;width:100%}
+.rw-material-dropdown-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:42px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);cursor:pointer;list-style:none;font-size:12px}
+.rw-material-dropdown-summary::-webkit-details-marker{display:none}
+.rw-material-dropdown-summary::marker{content:""}
+.rw-material-dropdown[open] .rw-material-dropdown-summary{border-color:#8fb2ff;outline:2px solid #dce8ff;border-bottom-left-radius:0;border-bottom-right-radius:0}
+.rw-material-dropdown-value{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rw-material-dropdown-caret{flex:0 0 auto;color:var(--muted);font-size:15px;transition:transform .15s ease}
+.rw-material-dropdown[open] .rw-material-dropdown-caret{transform:rotate(180deg)}
+.rw-component-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:9px;border:1px solid #8fb2ff;border-top:0;border-radius:0 0 9px 9px;background:#fff;max-height:230px;overflow:auto;box-shadow:0 8px 20px rgba(20,35,60,.08)}
+.rw-component-option{display:flex;align-items:center;gap:8px;min-height:36px;padding:7px 9px;background:#fbfcfe;border:1px solid var(--line);border-radius:8px;font-size:11px!important;color:var(--ink)!important;cursor:pointer}
+.rw-component-option input{width:15px!important;min-width:15px!important;height:15px;min-height:15px!important;margin:0;padding:0;accent-color:var(--blue)}
+.rw-component-option small{margin-left:auto;font-size:9px;color:var(--muted)}
+.rw-component-option span{min-width:0;overflow-wrap:anywhere}
+.rw-no-options{padding:11px;border:1px dashed #d8e0ea;border-radius:8px;color:var(--muted);font-size:11px;line-height:1.5}
+.rw-configuration-notice{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.rw-audit-section{margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
+.rw-history-list{display:flex;flex-direction:column;gap:8px}
+.rw-history-item{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#fbfcfe}
+.rw-history-item>div{display:flex;flex-direction:column;gap:4px}
+.rw-history-item strong{font-size:11px;color:var(--ink)}
+.rw-history-item small,.rw-history-item p{font-size:10px;color:var(--muted);margin:0;line-height:1.45}
+.rw-settings-section{margin-top:18px;padding:15px;border:1px solid var(--line);border-radius:11px;background:#fff}
+.rw-settings-section h3{margin:0 0 4px;font-size:15px}
+.rw-settings-section>p{margin:0 0 12px;color:var(--muted);font-size:11px;line-height:1.5}
+.rw-settings-add{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px;margin-bottom:10px}
+.rw-settings-add input{min-width:0;min-height:40px}
+.rw-setting-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid #edf1f5}
+.rw-setting-row>div{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.rw-setting-row strong{font-size:12px;color:var(--ink)}
+.rw-setting-row small{font-size:10px;color:var(--muted)}
+.rw-master-state{font-size:10px;padding:4px 7px;border-radius:15px;background:#eaf8f0;color:#16804a}
+.rw-master-state.inactive{background:#f1f3f6;color:#778397}
+
+</style></head><body>
 <div class="app"><aside class="sidebar"><div class="brand">Production Management<small>OPERATIONS CONTROL</small></div><div class="navlabel">WORKSPACE</div><nav class="nav" aria-label="Main navigation"><button class="active" data-page="overview"><span class="ico">▦</span><span>Overview</span></button><button data-page="plans"><span class="ico">▤</span><span>Production Plans</span></button><button data-page="targetPlans"><span class="ico">▣</span><span>Target Plans</span></button><button data-page="operator"><span class="ico">◉</span><span>Operator</span></button><button data-page="reports"><span class="ico">▧</span><span>Reports</span></button><button data-page="rework"><span class="ico">↻</span><span>Rework</span></button></nav><div class="factory-clock" aria-label="Live factory time"><div class="factory-clock-label"><span class="factory-clock-dot"></span> LIVE FACTORY TIME</div><div class="factory-clock-time" id="factoryClockTime">--:--:-- --</div><div class="factory-clock-date" id="factoryClockDate">-- --- ----</div><div class="factory-clock-zone">INDIA · IST</div></div><div class="sidebottom">Production Control · V6 update</div></aside>
 <main class="main"><header class="topbar"><div class="crumb" id="crumb">Overview</div><div class="user"><div class="avatar">SP</div><div><strong style="color:#263449">Supervisor</strong><br/>Production Control</div></div></header><div class="content">
 <section id="overview" class="page"><div class="pagehead overview-heading"><div><h1>Production Overview</h1><div class="sub">Live production performance across all lines</div></div></div>
@@ -2410,7 +2498,13 @@ async function pmLoadProductionData(client){
           result[Number(t.hour_index)]=(standaloneReworkByPlan.get(key)||[]).map(unit=>({
             dbId:unit.id,unitNumber:unit.unit_number,serial:unit.serial_number||'',
             reason:unit.original_reason||'',status:unit.status==='completed'?'Completed':unit.status==='finally_rejected'?'Finally Rejected':'Pending',
-            remark:unit.resolution_remark||'',resolvedAt:unit.resolved_at||null,resolvedBy:unit.resolved_by||null
+            remark:unit.resolution_remark||'',resolvedAt:unit.resolved_at||null,resolvedBy:unit.resolved_by||null,
+            problemType:unit.problem_type||'',reworkDetails:unit.rework_details||'',
+            materialChanged:Array.isArray(unit.material_changed)?unit.material_changed:[],
+            reworkType:unit.rework_type||'',operatorProfileId:unit.operator_profile_id||'',
+            operatorName:unit.operator_name||'',reworkSavedAt:unit.rework_saved_at||null,
+            correctionNote:unit.correction_note||'',correctedAt:unit.corrected_at||null,
+            correctedBy:unit.corrected_by||null,createdAt:unit.created_at||null
           }));
         });
         return result;
@@ -4348,7 +4442,532 @@ let targetPlans=[],targetSerials=[];
    '<label>Brand<input id="pmTargetEditBrand" class="input" value="'+esc(p.brand_name||'')+'"></label>'+
    '<label>Product<input id="pmTargetEditProduct" class="input" value="'+esc(p.product_name||'')+'"></label>'+
    '<label>Model Number<input id="pmTargetEditModel" class="input" value="'+esc(p.model_number||'')+'"></label>'+
-   '<label class="pm-target-edit-file">Add QR serial PDF (optional)<input id="pmTargetEditPdf" class="input" type="file" accept="application/pdf"><small>New unique serials will be appended. Existing and scanned serials will be preserved.</small></label>'+
+   '<label class="pm-target-edit-file">Add QR serial PDF (optional)<input id="pmTargetEditPdf" class="input" type="f
+
+var pmReworkProblemTypes=window.pmReworkProblemTypes||[],pmReworkComponents=window.pmReworkComponents||[],pmReworkOperators=window.pmReworkOperators||[],pmReworkLookupsLoaded=false;
+function getReworkUnitAt(plan,h,index,source){var list=source==='standalone'?((plan&&plan.standaloneReworkByHour&&plan.standaloneReworkByHour[h])||[]):normalizeReworkItems(plan&&plan.entries&&plan.entries[h]);return list[index]||null;}
+
+async function pmLoadReworkLookups(force){
+  if(pmReworkLookupsLoaded&&!force)return {
+    problemTypes:pmReworkProblemTypes,components:pmReworkComponents,operators:pmReworkOperators
+  };
+  var db=pmRequireDb();
+  var results=await Promise.all([
+    db.from('pm_rework_problem_types').select('id,name,is_active,sort_order').eq('is_active',true).order('sort_order').order('name'),
+    db.from('pm_rework_components').select('id,name,component_code,is_active,sort_order').eq('is_active',true).order('sort_order').order('name'),
+    db.from('pm_rework_operator_options').select('id,full_name,role').order('full_name')
+  ]);
+  results.forEach(function(r){if(r.error)throw r.error;});
+  pmReworkProblemTypes=results[0].data||[];
+  pmReworkComponents=results[1].data||[];
+  pmReworkOperators=results[2].data||[];
+  pmReworkLookupsLoaded=true;
+  return {problemTypes:pmReworkProblemTypes,components:pmReworkComponents,operators:pmReworkOperators};
+}
+
+function renderReworkEntry(){
+ var select=document.getElementById('reworkEntryPlan'),host=document.getElementById('reworkEntryHours');if(!select||!host)return;
+ var previous=select.value,available=plans.filter(function(p){return p.status==='Published';});
+ select.innerHTML='<option value="">Select an active production plan</option>'+available.map(function(p){return '<option value="'+escapeHtml(p.id)+'">'+escapeHtml(p.date)+' · '+escapeHtml(p.shift)+' · '+escapeHtml(p.line)+' · '+escapeHtml(p.brand)+' · '+escapeHtml(p.product)+' · '+escapeHtml(p.model||'')+'</option>';}).join('');
+ if(available.some(function(p){return String(p.id)===String(previous);}))select.value=previous;
+ var p=available.find(function(x){return String(x.id)===String(select.value);});
+ if(!p){host.innerHTML='<div class="sub">Select a published plan to view its scheduled hours.</div>';return;}
+ var targets=planHourTargets(p),labels=p.hourLabels||[];
+ host.innerHTML='<table><thead><tr><th>Scheduled hour</th><th>Planned quantity</th><th>Rejected quantity</th><th>Rejection reason</th><th>Already entered</th></tr></thead><tbody>'+targets.map(function(target,index){
+ var units=(p.standaloneReworkByHour&&p.standaloneReworkByHour[index])||[],current=units.length,reason=units[0]&&units[0].reason||'',resolved=units.filter(function(u){return u.status!=='Pending';}).length;
+ return '<tr><td>'+escapeHtml(labels[index]||hours[index]||('Hour '+(index+1)))+'</td><td>'+Number(target||0)+'</td><td><input class="input rw-hour-qty" type="number" min="'+resolved+'" max="'+Number(target||0)+'" step="1" id="rw-entry-qty-'+index+'" value="'+current+'" style="max-width:110px"></td><td><select class="select" id="rw-entry-reason-'+index+'"><option value="">Select reason</option><option value="IQC Rejection" '+(reason==='IQC Rejection'?'selected':'')+'>IQC Rejection</option><option value="LQC Rejection" '+(reason==='LQC Rejection'?'selected':'')+'>LQC Rejection</option></select></td><td>'+current+'</td></tr>';
+ }).join('')+'</tbody></table>';
+}
+async function saveStandaloneRework(){
+ var select=document.getElementById('reworkEntryPlan'),id=select&&select.value,p=plans.find(function(x){return String(x.id)===String(id);});
+ if(!p||p.status!=='Published')return toast('Select an active published production plan');
+ var targets=planHourTargets(p),changes=[];
+ for(var h=0;h<targets.length;h++){var q=document.getElementById('rw-entry-qty-'+h),r=document.getElementById('rw-entry-reason-'+h);if(!q)continue;
+ var qty=Number(q.value),units=(p.standaloneReworkByHour&&p.standaloneReworkByHour[h])||[],resolved=units.filter(function(u){return u.status!=='Pending';}).length,reason=r&&r.value||'';
+ if(!Number.isInteger(qty)||qty<resolved||qty<0)return toast('Hour '+(h+1)+': quantity cannot be below '+resolved+' resolved units');
+ if(qty>Number(targets[h]||0))return toast('Rejected quantity cannot exceed planned quantity for hour '+(h+1));
+ if(qty>0&&!reason)return toast('Select IQC Rejection or LQC Rejection for hour '+(h+1));
+ changes.push({hour:h,qty:qty,reason:reason});}
+ try{for(var c of changes){var result=await pmRequireDb().rpc('pm_save_standalone_rework',{p_plan_id:p.id,p_hour_index:c.hour,p_rejected_qty:c.qty,p_reason:c.reason||null});if(result.error)throw result.error;}
+ await pmReloadProductionData();renderRework();renderReworkEntry();toast('Hourly rejected quantities saved separately. Operator actual production is unchanged.');
+ }catch(error){toast('Could not save hourly rework quantities: '+error.message);}
+}
+function planReworkUnits(plan){
+  var result=[];
+  Object.keys(plan.entries||{}).map(Number).sort(function(a,b){return a-b;}).forEach(function(hourIndex){
+    var entry=plan.entries[hourIndex];
+    if(!entry||!(Number(entry.rejected)>0))return;
+    normalizeReworkItems(entry).forEach(function(unit,unitIndex){
+      result.push({
+        planId:plan.id,
+        hourIndex:hourIndex,
+        hour:(plan.hourLabels||hours)[hourIndex]||hours[hourIndex]||('Hour '+(hourIndex+1)),
+        entry:entry,
+        unit:unit,
+        unitIndex:unitIndex
+      });
+    });
+  });
+  return result;
+}
+function sumRework(plan,status){
+  return planReworkUnits(plan).reduce((total,row)=>total+((row.unit.status||'Pending')===status?1:0),0);
+}
+function reworkSelectOptions(select,items,allLabel,selected){
+  if(!select)return;
+  const unique=[...new Set(items.filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b)));
+  select.innerHTML=`<option value="all">${allLabel}</option>`+unique.map(x=>`<option value="${escapeHtml(x)}">${escapeHtml(x)}</option>`).join('');
+  select.value=unique.includes(selected)?selected:'all';
+}
+function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
+function renderRework(){
+  const doc=window.document;
+  const date=doc.querySelector('#reworkDate')?.value||'';
+  const planStatus=doc.querySelector('#reworkPlanStatus')?.value||'all';
+  const line=doc.querySelector('#reworkLine')?.value||'all';
+  const brand=doc.querySelector('#reworkBrand')?.value||'all';
+  const product=doc.querySelector('#reworkProduct')?.value||'all';
+  const model=doc.querySelector('#reworkModel')?.value||'all';
+  const shift=doc.querySelector('#reworkShift')?.value||'all';
+  const resolution=doc.querySelector('#reworkResolutionStatus')?.value||'all';
+  const settingsButton=doc.querySelector('#reworkSettingsBtn');
+  if(settingsButton)settingsButton.hidden=!canManageReworkLists();
+  const allWithRejection=plans.filter(p=>planReworkUnits(p).length>0);
+  reworkSelectOptions(doc.querySelector('#reworkLine'),allWithRejection.map(p=>p.line),'All lines',line);
+  reworkSelectOptions(doc.querySelector('#reworkBrand'),allWithRejection.map(p=>p.brand),'All brands',brand);
+  const brandForProducts=doc.querySelector('#reworkBrand')?.value||'all';
+  reworkSelectOptions(doc.querySelector('#reworkProduct'),allWithRejection.filter(p=>brandForProducts==='all'||p.brand===brandForProducts).map(p=>p.product),'All products',product);
+  const selectedProduct=doc.querySelector('#reworkProduct')?.value||'all';
+  const productsForModels=allWithRejection.filter(p=>(brandForProducts==='all'||p.brand===brandForProducts)&&(selectedProduct==='all'||p.product===selectedProduct));
+  reworkSelectOptions(doc.querySelector('#reworkModel'),productsForModels.map(p=>p.model),'All models',model);
+  const selectedModel=doc.querySelector('#reworkModel')?.value||'all';
+  reworkSelectOptions(doc.querySelector('#reworkShift'),allWithRejection.map(p=>p.shift),'All shifts',shift);
+  const filtered=allWithRejection.filter(p=>{
+    if(date&&p.date!==date)return false;
+    if(planStatus!=='all'&&p.status!==planStatus)return false;
+    if(line!=='all'&&p.line!==line)return false;
+    if(brandForProducts!=='all'&&p.brand!==brandForProducts)return false;
+    if(selectedProduct!=='all'&&p.product!==selectedProduct)return false;
+    if(selectedModel!=='all'&&p.model!==selectedModel)return false;
+    if(shift!=='all'&&p.shift!==shift)return false;
+    if(resolution!=='all'&&!planReworkUnits(p).some(x=>(x.unit.status||'Pending')===resolution))return false;
+    return true;
+  });
+  const allUnits=filtered.flatMap(planReworkUnits);
+  const rejectedTotal=allUnits.length;
+  const pending=allUnits.filter(x=>(x.unit.status||'Pending')==='Pending').length;
+  const completed=allUnits.filter(x=>x.unit.status==='Completed').length;
+  const finalRejected=allUnits.filter(x=>x.unit.status==='Finally Rejected').length;
+  const k=doc.querySelector('#reworkKpis'),count=doc.querySelector('#reworkCount'),table=doc.querySelector('#reworkTable');
+  if(!k||!count||!table)return;
+  k.innerHTML=[['Originally rejected',rejectedTotal],['Pending rework',pending],['Rework completed',completed],['Finally rejected',finalRejected]].map(([label,value])=>`<div class="card"><div class="klabel">${label}</div><div class="kvalue">${value}</div></div>`).join('');
+  count.textContent=`${filtered.length} plans · ${rejectedTotal} rejected units`;
+  table.querySelector('thead').innerHTML='<tr><th>PRODUCTION</th><th>PRODUCT / MODEL</th><th>ACTUAL OUTPUT</th><th>ORIGINALLY REJECTED</th><th>PENDING REWORK</th><th>REWORK COMPLETED</th><th>FINALLY REJECTED</th><th>ACTION</th></tr>';
+  table.querySelector('tbody').innerHTML=filtered.map(p=>{
+    const units=planReworkUnits(p),rej=units.length,pend=units.filter(x=>(x.unit.status||'Pending')==='Pending').length,done=units.filter(x=>x.unit.status==='Completed').length,final=units.filter(x=>x.unit.status==='Finally Rejected').length;
+    return `<tr><td><div class="rw-production-cell"><strong>${escapeHtml(p.date||'—')}</strong><span>${escapeHtml(p.line||'—')} · ${escapeHtml(p.brand||'—')}</span><small>${escapeHtml(p.status||'—')}</small></div></td><td><div class="rw-product-cell"><strong>${escapeHtml(p.product||'—')}</strong><span>${escapeHtml(p.model||'—')}</span></div></td><td><div class="rw-output-cell"><strong>${getPlanActual(p)}</strong><span>of ${Number(p.qty)||0} planned · gross ${getPlanGrossProduced(p)}</span></div></td><td><span class="rw-count-pill rejected">${rej}</span></td><td><span class="rw-count-pill pending">${pend}</span></td><td><span class="rw-count-pill completed">${done}</span></td><td><span class="rw-count-pill final">${final}</span></td><td><button class="btn primary" onclick="openReworkPlan('${p.id}')">Resolve</button></td></tr>`;
+  }).join('')||'<tr><td colspan="8" class="rework-empty">No rejected production matches these filters.</td></tr>'
+  var advanced=document.getElementById('reworkAdvancedCount');
+  if(advanced){var active=[brandForProducts!=='all',selectedProduct!=='all',selectedModel!=='all',shift!=='all'].filter(Boolean).length;advanced.textContent=active?active+' active':'Optional filters';}
+}
+function resetReworkFilters(){
+  ['reworkDate','reworkPlanStatus','reworkLine','reworkBrand','reworkProduct','reworkModel','reworkShift','reworkResolutionStatus'].forEach(function(id){
+    var el=document.getElementById(id);
+    if(el)el.value=id==='reworkDate'?'':'all';
+  });
+  var details=document.getElementById('reworkAdvancedFilters');
+  if(details)details.open=false;
+  renderRework();
+}
+function reworkStatusLabel(status){return status==='Completed'?'Rework completed':status==='Finally Rejected'?'Finally rejected':'Pending rework';}
+function reworkDateTimeLabel(value){
+  if(!value)return 'Captured automatically when saved';
+  var date=new Date(value);
+  return Number.isNaN(date.getTime())?String(value):date.toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+}
+function reworkDetailsLabel(value){
+  return value==='adjusted'?'Adjusted':value==='component_changed'?'Component Changed':'Not recorded';
+}
+function reworkTypeLabel(value){
+  return value==='incoming_rejection'?'Incoming Rejection':value==='process_rejection'?'Process Rejection':'Not recorded';
+}
+function reworkMaterialLabel(list){
+  return Array.isArray(list)&&list.length?list.map(function(x){return x.component_name||x.name||'Component';}).join(', '):'—';
+}
+function reworkMaterialDisplay(unit){
+  return unit&&unit.reworkDetails==='adjusted'?'Reworked':reworkMaterialLabel(unit&&unit.materialChanged);
+}
+function canManageReworkLists(){
+  return window.pmCurrentRole==='admin'||!!window.pmIsSuperAdmin;
+}
+function openReworkPlan(id){
+  var p=plans.find(function(x){return String(x.id)===String(id);});
+  if(!p)return;
+  var rows=planReworkUnits(p);
+  var pending=rows.filter(function(x){return (x.unit.status||'Pending')==='Pending';});
+  var completed=rows.filter(function(x){return x.unit.status==='Completed';});
+  var finalRejected=rows.filter(function(x){return x.unit.status==='Finally Rejected';});
+   var modal=document.getElementById('modal');
+  modal.classList.add('modalback-rework');
+  var tableRows=rows.map(function(row){
+    var unit=row.unit,status=unit.status||'Pending',resolved=status!=='Pending';
+    var bulkCheckbox=status==='Pending'
+      ?'<input type="checkbox" class="rw-bulk-unit" data-hour="'+row.hourIndex+'" data-unit="'+row.unitIndex+'" data-source="'+row.source+'" aria-label="Select rejected unit '+Number(unit.unitNumber||row.unitIndex+1)+' for batch rework" onchange="updateReworkBulkSelection()"/>'
+      :'';
+    var bulkCell='<td class="rw-select-cell">'+bulkCheckbox+'</td>';
+    var details=unit.reworkDetails?reworkDetailsLabel(unit.reworkDetails):'Not recorded';
+    var materials=reworkMaterialDisplay(unit);
+    var outcome=status==='Completed'?'Rework completed':status==='Finally Rejected'?'Finally rejected':'Pending rework';
+    var savedAt=unit.reworkSavedAt||unit.resolvedAt;
+    var actionLabel=resolved?(canManageReworkLists()?'View / correct':'View details'):'Record rework';
+    return '<tr>'+bulkCell+
+      '<td><strong>'+escapeHtml(row.hour)+'</strong><small class="rw-cell-sub">'+escapeHtml(p.date||'—')+'</small></td>'+
+      '<td>'+escapeHtml(unit.problemType||'Not recorded')+'</td>'+
+      '<td>'+escapeHtml(details)+(unit.reworkDetails?'<small class="rw-cell-sub">'+escapeHtml(materials)+'</small>':'')+'</td>'+
+      '<td>'+escapeHtml(reworkTypeLabel(unit.reworkType))+'</td>'+
+      '<td>'+escapeHtml(unit.operatorName||'—')+'</td>'+
+      '<td><span class="rw-status-locked '+(status==='Completed'?'completed':status==='Finally Rejected'?'rejected':'')+'">'+outcome+'</span></td>'+
+      '<td><button class="btn '+(resolved?'':'primary')+'" onclick="openReworkUnit(\''+p.id+'\','+row.hourIndex+','+row.unitIndex+',\''+row.source+'\')">'+actionLabel+'</button></td>'+
+    '</tr>';
+  }).join('');
+  modal.innerHTML=
+    '<div class="modal rework-modal rw-plan-modal">'+
+      '<div class="rw-modal-header"><div><span class="workspace-eyebrow">UNIT-LEVEL TRACEABILITY</span><h2>Rework for production plan</h2><div class="sub">'+escapeHtml(p.line)+' · '+escapeHtml(p.brand)+' · '+escapeHtml(p.product)+' · '+escapeHtml(p.model||'—')+'</div></div><button class="btn rw-modal-close" type="button" onclick="closePlanModal()" aria-label="Close">×</button></div>'+
+      '<div class="rw-plan-context">'+escapeHtml(p.date)+' · '+escapeHtml(p.shift)+' · '+escapeHtml(p.status||'—')+'<span>Planned <b>'+Number(p.qty||0)+'</b></span><span>Gross <b>'+getPlanGrossProduced(p)+'</b></span><span>Actual <b>'+getPlanActual(p)+'</b></span></div>'+
+      '<div class="rw-summary-cards">'+
+        '<div class="rw-summary-card"><span>Originally rejected</span><strong>'+rows.length+'</strong></div>'+
+        '<div class="rw-summary-card pending"><span>Pending rework</span><strong>'+pending.length+'</strong></div>'+
+        '<div class="rw-summary-card completed"><span>Rework completed</span><strong>'+completed.length+'</strong></div>'+
+        '<div class="rw-summary-card final"><span>Finally rejected</span><strong>'+finalRejected.length+'</strong></div>'+
+      '</div>'+
+       '<div class="rw-section-title"><div><h3>Rejected units</h3><p>Open a unit to record its problem, repair action, changed components and operator. Select pending units to apply the same repair.</p></div><span class="rw-pending-badge">'+pending.length+' pending</span></div>'+
+      '<div class="rw-bulk-toolbar"><div><strong id="rwBulkSelectedCount">0 units selected</strong><small>Batch rework applies the same problem and repair details to each selected unit.</small></div><button class="btn primary" id="rwBulkOpenBtn" type="button" disabled onclick="openReworkBulkModal(\''+p.id+'\')">Apply same repair to selected</button></div>'+
+      '<div class="report-table-scroll"><table class="rw-unit-table rw-modern-unit-table"><thead><tr><th><input type="checkbox" id="rwBulkSelectAll" aria-label="Select all pending rejected units" onchange="toggleAllReworkUnits(this)"/></th><th>Production hour</th><th>Problem type</th><th>Rework details</th><th>Rework type</th><th>Operator</th><th>Outcome</th><th>Action</th></tr></thead><tbody>'+
+      (tableRows||'<tr><td colspan="8" class="rework-empty">No rejected units are recorded for this plan.</td></tr>')+
+      '</tbody></table></div>'+
+      '<div class="modalactions"><button class="btn" type="button" onclick="closePlanModal()">Close</button></div>'+
+    '</div>';
+  modal.classList.remove('hidden');
+  window.pmReworkBulkPlanId=String(p.id);
+  window.pmReworkBulkSelection=[];
+  updateReworkBulkSelection();
+}
+function updateReworkBulkSelection(){
+  var selected=Array.from(document.querySelectorAll('#modal .rw-bulk-unit:checked')).map(function(input){
+    return {hourIndex:Number(input.dataset.hour),unitIndex:Number(input.dataset.unit),source:input.dataset.source||'hourly'};
+  });
+  window.pmReworkBulkSelection=selected;
+  var count=document.getElementById('rwBulkSelectedCount'),button=document.getElementById('rwBulkOpenBtn');
+  if(count)count.textContent=selected.length+' unit'+(selected.length===1?'':'s')+' selected';
+  if(button)button.disabled=!selected.length;
+  var all=Array.from(document.querySelectorAll('#modal .rw-bulk-unit'));
+  var master=document.getElementById('rwBulkSelectAll');
+  if(master){
+    master.checked=all.length>0&&all.every(function(input){return input.checked;});
+    master.indeterminate=all.some(function(input){return input.checked;})&&!master.checked;
+  }
+}
+function toggleAllReworkUnits(master){
+  document.querySelectorAll('#modal .rw-bulk-unit').forEach(function(input){input.checked=!!master.checked;});
+  updateReworkBulkSelection();
+}
+function reworkProblemOptions(selected){
+  var list=pmReworkProblemTypes.slice();
+  if(selected&&!list.some(function(x){return x.name===selected;}))list.push({id:'',name:selected,is_active:false});
+  return '<option value="">Select problem type</option>'+list.map(function(x){
+    return '<option value="'+escapeHtml(x.name)+'" '+(x.name===selected?'selected':'')+'>'+escapeHtml(x.name)+(x.is_active?'':' (inactive — existing record)')+'</option>';
+  }).join('');
+}
+function reworkOperatorOptions(selectedId,selectedName){
+  var list=pmReworkOperators.filter(function(x){return x.role==='operator';});
+  if(selectedId&&!list.some(function(x){return x.id===selectedId;}))list.push({id:selectedId,full_name:selectedName||'Previously assigned operator',role:'operator',legacy:true});
+  return '<option value="">Select operator</option>'+list.map(function(x){
+    return '<option value="'+escapeHtml(x.id)+'" '+(x.id===selectedId?'selected':'')+'>'+escapeHtml(x.full_name)+(x.legacy?' (inactive / legacy)':'')+'</option>';
+  }).join('');
+}
+function reworkMaterialSelectMarkup(id,selected,details,disabled){
+  var chosen=Array.isArray(selected)?selected:[];
+  var list=pmReworkComponents.slice();
+  chosen.forEach(function(item){
+    var componentId=item.component_id||item.id;
+    if(componentId&&!list.some(function(component){return component.id===componentId;})){
+      list.push({id:componentId,name:item.component_name||item.name||'Previously selected component',is_active:false});
+    }
+  });
+  var selectedValue=details==='adjusted'?'__reworked__':'';
+  if(details==='component_changed'){
+    if(chosen.length===1)selectedValue=chosen[0].component_id||chosen[0].id||'';
+    else if(chosen.length>1)selectedValue='__preserve_existing__';
+  }
+  var options='<option value="">Select component</option>'+
+    '<option value="__reworked__" '+(selectedValue==='__reworked__'?'selected':'')+'>Reworked</option>';
+  if(chosen.length>1){
+    var names=chosen.map(function(item){return item.component_name||item.name||'Component';}).join(', ');
+    options+='<option value="__preserve_existing__" selected>Existing selection: '+escapeHtml(names)+'</option>';
+  }
+  options+=list.map(function(component){
+    return '<option value="'+escapeHtml(component.id)+'" '+(selectedValue===component.id?'selected':'')+'>'+
+      escapeHtml(component.name)+(component.is_active?'':' (inactive / saved)')+'</option>';
+  }).join('');
+  var detailsId=id==='rwBulkMaterialChanged'?'rwBulkDetails':'rwReworkDetails';
+  var typeId=id==='rwBulkMaterialChanged'?'rwBulkType':'rwReworkType';
+  return '<select id="'+id+'" data-editable="'+(disabled?'false':'true')+'" onchange="toggleReworkMaterialControls(\''+id+'\',\''+detailsId+'\',\''+typeId+'\')">'+options+'</select>';
+}
+function toggleReworkMaterialControls(materialId,detailsId,typeId){
+  var details=document.getElementById(detailsId),material=document.getElementById(materialId),type=document.getElementById(typeId);
+  if(!details||!material)return;
+  var editable=material.dataset.editable==='true';
+  if(details.value==='adjusted'){
+    material.value='__reworked__';
+    material.disabled=true;
+  }else if(details.value==='component_changed'){
+    if(material.value==='__reworked__')material.value='';
+    var reworked=material.querySelector('option[value="__reworked__"]');
+    if(reworked)reworked.disabled=true;
+    material.disabled=!editable;
+  }else{
+    material.value='';
+    material.disabled=true;
+  }
+  if(type){
+    type.disabled=!editable||details.value===''||
+      (details.value==='component_changed'&&!material.value);
+  }
+}
+
+async function openReworkBulkModal(id){
+  var p=plans.find(function(x){return String(x.id)===String(id);});
+  var selection=window.pmReworkBulkSelection||[];
+  if(!p||!selection.length)return toast('Select at least one pending rejected unit.');
+  var selectedRows=selection.map(function(item){
+    var unit=getReworkUnitAt(p,item.hourIndex,item.unitIndex,item.source);
+    return {item:item,unit:unit};
+  });
+  if(selectedRows.some(function(x){return !x.unit||x.unit.status!=='Pending';}))
+    return toast('Only pending rejected units can be batch processed.');
+  await pmLoadReworkLookups();
+  var modal=document.getElementById('modal');
+  modal.innerHTML=
+    '<div class="modal rework-modal rw-unit-modal rw-bulk-modal">'+
+      '<div class="rw-modal-header"><div><span class="workspace-eyebrow">BATCH REWORK</span><h2>Apply the same repair to selected units</h2><div class="sub">'+escapeHtml(p.line)+' · '+escapeHtml(p.product)+' · '+selectedRows.length+' selected units</div></div><button class="btn rw-modal-close" type="button" onclick="openReworkPlan(\''+p.id+'\')">×</button></div>'+
+      '<div class="rw-bulk-unit-preview">'+selectedRows.map(function(x){return '<span>Unit '+escapeHtml(x.unit.unitNumber||x.item.unitIndex+1)+' · '+escapeHtml(rowLabelForHour(p,x.item.hourIndex))+'</span>';}).join('')+'</div>'+
+      '<div class="rw-form-grid">'+
+        '<div class="field"><label for="rwBulkProblem">Problem Type</label><select id="rwBulkProblem">'+reworkProblemOptions('')+'</select></div>'+
+        '<div class="field"><label for="rwBulkDetails">Rework Details</label><select id="rwBulkDetails" onchange="toggleReworkBulkMaterialVisibility()"><option value="">Select repair performed</option><option value="adjusted">Adjusted</option><option value="component_changed">Component Changed</option></select></div>'+
+        '<div class="field rw-material-field"><label for="rwBulkMaterialChanged">Material Changed</label>'+reworkMaterialSelectMarkup('rwBulkMaterialChanged',[],'',false)+'</div>'+
+        '<div class="field rw-rework-type-field"><label for="rwBulkType">Rework Type</label><select id="rwBulkType" disabled><option value="">Select rework type</option><option value="incoming_rejection">Incoming Rejection</option><option value="process_rejection">Process Rejection</option></select></div>'+
+        '<div class="field"><label for="rwBulkOperatorName">Operator Name</label><input id="rwBulkOperatorName" maxlength="120" placeholder="Enter operator name"/></div>'+
+        '<div class="field"><label for="rwBulkOutcome">Final outcome</label><select id="rwBulkOutcome"><option value="">Select outcome</option><option value="completed">Rework completed</option><option value="finally_rejected">Finally rejected</option></select></div>'+
+      '</div>'+
+      '<div class="modalactions"><button class="btn" type="button" onclick="openReworkPlan(\''+p.id+'\')">Back to units</button><button class="btn primary" type="button" onclick="saveReworkBulkUnits(\''+p.id+'\')">Save '+selectedRows.length+' unit(s)</button></div>'+
+    '</div>';
+  modal.classList.remove('hidden');
+  toggleReworkBulkMaterialVisibility();
+}
+function toggleReworkBulkMaterialVisibility(){
+  toggleReworkMaterialControls('rwBulkMaterialChanged','rwBulkDetails','rwBulkType');
+}
+async function saveReworkBulkUnits(id){
+  var p=plans.find(function(x){return String(x.id)===String(id);});
+  var selection=window.pmReworkBulkSelection||[];
+  if(!p||!selection.length)return toast('Select at least one unit.');
+  var problem=document.getElementById('rwBulkProblem')?.value||'';
+  var details=document.getElementById('rwBulkDetails')?.value||'';
+  var materialValue=document.getElementById('rwBulkMaterialChanged')?.value||'';
+  var reworkType=document.getElementById('rwBulkType')?.value||'';
+  var operatorName=document.getElementById('rwBulkOperatorName')?.value.trim()||'';
+  var matchedOperator=pmReworkOperators.find(function(x){return String(x.full_name||'').trim()===operatorName;});
+  var outcome=document.getElementById('rwBulkOutcome')?.value||'';
+  var material=[];
+  if(details==='component_changed'){
+    var component=pmReworkComponents.find(function(x){return x.id===materialValue;});
+    if(component)material=[{component_id:component.id,component_name:component.name}];
+  }
+  if(!problem)return toast('Select a Problem Type.');
+  if(!details)return toast('Select Adjusted or Component Changed.');
+  if(details==='component_changed'&&!material.length)return toast('Select the component that was changed.');
+  if(details==='adjusted'&&materialValue!=='__reworked__')return toast('Adjusted rework must show Reworked in Material Changed.');
+  if(!reworkType)return toast('Select Incoming Rejection or Process Rejection.');
+  if(!operatorName)return toast('Enter the operator name.');
+  if(outcome!=='completed'&&outcome!=='finally_rejected')return toast('Select the final outcome.');
+  var button=document.querySelector('#modal .rw-bulk-modal .modalactions .btn.primary');
+  if(button){button.disabled=true;button.textContent='Saving…';}
+  var saved=0,failed=[];
+  for(var i=0;i<selection.length;i++){
+    var selected=selection[i],unit=getReworkUnitAt(p,selected.hourIndex,selected.unitIndex,selected.source);
+    if(!unit||!unit.dbId||unit.status!=='Pending'){failed.push('Unit '+(unit&&unit.unitNumber||i+1));continue;}
+    var payload={
+      problem_type:problem,rework_details:details,material_changed:material,
+      rework_type:reworkType,operator_profile_id:matchedOperator?matchedOperator.id:null,operator_name:operatorName,
+      resolution_remark:null,status:outcome,correction_note:null
+    };
+    try{
+      var result=await pmRequireDb().from('pm_rework_units').update(payload)
+        .eq('id',unit.dbId).eq('status','pending').select('id').single();
+      if(result.error)throw result.error;
+      saved++;
+    }catch(error){
+      failed.push('Unit '+(unit.unitNumber||i+1)+': '+error.message);
+    }
+  }
+  await pmReloadProductionData();
+  renderReports();
+  renderRework();
+  openReworkPlan(id);
+  if(failed.length)toast(saved+' unit(s) saved; '+failed.length+' failed. Review the remaining pending units.');
+  else toast(saved+' unit(s) saved successfully.');
+}
+
+async function openReworkUnit(id,h,unitIndex,source){
+  var p=plans.find(function(x){return String(x.id)===String(id);});
+  var entry=p&&p.entries&&p.entries[h];
+  var unit=getReworkUnitAt(p,h,unitIndex,source);
+  if(!p||!entry||!unit)return toast('Rejected unit not found. Refresh the page and try again.');
+  try{
+    await pmLoadReworkLookups();
+  }catch(error){return toast('Could not load rework dropdowns: '+error.message);}
+  var status=unit.status||'Pending',isResolved=status!=='Pending',canCorrect=isResolved&&canManageReworkLists();
+  var editable=!isResolved||canCorrect;
+  var savedTime=unit.reworkSavedAt||unit.resolvedAt;
+  var modal=document.getElementById('modal');
+  modal.classList.add('modalback-rework');
+  modal.innerHTML=
+    '<div class="modal rework-modal rw-unit-modal">'+
+      '<div class="rw-modal-header"><div><span class="workspace-eyebrow">INDIVIDUAL REWORK RECORD</span><h2>'+(isResolved?(canCorrect?'Correct rework record':'Rework record'):'Record rework details')+'</h2><div class="sub">'+escapeHtml(p.line)+' · '+escapeHtml(p.product)+' · '+escapeHtml(p.model||'—')+' · '+escapeHtml(rowLabelForHour(p,h))+'</div></div><button class="btn rw-modal-close" type="button" onclick="closePlanModal()" aria-label="Close">×</button></div>'+
+      '<div class="rw-unit-meta-grid">'+
+        '<div><span>Production date</span><strong>'+escapeHtml(p.date||'—')+'</strong></div>'+
+        '<div><span>Rework date / time</span><strong>'+escapeHtml(savedTime?reworkDateTimeLabel(savedTime):'Captured automatically when saved')+'</strong></div>'+
+        '<div><span>Rejected unit</span><strong>#'+escapeHtml(unit.unitNumber||unitIndex+1)+'</strong></div>'+
+        '<div><span>Original rejection record</span><strong>'+escapeHtml(unit.reason||entry.reason||'—')+'</strong></div>'+
+      '</div>'+
+      (isResolved?'<div class="rw-outcome-locked">Outcome: <strong>'+escapeHtml(reworkStatusLabel(status))+'</strong> · Final disposition is locked; corrections are admin-only.</div>':'')+
+      '<div class="rw-form-grid">'+
+         '<div class="field"><label for="rwProblemType">Problem Type</label><select id="rwProblemType" '+(editable?'':'disabled')+'>'+reworkProblemOptions(unit.problemType||'')+'</select></div>'+
+        '<div class="field"><label for="rwReworkDetails">Rework Details</label><select id="rwReworkDetails" '+(editable?'':'disabled')+' onchange="toggleReworkMaterialVisibility()"><option value="">Select repair performed</option><option value="adjusted" '+(unit.reworkDetails==='adjusted'?'selected':'')+'>Adjusted</option><option value="component_changed" '+(unit.reworkDetails==='component_changed'?'selected':'')+'>Component Changed</option></select></div>'+
+        '<div class="field rw-material-field" id="rwMaterialField"><label for="rwMaterialChanged">Material Changed</label>'+reworkMaterialSelectMarkup('rwMaterialChanged',unit.materialChanged,unit.reworkDetails,!editable)+'</div>'+
+        '<div class="field rw-rework-type-field"><label for="rwReworkType">Rework Type</label><select id="rwReworkType" '+(editable?'':'disabled')+'><option value="">Select rework type</option><option value="incoming_rejection" '+(unit.reworkType==='incoming_rejection'?'selected':'')+'>Incoming Rejection</option><option value="process_rejection" '+(unit.reworkType==='process_rejection'?'selected':'')+'>Process Rejection</option></select></div>'+
+        '<div class="field"><label for="rwOperatorName">Operator Name</label><input id="rwOperatorName" value="'+escapeHtml(unit.operatorName||'')+'" '+(editable?'':'disabled')+' maxlength="120" placeholder="Enter operator name"/></div>'+
+        (isResolved&&!canCorrect?'':'<div class="field rw-outcome-field"><label for="rwOutcome">Final outcome</label><select id="rwOutcome" '+(isResolved?'disabled':'')+'><option value="">Select outcome</option><option value="completed" '+(status==='Completed'?'selected':'')+'>Rework completed</option><option value="finally_rejected" '+(status==='Finally Rejected'?'selected':'')+'>Finally rejected</option></select></div>')+
+      '</div>'+
+      '<div class="modalactions"><button class="btn" type="button" onclick="openReworkPlan(\''+p.id+'\')">← Back to units</button>'+(editable?'<button class="btn primary" type="button" onclick="saveReworkUnitV2(\''+p.id+'\','+h+','+unitIndex+')">'+(isResolved?'Save correction':'Save rework')+'</button>':'')+'</div>'+
+    '</div>';
+  modal.classList.remove('hidden');
+  toggleReworkMaterialVisibility();
+}function rowLabelForHour(plan,h){
+  return (plan.hourLabels||hours)[h]||('Hour '+(h+1));
+}
+function toggleReworkMaterialVisibility(){toggleReworkMaterialControls('rwMaterialChanged','rwReworkDetails','rwReworkType');}
+async function saveReworkUnitV2(id,h,unitIndex,source){
+  var p=plans.find(function(x){return String(x.id)===String(id);});
+  var entry=p&&p.entries&&p.entries[h],unit=getReworkUnitAt(p,h,unitIndex,source);
+  if(!p||!entry||!unit)return toast('Rejected unit not found. Refresh and try again.');
+  if(!unit.dbId)return toast('This unit has no database ID. Refresh and try again.');
+  var isResolved=(unit.status||'Pending')!=='Pending',isAdmin=canManageReworkLists();
+  if(isResolved&&!isAdmin)return toast('Only Admin or Super Admin can correct a resolved rework record.');
+   var problem=document.getElementById('rwProblemType')?.value||'';
+  var details=document.getElementById('rwReworkDetails')?.value||'';
+  var materialValue=document.getElementById('rwMaterialChanged')?.value||'';
+  var reworkType=document.getElementById('rwReworkType')?.value||'';
+  var operatorName=document.getElementById('rwOperatorName')?.value.trim()||'';
+  var matchedOperator=pmReworkOperators.find(function(x){return String(x.full_name||'').trim()===operatorName;});
+  var material=[];
+  if(details==='component_changed'){
+    if(materialValue==='__preserve_existing__')material=Array.isArray(unit.materialChanged)?unit.materialChanged:[];
+    else{
+      var component=pmReworkComponents.find(function(x){return x.id===materialValue;});
+      if(component)material=[{component_id:component.id,component_name:component.name}];
+      else{
+        var old=(unit.materialChanged||[]).find(function(x){return (x.component_id||x.id)===materialValue;});
+        if(old)material=[{component_id:materialValue,component_name:old.component_name||old.name||''}];
+      }
+    }
+  }
+  var status=(unit.status||'Pending')==='Pending'?'pending':(unit.status==='Completed'?'completed':'finally_rejected');
+   if(!problem)return toast('Select a Problem Type.');
+  if(!details)return toast('Select Adjusted or Component Changed.');
+  if(details==='component_changed'&&!material.length)return toast('Select the component that was changed.');
+  if(details==='adjusted'&&materialValue!=='__reworked__')return toast('Adjusted rework must show Reworked in Material Changed.');
+  if(!reworkType)return toast('Select Incoming Rejection or Process Rejection.');
+  if(!operatorName)return toast('Enter the operator name.');
+  if(!isResolved){
+    var outcome=document.getElementById('rwOutcome')?.value||'';
+    if(outcome!=='completed'&&outcome!=='finally_rejected')return toast('Select the final outcome.');
+    status=outcome;
+  }
+  var payload={
+     problem_type:problem,
+    rework_details:details,
+    material_changed:material,
+    rework_type:reworkType,
+    operator_profile_id:matchedOperator?matchedOperator.id:null,
+    operator_name:operatorName,
+    resolution_remark:null,
+    status:status==='pending'?'completed':status,
+    correction_note:isResolved?'Admin correction made through Rework Workspace':null
+  };
+  var button=document.querySelector('#modal .rw-unit-modal .modalactions .btn.primary');
+  if(button){button.disabled=true;button.textContent='Saving…';}
+  try{
+    var query=pmRequireDb().from('pm_rework_units').update(payload).eq('id',unit.dbId).eq('status',isResolved?status:'pending');
+    var result=await query.select('id').single();
+    if(result.error)throw result.error;
+    await pmReloadProductionData();
+    renderReports();
+    renderRework();
+    openReworkPlan(id);
+    toast(isResolved?'Rework correction saved and audited':'Rework disposition saved successfully');
+  }catch(error){
+    toast('Could not save rework details: '+error.message);
+    if(button){button.disabled=false;button.textContent=isResolved?'Save correction':'Save rework';}
+  }
+}
+async function openReworkSettings(){
+  if(!canManageReworkLists())return toast('Only Admin or Super Admin can manage rework lists.');
+  try{await pmLoadReworkLookups(true);}catch(error){return toast('Could not load Rework Settings: '+error.message);}
+  var modal=document.getElementById('modal');
+  function listRows(items,kind){
+    return items.map(function(item){
+      return '<div class="rw-setting-row"><div><strong>'+escapeHtml(item.name)+'</strong>'+(item.component_code?'<small>'+escapeHtml(item.component_code)+'</small>':'')+'</div><span class="rw-master-state '+(item.is_active?'active':'inactive')+'">'+(item.is_active?'Active':'Inactive')+'</span><button class="btn" type="button" onclick="toggleReworkMaster(\''+kind+'\',\''+item.id+'\','+(!item.is_active)+')">'+(item.is_active?'Deactivate':'Activate')+'</button></div>';
+    }).join('')||'<div class="rw-no-options">No items configured yet.</div>';
+  }
+  modal.classList.add('modalback-rework');
+  modal.innerHTML=
+    '<div class="modal rework-modal rw-settings-modal">'+
+      '<div class="rw-modal-header"><div><span class="workspace-eyebrow">ADMIN CONFIGURATION</span><h2>Rework Settings</h2><div class="sub">Manage the Problem Type and Material Changed dropdown lists.</div></div><button class="btn rw-modal-close" type="button" onclick="closePlanModal()">×</button></div>'+
+      '<section class="rw-settings-section"><h3>Problem Types</h3><p>Examples should reflect your actual inspection and production defect terminology.</p><div class="rw-settings-add"><input id="rwNewProblemType" class="input" placeholder="Enter problem type"/><button class="btn primary" type="button" onclick="addReworkMaster(\'problem\')">Add problem type</button></div>'+listRows(pmReworkProblemTypes,'problem')+'</section>'+
+      '<section class="rw-settings-section"><h3>Components</h3><p>These appear when Rework Details is set to Component Changed. Multiple components can be selected.</p><div class="rw-settings-add"><input id="rwNewComponent" class="input" placeholder="Enter component name"/><input id="rwNewComponentCode" class="input" placeholder="Component code (optional)"/><button class="btn primary" type="button" onclick="addReworkMaster(\'component\')">Add component</button></div>'+listRows(pmReworkComponents,'component')+'</section>'+
+      '<div class="modalactions"><button class="btn" type="button" onclick="closePlanModal()">Close</button></div>'+
+    '</div>';
+  modal.classList.remove('hidden');
+}
+async function addReworkMaster(kind){
+  if(!canManageReworkLists())return toast('Only Admin or Super Admin can manage rework lists.');
+  var problem=kind==='problem',name=(document.getElementById(problem?'rwNewProblemType':'rwNewComponent')?.value||'').trim();
+  var code=(document.getElementById('rwNewComponentCode')?.value||'').trim();
+  if(!name)return toast(problem?'Enter a problem type.':'Enter a component name.');
+  try{
+    var payload={name:name,created_by:window.pmCurrentUserId||null};
+    if(!problem)payload.component_code=code||null;
+    var result=await pmRequireDb().from(problem?'pm_rework_problem_types':'pm_rework_components').insert(payload).select('id').single();
+    if(result.error)throw result.error;
+    await pmLoadReworkLookups(true);
+    openReworkSettings();
+    toast(problem?'Problem type added.':'Component added.');
+  }catch(error){toast('Could not add to Rework Settings: '+error.message);}
+}
+async function toggleReworkMaster(kind,id,active){
+  if(!canManageReworkLists())return toast('Only Admin or Super Admin can manage rework lists.');
+  try{
+    var table=kind==='problem'?'pm_rework_problem_types':'pm_rework_components';
+    var result=await pmRequireDb().from(table).update({is_active:!!active,updated_at:new Date().toISOString()}).eq('id',id).select('id').single();
+    if(result.error)throw result.error;
+    await pmLoadReworkLookups(true);
+    openReworkSettings();
+    toast(active?'List item activated.':'List item deactivated.');
+  }catch(error){toast('Could not update Rework Settings: '+error.message);}
+}
+
+ile" accept="application/pdf"><small>New unique serials will be appended. Existing and scanned serials will be preserved.</small></label>'+
    '</div><div class="pm-target-edit-summary"><b>Current total:</b> '+Number(p.total_serials||0).toLocaleString()+' serials <span>·</span> <b>Allocated:</b> '+Number(p.allocated_count||0).toLocaleString()+' <span>·</span> <b>Scanned:</b> '+Number(p.scanned_count||0).toLocaleString()+'</div>'+
    '<div class="pm-target-edit-error" id="pmTargetEditError" hidden></div>'+
    '<div class="pm-target-edit-actions"><button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn primary" id="pmTargetEditSave">Save Changes</button></div></div>';
