@@ -2365,7 +2365,7 @@ html,body{max-width:100%;overflow-x:hidden}
 <div class="rework-filter-field"><label for="reworkModel">Model</label><select class="select" id="reworkModel" onchange="renderRework()"><option value="all">All models</option></select></div>
 <div class="rework-filter-field"><label for="reworkShift">Shift</label><select class="select" id="reworkShift" onchange="renderRework()"><option value="all">All shifts</option></select></div>
 </div></details>
-</div><div class="panel rework-entry-panel" id="reworkEntryPanel"><div class="paneltitle"><div><h3>Hourly Rejection Entry</h3><span class="sub">Record rejected quantities separately from Operator actual production</span></div></div><div class="rework-primary-filters"><div class="rework-filter-field"><label for="reworkEntryPlan">Today's active production plan</label><select class="select" id="reworkEntryPlan" onchange="renderReworkEntry()"><option value="">Select today's active plan</option></select></div><div class="rework-filter-field rework-entry-save"><label>&nbsp;</label><button class="btn primary" type="button" onclick="saveStandaloneRework()">Save rejected quantities</button></div></div><div id="reworkEntryHours" class="report-table-scroll"><div class="sub">Only today's active published production plans are available here.</div></div></div><div class="cards" id="reworkKpis"></div><div class="panel"><div class="paneltitle"><h3>Production plans with rejection</h3><span id="reworkCount"></span></div><div class="report-table-scroll"><table id="reworkTable"><thead></thead><tbody></tbody></table></div></div></section>
+</div><div class="panel rework-entry-panel" id="reworkEntryPanel"><div class="paneltitle"><div><h3>Hourly Rejection Entry</h3><span class="sub">Enter only the rejected quantity for each hour. Actual production is not affected.</span></div></div><div class="rework-primary-filters"><div class="rework-filter-field"><label for="reworkEntryPlan">Today's active production plan</label><select class="select" id="reworkEntryPlan" onchange="renderReworkEntry()"><option value="">Select today's active plan</option></select></div><div class="rework-filter-field rework-entry-save"><label>&nbsp;</label><button class="btn primary" type="button" onclick="saveStandaloneRework()">Save rejected quantities</button></div></div><div id="reworkEntryHours" class="report-table-scroll"><div class="sub">Only today's active published production plans are available here.</div></div></div><div class="cards" id="reworkKpis"></div><div class="panel"><div class="paneltitle"><h3>Production plans with rejection</h3><span id="reworkCount"></span></div><div class="report-table-scroll"><table id="reworkTable"><thead></thead><tbody></tbody></table></div></div></section>
 </div></main></div>
 <div id="modal" class="modalback hidden"><div class="modal"><h2>Create Production Plan</h2><div class="formgrid"><div class="field"><label>Production Date</label><input id="pdate" type="date" value=""/></div><div class="field"><label>Shift</label><select id="pshift"><option>Shift 1</option><option>Shift 2</option><option>Shift 3</option></select></div><div class="field"><label>Production Line</label><select id="pline"><option>Line 1</option><option>Line 2</option><option>Line 3</option></select></div><div class="field"><label>Brand</label><select id="pbrand" onchange="updatePlanProducts()"><option value="">Select brand</option><option>Gerat</option><option>Cuisino</option><option>Kabel</option></select></div><div class="field"><label>Product</label><select id="pproduct"><option value="">Select product</option></select></div><div class="field"><label>Model Number</label><input id="pmodel" placeholder="Model / SKU" value="${p?.model||''}"/></div><div class="field"><label>Planned Quantity</label><input id="pqty" type="number" min="1" placeholder="Quantity"/></div><div class="field"><label>Start Time</label><input id="pstart" type="time" value="09:00"/></div><div class="field"><label>End Time</label><input id="pend" type="time" value="17:00"/></div><div class="field"><label>Supervisor</label><input id="psuper" placeholder="Supervisor name"/></div></div><div class="modalactions"><button class="btn" onclick="closePlanModal()">Cancel</button><button class="btn primary" onclick="savePlan()">Save plan</button></div></div></div><div class="toast" id="toast"></div>
 <script>
@@ -3574,12 +3574,12 @@ function renderReworkEntry(){
   var p=available.find(function(x){return String(x.id)===String(select.value);});
   if(!p){host.innerHTML='<div class="sub">No active published production plan is available for today, or select one above.</div>';return;}
   var targets=planHourTargets(p),labels=p.hourLabels||[];
-  host.innerHTML='<table><thead><tr><th>Scheduled hour</th><th>Planned quantity</th><th>Rejected quantity</th><th>Rejection reason</th><th>Already entered</th></tr></thead><tbody>'+
+  host.innerHTML='<table><thead><tr><th>Scheduled hour</th><th>Planned quantity</th><th>Rejected quantity</th><th>Already entered</th></tr></thead><tbody>'+
     targets.map(function(target,index){
       var units=(p.standaloneReworkByHour&&p.standaloneReworkByHour[index])||[];
-      var current=units.length,reason=units[0]&&units[0].reason||'';
+      var current=units.length;
       var resolved=units.filter(function(u){return u.status!=='Pending';}).length;
-      return '<tr><td>'+escapeHtml(labels[index]||hours[index]||('Hour '+(index+1)))+'</td><td>'+Number(target||0)+'</td><td><input class="input rw-hour-qty" type="number" min="'+resolved+'" step="1" id="rw-entry-qty-'+index+'" value="'+current+'" style="max-width:110px"></td><td><select class="select" id="rw-entry-reason-'+index+'"><option value="">Select reason</option><option value="IQC Rejection" '+(reason==='IQC Rejection'?'selected':'')+'>IQC Rejection</option><option value="LQC Rejection" '+(reason==='LQC Rejection'?'selected':'')+'>LQC Rejection</option></select></td><td>'+current+'</td></tr>';
+      return '<tr><td>'+escapeHtml(labels[index]||hours[index]||('Hour '+(index+1)))+'</td><td>'+Number(target||0)+'</td><td><input class="input rw-hour-qty" type="number" min="'+resolved+'" step="1" id="rw-entry-qty-'+index+'" value="'+current+'" style="max-width:110px"></td><td>'+current+(getHourlyRejected(p,index)?'<div class="sub">+ '+getHourlyRejected(p,index)+' already recorded in hourly production</div>':'')+'</td></tr>';
     }).join('')+'</tbody></table>';
 }
 async function saveStandaloneRework(){
@@ -3589,20 +3589,19 @@ async function saveStandaloneRework(){
   if(!p||p.status!=='Published'||p.date!==todayKey)return toast('Select an active published production plan for today');
   var targets=planHourTargets(p),changes=[];
   for(var h=0;h<targets.length;h++){
-    var qtyInput=document.getElementById('rw-entry-qty-'+h),reasonInput=document.getElementById('rw-entry-reason-'+h);
+    var qtyInput=document.getElementById('rw-entry-qty-'+h);
     if(!qtyInput)continue;
     var qty=Number(qtyInput.value),units=(p.standaloneReworkByHour&&p.standaloneReworkByHour[h])||[];
     var resolved=units.filter(function(u){return u.status!=='Pending';}).length;
-    var reason=reasonInput&&reasonInput.value||'';
     if(!Number.isInteger(qty)||qty<resolved||qty<0)return toast('Hour '+(h+1)+': quantity must be a whole number and cannot be below '+resolved+' resolved units');
     if(qty>Number(targets[h]||0))return toast('Rejected quantity cannot exceed planned quantity for hour '+(h+1));
-    if(qty>0&&!reason)return toast('Select IQC Rejection or LQC Rejection for hour '+(h+1));
-    changes.push({hour:h,qty:qty,reason:reason});
+    if(qty!==units.length)changes.push({hour:h,qty:qty});
   }
+  if(!changes.length)return toast('No rejected quantities were changed.');
   try{
     for(var c of changes){
       var result=await pmRequireDb().rpc('pm_save_standalone_rework',{
-        p_plan_id:p.id,p_hour_index:c.hour,p_rejected_qty:c.qty,p_reason:c.reason||null
+        p_plan_id:p.id,p_hour_index:c.hour,p_rejected_qty:c.qty,p_reason:null
       });
       if(result.error)throw result.error;
     }
@@ -4745,22 +4744,22 @@ function renderReworkEntry(){
  var p=available.find(function(x){return String(x.id)===String(select.value);});
  if(!p){host.innerHTML='<div class="sub">Select a published plan to view its scheduled hours.</div>';return;}
  var targets=planHourTargets(p),labels=p.hourLabels||[];
- host.innerHTML='<table><thead><tr><th>Scheduled hour</th><th>Planned quantity</th><th>Rejected quantity</th><th>Rejection reason</th><th>Already entered</th></tr></thead><tbody>'+targets.map(function(target,index){
- var units=(p.standaloneReworkByHour&&p.standaloneReworkByHour[index])||[],current=units.length,reason=units[0]&&units[0].reason||'',resolved=units.filter(function(u){return u.status!=='Pending';}).length;
- return '<tr><td>'+escapeHtml(labels[index]||hours[index]||('Hour '+(index+1)))+'</td><td>'+Number(target||0)+'</td><td><input class="input rw-hour-qty" type="number" min="'+resolved+'" max="'+Number(target||0)+'" step="1" id="rw-entry-qty-'+index+'" value="'+current+'" style="max-width:110px"></td><td><select class="select" id="rw-entry-reason-'+index+'"><option value="">Select reason</option><option value="IQC Rejection" '+(reason==='IQC Rejection'?'selected':'')+'>IQC Rejection</option><option value="LQC Rejection" '+(reason==='LQC Rejection'?'selected':'')+'>LQC Rejection</option></select></td><td>'+current+'</td></tr>';
+ host.innerHTML='<table><thead><tr><th>Scheduled hour</th><th>Planned quantity</th><th>Rejected quantity</th><th>Already entered</th></tr></thead><tbody>'+targets.map(function(target,index){
+ var units=(p.standaloneReworkByHour&&p.standaloneReworkByHour[index])||[],current=units.length,resolved=units.filter(function(u){return u.status!=='Pending';}).length;
+ return '<tr><td>'+escapeHtml(labels[index]||hours[index]||('Hour '+(index+1)))+'</td><td>'+Number(target||0)+'</td><td><input class="input rw-hour-qty" type="number" min="'+resolved+'" max="'+Number(target||0)+'" step="1" id="rw-entry-qty-'+index+'" value="'+current+'" style="max-width:110px"></td><td>'+current+(getHourlyRejected(p,index)?'<div class="sub">+ '+getHourlyRejected(p,index)+' already recorded in hourly production</div>':'')+'</td></tr>';
  }).join('')+'</tbody></table>';
 }
 async function saveStandaloneRework(){
  var select=document.getElementById('reworkEntryPlan'),id=select&&select.value,p=plans.find(function(x){return String(x.id)===String(id);});
  if(!p||p.status!=='Published')return toast('Select an active published production plan');
  var targets=planHourTargets(p),changes=[];
- for(var h=0;h<targets.length;h++){var q=document.getElementById('rw-entry-qty-'+h),r=document.getElementById('rw-entry-reason-'+h);if(!q)continue;
- var qty=Number(q.value),units=(p.standaloneReworkByHour&&p.standaloneReworkByHour[h])||[],resolved=units.filter(function(u){return u.status!=='Pending';}).length,reason=r&&r.value||'';
+ for(var h=0;h<targets.length;h++){var q=document.getElementById('rw-entry-qty-'+h);if(!q)continue;
+ var qty=Number(q.value),units=(p.standaloneReworkByHour&&p.standaloneReworkByHour[h])||[],resolved=units.filter(function(u){return u.status!=='Pending';}).length;
  if(!Number.isInteger(qty)||qty<resolved||qty<0)return toast('Hour '+(h+1)+': quantity cannot be below '+resolved+' resolved units');
  if(qty>Number(targets[h]||0))return toast('Rejected quantity cannot exceed planned quantity for hour '+(h+1));
- if(qty>0&&!reason)return toast('Select IQC Rejection or LQC Rejection for hour '+(h+1));
- changes.push({hour:h,qty:qty,reason:reason});}
- try{for(var c of changes){var result=await pmRequireDb().rpc('pm_save_standalone_rework',{p_plan_id:p.id,p_hour_index:c.hour,p_rejected_qty:c.qty,p_reason:c.reason||null});if(result.error)throw result.error;}
+ if(qty!==units.length)changes.push({hour:h,qty:qty});}
+ if(!changes.length)return toast('No rejected quantities were changed.');
+ try{for(var c of changes){var result=await pmRequireDb().rpc('pm_save_standalone_rework',{p_plan_id:p.id,p_hour_index:c.hour,p_rejected_qty:c.qty,p_reason:null});if(result.error)throw result.error;}
  await pmReloadProductionData();renderRework();renderReworkEntry();toast('Hourly rejected quantities saved separately. Operator actual production is unchanged.');
  }catch(error){toast('Could not save hourly rework quantities: '+error.message);}
 }
