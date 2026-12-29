@@ -2576,7 +2576,10 @@ function showPage(page){
   document.querySelectorAll('.nav button').forEach(function(b){b.classList.toggle('active',b.dataset.page===page);});
   var labels={overview:'Overview',plans:'Production Plans',targetPlans:'Target Plans',operator:'Operator Workspace',reports:'Production Reports',rework:'Rework Workspace'};
   var crumb=document.getElementById('crumb');if(crumb)crumb.textContent=labels[page]||page;
-  if(page==='plans')renderPlans();
+  if(page==='plans'){
+    renderPlans();
+    if(window.pmRefreshTargetPlanCatalog)window.pmRefreshTargetPlanCatalog(document.getElementById('ptargetplan')?.value||'').catch(function(error){console.error('Target Plan catalog refresh failed',error);toast('Target Plan catalog unavailable: '+error.message);});
+  }
   if(page==='targetPlans'&&window.pmRefreshTargetPlans){window.pmRefreshTargetPlans().catch(function(error){console.error('Target Plans refresh failed',error);var status=document.getElementById('targetPlanImportStatus');if(status)status.textContent='Target Plan data unavailable: '+error.message;});}
   if(page==='reports')renderReports();
   if(page==='operator')renderOperator();
@@ -4559,19 +4562,19 @@ async function saveStandaloneRework(){
  }catch(error){toast('Could not save hourly rework quantities: '+error.message);}
 }
 function planReworkUnits(plan){
-  var result=[];
+  var result=[],seen=new Set();
   Object.keys(plan.entries||{}).map(Number).sort(function(a,b){return a-b;}).forEach(function(hourIndex){
     var entry=plan.entries[hourIndex];
     if(!entry||!(Number(entry.rejected)>0))return;
     normalizeReworkItems(entry).forEach(function(unit,unitIndex){
-      result.push({
-        planId:plan.id,
-        hourIndex:hourIndex,
-        hour:(plan.hourLabels||hours)[hourIndex]||hours[hourIndex]||('Hour '+(hourIndex+1)),
-        entry:entry,
-        unit:unit,
-        unitIndex:unitIndex
-      });
+      if(unit.dbId)seen.add(String(unit.dbId));
+      result.push({planId:plan.id,hourIndex:hourIndex,hour:(plan.hourLabels||hours)[hourIndex]||hours[hourIndex]||('Hour '+(hourIndex+1)),entry:entry,unit:unit,unitIndex:unitIndex,source:'hourly'});
+    });
+  });
+  Object.keys(plan.standaloneReworkByHour||{}).map(Number).sort(function(a,b){return a-b;}).forEach(function(hourIndex){
+    (plan.standaloneReworkByHour[hourIndex]||[]).forEach(function(unit,unitIndex){
+      if(unit.dbId&&seen.has(String(unit.dbId)))return;
+      result.push({planId:plan.id,hourIndex:hourIndex,hour:(plan.hourLabels||hours)[hourIndex]||hours[hourIndex]||('Hour '+(hourIndex+1)),entry:{reason:unit.reason||'Standalone Rework entry'},unit:unit,unitIndex:unitIndex,source:'standalone'});
     });
   });
   return result;
