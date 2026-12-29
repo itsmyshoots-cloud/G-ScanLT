@@ -3378,34 +3378,24 @@ async function saveStandaloneRework(){
   var select=document.getElementById('reworkEntryPlan'),id=select&&select.value;
   var p=plans.find(function(x){return String(x.id)===String(id);});
   if(!p||p.status!=='Published')return toast('Select an active published production plan');
-  var db=pmRequireDb(),targets=planHourTargets(p),changes=[];
+  var targets=planHourTargets(p),changes=[];
   for(var h=0;h<targets.length;h++){
     var qtyInput=document.getElementById('rw-entry-qty-'+h),reasonInput=document.getElementById('rw-entry-reason-'+h);
     if(!qtyInput)continue;
     var qty=Number(qtyInput.value),units=(p.standaloneReworkByHour&&p.standaloneReworkByHour[h])||[];
     var resolved=units.filter(function(u){return u.status!=='Pending';}).length;
-    if(!Number.isInteger(qty)||qty<resolved||qty<0)return toast('Hour '+(h+1)+': quantity must be a whole number and cannot be below '+resolved+' resolved units');
     var reason=reasonInput&&reasonInput.value||'';
-    if(qty>0&&!reason)return toast('Select IQC Rejection or LQC Rejection for hour '+(h+1));
+    if(!Number.isInteger(qty)||qty<resolved||qty<0)return toast('Hour '+(h+1)+': quantity must be a whole number and cannot be below '+resolved+' resolved units');
     if(qty>Number(targets[h]||0))return toast('Rejected quantity cannot exceed planned quantity for hour '+(h+1));
-    changes.push({hour:h,qty:qty,reason:reason,units:units});
+    if(qty>0&&!reason)return toast('Select IQC Rejection or LQC Rejection for hour '+(h+1));
+    changes.push({hour:h,qty:qty,reason:reason});
   }
   try{
     for(var c of changes){
-      var pending=c.units.filter(function(u){return u.status==='Pending';}).sort(function(a,b){return b.unitNumber-a.unitNumber;});
-      var desiredPending=Math.max(0,c.qty-c.units.filter(function(u){return u.status!=='Pending';}).length);
-      if(pending.length>desiredPending){
-        var remove=pending.slice(0,pending.length-desiredPending).map(function(u){return u.dbId;});
-        var del=await db.from('pm_rework_units').delete().in('id',remove);
-        if(del.error)throw del.error;
-      }
-      var currentCount=c.units.length;
-      if(c.qty>currentCount){
-        var rows=[];
-        for(var n=currentCount+1;n<=c.qty;n++)rows.push({hourly_production_id:null,plan_id:p.id,hour_index:c.hour,unit_number:n,original_reason:c.reason,status:'pending'});
-        var ins=await db.from('pm_rework_units').insert(rows);
-        if(ins.error)throw ins.error;
-      }
+      var result=await pmRequireDb().rpc('pm_save_standalone_rework',{
+        p_plan_id:p.id,p_hour_index:c.hour,p_rejected_qty:c.qty,p_reason:c.reason||null
+      });
+      if(result.error)throw result.error;
     }
     await pmReloadProductionData();
     renderRework();
