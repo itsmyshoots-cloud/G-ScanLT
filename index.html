@@ -4233,14 +4233,22 @@ let targetPlans=[],targetSerials=[];
    if(!window.pdfjsLib||!window.jsQR)throw new Error('PDF / QR libraries did not load. Refresh and retry.');
    pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
    const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise,found=new Set();
+   // Supplier PDF layout: four tall QR labels horizontally on each short landscape page.
+   // Render sharply and decode each complete label separately rather than cutting symbols with square tiles.
    for(let n=1;n<=pdf.numPages;n++){
-    const page=await pdf.getPage(n),viewport=page.getViewport({scale:2}),canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});canvas.width=viewport.width;canvas.height=viewport.height;await page.render({canvasContext:ctx,viewport}).promise;
-    const img=ctx.getImageData(0,0,canvas.width,canvas.height),code=jsQR(img.data,img.width,img.height,{inversionAttempts:'attemptBoth'});if(code?.data?.trim())found.add(code.data.trim());
-    // Scan tiled regions as PDFs may contain multiple QR labels per page.
-    const tile= Math.floor(Math.min(canvas.width,canvas.height)/2);for(let y=0;y<canvas.height;y+=tile)for(let x=0;x<canvas.width;x+=tile){const w=Math.min(tile,canvas.width-x),h=Math.min(tile,canvas.height-y);if(w<80||h<80)continue;const part=ctx.getImageData(x,y,w,h),qr=jsQR(part.data,w,h,{inversionAttempts:'attemptBoth'});if(qr?.data?.trim())found.add(qr.data.trim());}
-    status.textContent='Scanned PDF page '+n+' / '+pdf.numPages+' · '+found.size+' QR values found';
+    const page=await pdf.getPage(n),viewport=page.getViewport({scale:6}),canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});canvas.width=viewport.width;canvas.height=viewport.height;await page.render({canvasContext:ctx,viewport}).promise;
+    const colWidth=Math.floor(canvas.width/4);
+    for(let col=0;col<4;col++){
+     const left=Math.max(0,Math.floor(col*colWidth+colWidth*.025)),right=Math.min(canvas.width,Math.floor((col+1)*colWidth-colWidth*.025));
+     const part=ctx.getImageData(left,0,right-left,canvas.height),qr=jsQR(part.data,part.width,part.height,{inversionAttempts:'attemptBoth'});
+     if(qr?.data?.trim()){
+      const serial=qr.data.trim().split('/')[0].trim();
+      if(serial)found.add(serial);
+     }
+    }
+    status.textContent='Scanned PDF page '+n+' / '+pdf.numPages+' · '+found.size+' serials found';
    }
-   const serials=[...found].map(x=>x.replace(/\s+/g,'').trim()).filter(Boolean);if(!serials.length)throw new Error('No QR codes detected. Ensure the PDF contains clear, readable QR labels.');
+   const serials=[...found].map(x=>x.replace(/\\s+/g,'').trim()).filter(Boolean);
    const existing=new Set(targetSerials.map(x=>x.serial_number.toUpperCase())),within=new Set(),dupes=[];const clean=[];for(const sn of serials){const key=sn.toUpperCase();if(within.has(key)||existing.has(key)){dupes.push(sn);continue;}within.add(key);clean.push(sn);}
    if(!clean.length)throw new Error('All '+serials.length+' extracted serials already exist. Nothing imported.');
    const brand=$('targetPlanBrand')?.value||'',product=$('targetPlanProduct')?.value||'',model=$('targetPlanModel')?.value||'';if(!brand||!product||!model)throw new Error('Select Brand, Product and Model Number before importing.');const created=await db().from('pm_target_plans').insert({name,brand_name:brand,product_name:product,model_number:model,source_filename:file.name,total_serials:clean.length,created_by:window.pmCurrentUserId}).select('id').single();if(created.error)throw created.error;
