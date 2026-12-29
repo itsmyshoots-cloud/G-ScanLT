@@ -2147,8 +2147,18 @@ html,body{max-width:100%;overflow-x:hidden}
 
 <div class="panel"><div class="paneltitle"><h3>Line Production Summary</h3><span>Click a plan for details</span></div><div class="table-scroll"><table><thead><tr><th>LINE</th><th>PRODUCT</th><th>PLAN</th><th>ACTUAL</th><th>ACHIEVEMENT</th><th>STATUS</th></tr></thead><tbody id="lineSummaryBody"></tbody></table></div></div></div>
 </div></section>
-<section id="plans" class="page hidden"><div class="pagehead"><div><h1>Production Plans</h1><div class="sub">Create, publish and monitor production plans</div></div><div class="filters"><button class="btn primary" onclick="openPlanModal()">＋ Create plan</button></div></div><div class="filters" style="margin-bottom:16px"><select class="select"><option>All plan status</option><option>Draft</option><option>Published</option><option>Completed</option></select><select class="select"><option>All lines</option><option>Line 1</option><option>Line 2</option><option>Line 3</option></select><input class="input" type="date" value="2026-11-19"/></div><div class="planlist" id="planlist"></div></section>
-<section id="operator" class="page hidden"><div class="pagehead"><div><h1>Operator Workspace</h1><div class="sub">Select an active plan to record hourly production</div></div></div><div class="planlist" id="operatorplans"></div><div id="execution" class="hidden" style="margin-top:18px"></div></section>
+<section id="plans" class="page hidden"><div class="pagehead"><div><h1>Production Plans</h1><div class="sub">Create, publish and monitor production plans</div></div><div class="filters"><button class="btn primary" onclick="openPlanModal()">＋ Create plan</button></div></div><div class="filters" style="margin-bottom:16px"><select class="select"><option>All plan status</option><option>Draft</option><option>Published</option><option>Completed</option></select><select class="select"><option>All lines</option><option>Line 1</option><option>Line 2</option><option>Line 3</option></select><input class="input" type="date" value="2026-11-19"/></div><div class="planlist" id="planlist"></div>
+<div class="panel" id="targetPlanPanel" style="margin-top:18px">
+ <div class="paneltitle"><div><h3>Target Plans · QR Serial Register</h3><span>Import a PDF containing product QR codes, validate duplicates and allocate serials to daily production plans.</span></div><span class="pill">Preview feature</span></div>
+ <div class="filters" style="align-items:end">
+  <label class="field" style="flex:1;min-width:220px"><span>Target plan name</span><input class="input" id="targetPlanName" placeholder="e.g. Mixer Batch · January"/></label>
+  <label class="field" style="flex:1;min-width:220px"><span>PDF file</span><input class="input" id="targetPlanPdf" type="file" accept="application/pdf"/></label>
+  <button class="btn primary" id="targetPlanImportBtn" type="button" onclick="pmImportTargetPdf()">Extract QR codes</button>
+ </div>
+ <div id="targetPlanImportStatus" class="sub" style="margin-top:10px">PDF pages are rendered in-browser and QR codes are extracted locally before saving serials.</div>
+ <div id="targetPlanList" style="margin-top:14px"></div>
+</div></section>
+<section id="operator" class="page hidden"><div class="pagehead"><div><h1>Operator Workspace</h1><div class="sub">Select an active plan to record hourly production</div></div></div><div class="planlist" id="operatorplans"></div><div class="panel" id="operatorQrPanel" style="margin-top:16px"><div class="paneltitle"><h3>Target Plan QR Scan</h3><span>Only serials allocated to the selected published plan are accepted.</span></div><div class="filters"><select class="select" id="operatorQrPlan"></select><input class="input" id="operatorQrSerial" placeholder="Scan / enter serial number" autocomplete="off"/><button class="btn primary" type="button" onclick="pmSubmitTargetScan()">Validate &amp; record</button></div><div id="operatorQrFeedback" class="sub" style="margin-top:10px"></div><div id="operatorQrProgress" class="sub"></div></div><div id="execution" class="hidden" style="margin-top:18px"></div></section>
 <section id="reports" class="page hidden">
 <div class="pagehead report-pagehead">
   <div><h1>Production Reports</h1><div class="sub">Production performance, model output, line comparisons and rejection analysis</div></div>
@@ -4168,4 +4178,53 @@ initializeTodayDateFilters();syncAll();requestAnimationFrame(()=>{renderOverview
 })();
 </script>
 
+
+<!-- Target Plan PDF QR import and operator serial validation -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"><\/script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"><\/script>
+<script>
+(function(){
+ const $=id=>document.getElementById(id);
+ let targetPlans=[],targetSerials=[];
+ const db=()=>pmRequireDb();
+ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ async function load(){
+  try{
+   const [p,s]=await Promise.all([db().from('pm_target_plans').select('*').order('created_at',{ascending:false}),db().from('pm_target_serials').select('id,target_plan_id,serial_number,production_plan_id,scanned_at').order('created_at',{ascending:false})]);
+   if(p.error)throw p.error;if(s.error)throw s.error;targetPlans=p.data||[];targetSerials=s.data||[];render();
+  }catch(e){if($('targetPlanImportStatus'))$('targetPlanImportStatus').textContent='Target Plan data unavailable: '+e.message;}
+ }
+ function render(){
+  const host=$('targetPlanList');if(host)host.innerHTML=targetPlans.map(p=>{const rows=targetSerials.filter(x=>x.target_plan_id===p.id),allocated=rows.filter(x=>x.production_plan_id),scanned=rows.filter(x=>x.scanned_at).length;return '<div class="plan" style="margin-top:10px"><h3>'+esc(p.name)+'</h3><div class="planmeta">'+esc(p.source_filename||'Manual import')+' · '+rows.length+' serials · '+allocated.length+' allocated · '+scanned+' scanned</div><div class="filters" style="margin-top:10px"><select class="select" id="alloc_'+p.id+'"><option value="">Select daily production plan</option>'+plans.filter(x=>x.status==='Published').map(x=>'<option value="'+esc(x.id)+'">'+esc(x.date)+' · '+esc(x.line)+' · '+esc(x.model||x.product)+'</option>').join('')+'</select><button class="btn primary" onclick="pmAllocateTargetPlan(\''+p.id+'\')">Allocate unassigned serials</button></div></div>';}).join('')||'<div class="sub">No Target Plans imported yet.</div>';
+  const select=$('operatorQrPlan');if(select){const keep=select.value;select.innerHTML='<option value="">Select published daily plan</option>'+plans.filter(p=>p.status==='Published'&&p.date===todayLocalDate()).map(p=>'<option value="'+esc(p.id)+'">'+esc(p.line)+' · '+esc(p.model||p.product)+' · '+esc(p.shift)+'</option>').join('');if([...select.options].some(o=>o.value===keep))select.value=keep;}
+  const progress=$('operatorQrProgress');if(progress){const id=select?.value;const p=plans.find(x=>x.id===id);const rows=targetSerials.filter(x=>x.production_plan_id===id);progress.textContent=p?'QR target progress: '+rows.filter(x=>x.scanned_at).length+' / '+rows.length+' serials scanned · Daily plan quantity: '+p.qty:'';}
+ }
+ window.pmImportTargetPdf=async function(){
+  const file=$('targetPlanPdf')?.files?.[0],name=$('targetPlanName')?.value.trim()||file?.name||'';if(!file)return alert('Choose a PDF file first.');if(!name)return alert('Enter a Target Plan name.');
+  const btn=$('targetPlanImportBtn'),status=$('targetPlanImportStatus');btn.disabled=true;status.textContent='Reading PDF and extracting QR codes…';
+  try{
+   if(!window.pdfjsLib||!window.jsQR)throw new Error('PDF / QR libraries did not load. Refresh and retry.');
+   pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+   const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise,found=new Set();
+   for(let n=1;n<=pdf.numPages;n++){
+    const page=await pdf.getPage(n),viewport=page.getViewport({scale:2}),canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});canvas.width=viewport.width;canvas.height=viewport.height;await page.render({canvasContext:ctx,viewport}).promise;
+    const img=ctx.getImageData(0,0,canvas.width,canvas.height),code=jsQR(img.data,img.width,img.height,{inversionAttempts:'attemptBoth'});if(code?.data?.trim())found.add(code.data.trim());
+    // Scan tiled regions as PDFs may contain multiple QR labels per page.
+    const tile= Math.floor(Math.min(canvas.width,canvas.height)/2);for(let y=0;y<canvas.height;y+=tile)for(let x=0;x<canvas.width;x+=tile){const w=Math.min(tile,canvas.width-x),h=Math.min(tile,canvas.height-y);if(w<80||h<80)continue;const part=ctx.getImageData(x,y,w,h),qr=jsQR(part.data,w,h,{inversionAttempts:'attemptBoth'});if(qr?.data?.trim())found.add(qr.data.trim());}
+    status.textContent='Scanned PDF page '+n+' / '+pdf.numPages+' · '+found.size+' QR values found';
+   }
+   const serials=[...found].map(x=>x.replace(/\s+/g,'').trim()).filter(Boolean);if(!serials.length)throw new Error('No QR codes detected. Ensure the PDF contains clear, readable QR labels.');
+   const existing=new Set(targetSerials.map(x=>x.serial_number.toUpperCase())),within=new Set(),dupes=[];const clean=[];for(const sn of serials){const key=sn.toUpperCase();if(within.has(key)||existing.has(key)){dupes.push(sn);continue;}within.add(key);clean.push(sn);}
+   if(!clean.length)throw new Error('All '+serials.length+' extracted serials already exist. Nothing imported.');
+   const created=await db().from('pm_target_plans').insert({name,source_filename:file.name,total_serials:clean.length,created_by:window.pmCurrentUserId}).select('id').single();if(created.error)throw created.error;
+   for(let i=0;i<clean.length;i+=300){const batch=clean.slice(i,i+300).map(serial_number=>({target_plan_id:created.data.id,serial_number}));const result=await db().from('pm_target_serials').insert(batch);if(result.error)throw result.error;}
+   status.textContent='Imported '+clean.length+' unique serials. '+dupes.length+' duplicates skipped.'+(dupes.length?' Duplicate examples: '+dupes.slice(0,5).join(', '):'');await load();
+  }catch(e){status.textContent='Import failed: '+e.message;}finally{btn.disabled=false;}
+ };
+ window.pmAllocateTargetPlan=async function(id){const planId=$('alloc_'+id)?.value;if(!planId)return alert('Select a published Daily Production Plan.');try{const res=await db().from('pm_target_serials').update({production_plan_id:planId}).eq('target_plan_id',id).is('production_plan_id',null).select('id');if(res.error)throw res.error;await load();alert('Allocated '+(res.data||[]).length+' serials to the selected Daily Production Plan.');}catch(e){alert('Allocation failed: '+e.message);}};
+ window.pmSubmitTargetScan=async function(){const planId=$('operatorQrPlan')?.value,sn=$('operatorQrSerial')?.value.trim(),feedback=$('operatorQrFeedback');if(!planId||!sn){feedback.textContent='Select a daily plan and scan a serial number.';return;}try{const res=await db().rpc('pm_scan_target_serial',{p_serial_number:sn,p_production_plan_id:planId});if(res.error)throw res.error;feedback.textContent='✓ Accepted · '+res.data.serial_number;feedback.style.color='var(--green,#16865d)';$('operatorQrSerial').value='';await load();}catch(e){feedback.textContent='✕ '+e.message;feedback.style.color='var(--danger,#c33)';}};
+ document.addEventListener('DOMContentLoaded',()=>{load();$('operatorQrSerial')?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();window.pmSubmitTargetScan();}});$('operatorQrPlan')?.addEventListener('change',render);});
+ const original=window.pmReloadProductionData;if(original)window.pmReloadProductionData=async function(){const v=await original.apply(this,arguments);await load();return v;};
+})();
+<\/script>
 </body></html>
