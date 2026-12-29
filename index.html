@@ -3632,7 +3632,7 @@ function renderReports(){
  const lqc=p=>Object.values(p.entries||{}).reduce((n,e)=>n+(e.reason==='LQC Rejection'?(Number(e.rejected)||0):0),0);
  if(type==='hourly'){
   filtered.forEach(p=>Object.keys(p.entries||{}).forEach(h=>{const label=(p.hourLabels||hours)[Number(h)]||hours[Number(h)]||('Hour '+(Number(h)+1));if(hour!=='all'&&hour!==label)return;const e=p.entries[h],target=Number(p.hourTargets?.[Number(h)])||0,a=Number(e.actual)||0;rows.push({date:p.date,shift:p.shift,line:p.line,brand:p.brand,product:p.product,model:p.model,hour:label,target,gross:a,actual:a,rejected:Number(e.rejected)||0,rework:planReworkUnits(p).filter(x=>x.hourIndex===Number(h)&&(x.unit.status||'Pending')==='Completed').length,start:e.startSerial||'',end:e.endSerial||'',achievement:target?Math.round(a/target*100):0});}));
-  setReportRows('Hourly production detail','Actual output for each plan, shift and production hour',['Date','Shift','Line','Brand','Product / Model','Hour','Target','Gross produced','Actual','Originally rejected','Rework completed','Starting serial','Ending serial','Achievement'],rows,r=>[r.date,r.shift,r.line,r.brand,(r.product||'')+' / '+(r.model||''),r.hour,r.target,r.gross,r.actual,r.rejected,r.rework,r.start,r.end,r.achievement+'%']);
+  setReportTable('Hourly production detail','Actual output for each plan, shift and production hour',['Date','Shift','Line','Brand','Product / Model','Hour','Target','Gross produced','Actual','Originally rejected','Rework completed','Starting serial','Ending serial','Achievement'],rows,r=>[r.date,r.shift,r.line,r.brand,(r.product||'')+' / '+(r.model||''),r.hour,r.target,r.gross,r.actual,r.rejected,r.rework,r.start,r.end,r.achievement+'%']);
   return;
  }
  if(type==='manpower'){
