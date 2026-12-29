@@ -2591,6 +2591,13 @@ function showPage(page){
       // this refresh leaves Target/Production/Rework pages showing stale empty data.
       if(!target.classList.contains('hidden')){
         if(page==='plans')renderPlans();
+        if(page==='targetPlans'&&window.pmRefreshTargetPlans){
+          window.pmRefreshTargetPlans().catch(function(error){
+            console.error('Target Plans post-load refresh failed',error);
+            var status=document.getElementById('targetPlanImportStatus');
+            if(status)status.textContent='Target Plan data unavailable: '+error.message;
+          });
+        }
         if(page==='reports')renderReports();
         if(page==='operator')renderOperator();
         if(page==='rework'){renderRework();renderReworkEntry();}
@@ -4279,6 +4286,14 @@ initializeTodayDateFilters();syncAll();requestAnimationFrame(()=>{renderOverview
       const requested=location.hash.replace(/^#/,'');
       const initial=(requested==='pmAdmin'&&isSuperAdmin)?'pmAdmin':(allowedTabs.indexOf(requested)>=0?requested:allowedTabs[0]);
       if(typeof baseShowPage==='function') baseShowPage(initial);
+      // Re-run the two workspaces after authentication is fully established.
+      // Their modules can perform an early anonymous load during initial page parsing.
+      if(initial==='targetPlans'&&typeof window.pmRefreshTargetPlans==='function'){
+        try{await window.pmRefreshTargetPlans();}catch(error){console.error('Authenticated Target Plans refresh failed',error);}
+      }
+      if(initial==='rework'){
+        try{await window.pmReloadProductionData();renderRework();renderReworkEntry();}catch(error){console.error('Authenticated Rework refresh failed',error);}
+      }
       if(initial==='pmAdmin'){
         const crumb=document.getElementById('crumb');
         if(crumb) crumb.textContent='User Access';
