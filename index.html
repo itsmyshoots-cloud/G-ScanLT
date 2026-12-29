@@ -2283,7 +2283,7 @@ html,body{max-width:100%;overflow-x:hidden}
 .rw-master-state.inactive{background:#f1f3f6;color:#778397}
 
 </style></head><body>
-<div class="app"><aside class="sidebar"><div class="brand">Production Management<small>OPERATIONS CONTROL</small></div><div class="navlabel">WORKSPACE</div><nav class="nav" aria-label="Main navigation"><button class="active" data-page="overview"><span class="ico">▦</span><span>Overview</span></button><button data-page="plans"><span class="ico">▤</span><span>Production Plans</span></button><button data-page="targetPlans"><span class="ico">▣</span><span>Target Plans</span></button><button data-page="operator"><span class="ico">◉</span><span>Operator</span></button><button data-page="reports"><span class="ico">▧</span><span>Reports</span></button><button data-page="rework"><span class="ico">↻</span><span>Rework</span></button></nav><div class="factory-clock" aria-label="Live factory time"><div class="factory-clock-label"><span class="factory-clock-dot"></span> LIVE FACTORY TIME</div><div class="factory-clock-time" id="factoryClockTime">--:--:-- --</div><div class="factory-clock-date" id="factoryClockDate">-- --- ----</div><div class="factory-clock-zone">INDIA · IST</div></div><div class="sidebottom">Production Control · V6 update</div></aside>
+<div class="app"><aside class="sidebar"><div class="brand">Production Management<small>OPERATIONS CONTROL</small></div><div class="navlabel">WORKSPACE</div><nav class="nav" aria-label="Main navigation"><button class="active" data-page="overview"><span class="ico">▦</span><span>Overview</span></button><button data-page="plans"><span class="ico">▤</span><span>Production Plans</span></button><button data-page="targetPlans"><span class="ico">▣</span><span>Target Plans</span></button><button data-page="operator"><span class="ico">◉</span><span>Operator</span></button><button data-page="reports"><span class="ico">▧</span><span>Reports</span></button><button data-page="rework"><span class="ico">↻</span><span>Rework</span></button></nav><div class="factory-clock" id="sidebarLiveClock" aria-label="Live factory time"><div class="factory-clock-label"><span class="factory-clock-dot"></span> LIVE FACTORY TIME</div><div class="factory-clock-time" id="sidebarClockTime">--:--:-- --</div><div class="factory-clock-date" id="sidebarClockDate">-- --- ----</div><div class="factory-clock-zone">INDIA · IST</div></div><div class="sidebottom">Production Control · V6 update</div></aside>
 <main class="main"><header class="topbar"><div class="crumb" id="crumb">Overview</div><div class="user"><div class="avatar">SP</div><div><strong style="color:#263449">Supervisor</strong><br/>Production Control</div></div></header><div class="content">
 <section id="overview" class="page"><div class="pagehead overview-heading"><div><h1>Production Overview</h1><div class="sub">Live production performance across all lines</div></div></div>
 <details class="overview-filter-details">
@@ -5028,6 +5028,20 @@ ile" accept="application/pdf"><small>New unique serials will be appended. Existi
  const original=window.pmReloadProductionData;if(original)window.pmReloadProductionData=async function(){const v=await original.apply(this,arguments);await load();return v;};
 })();
 
-(function(){function updateFactoryClock(){const now=new Date();const time=document.getElementById('factoryClockTime');const date=document.getElementById('factoryClockDate');if(!time||!date)return;time.textContent=new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true}).format(now).toLowerCase();date.textContent=new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric'}).format(now);}updateFactoryClock();window.setInterval(updateFactoryClock,1000);})();
+
+</script>
+<script>
+(function(){
+  function updateHeaderLiveClock(){
+    var dateEl=document.getElementById('sidebarClockDate');
+    var timeEl=document.getElementById('sidebarClockTime');
+    if(!dateEl||!timeEl)return;
+    var now=new Date();
+    dateEl.textContent=new Intl.DateTimeFormat('en-IN',{day:'2-digit',month:'short',year:'numeric',timeZone:'Asia/Kolkata'}).format(now);
+    timeEl.textContent=new Intl.DateTimeFormat('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true,timeZone:'Asia/Kolkata'}).format(now);
+  }
+  updateHeaderLiveClock();
+  window.setInterval(updateHeaderLiveClock,1000);
+})();
 </script>
 </body></html>
