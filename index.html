@@ -3469,13 +3469,14 @@ function renderReworkEntry(){
   var select=document.getElementById('reworkEntryPlan'),host=document.getElementById('reworkEntryHours');
   if(!select||!host)return;
   var previous=select.value;
-  var available=plans.filter(function(p){return p.status==='Published';});
-  select.innerHTML='<option value="">Select an active production plan</option>'+available.map(function(p){
+  var now=new Date(),todayKey=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
+  var available=plans.filter(function(p){return p.status==='Published'&&p.date===todayKey;});
+  select.innerHTML='<option value="">Select today\'s active production plan</option>'+available.map(function(p){
     return '<option value="'+escapeHtml(p.id)+'">'+escapeHtml(p.date)+' · '+escapeHtml(p.shift)+' · '+escapeHtml(p.line)+' · '+escapeHtml(p.brand)+' · '+escapeHtml(p.product)+' · '+escapeHtml(p.model||'')+'</option>';
   }).join('');
   if(available.some(function(p){return String(p.id)===String(previous);}))select.value=previous;
   var p=available.find(function(x){return String(x.id)===String(select.value);});
-  if(!p){host.innerHTML='<div class="sub">Select a published plan to view its scheduled hours.</div>';return;}
+  if(!p){host.innerHTML='<div class="sub">No active published production plan is available for today, or select one above.</div>';return;}
   var targets=planHourTargets(p),labels=p.hourLabels||[];
   host.innerHTML='<table><thead><tr><th>Scheduled hour</th><th>Planned quantity</th><th>Rejected quantity</th><th>Rejection reason</th><th>Already entered</th></tr></thead><tbody>'+
     targets.map(function(target,index){
@@ -3488,7 +3489,8 @@ function renderReworkEntry(){
 async function saveStandaloneRework(){
   var select=document.getElementById('reworkEntryPlan'),id=select&&select.value;
   var p=plans.find(function(x){return String(x.id)===String(id);});
-  if(!p||p.status!=='Published')return toast('Select an active published production plan');
+  var now=new Date(),todayKey=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
+  if(!p||p.status!=='Published'||p.date!==todayKey)return toast('Select an active published production plan for today');
   var targets=planHourTargets(p),changes=[];
   for(var h=0;h<targets.length;h++){
     var qtyInput=document.getElementById('rw-entry-qty-'+h),reasonInput=document.getElementById('rw-entry-reason-'+h);
