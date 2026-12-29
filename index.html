@@ -2394,6 +2394,48 @@ function pmDbTime(value){
 function pmTitleStatus(value){
   return String(value||'draft').charAt(0).toUpperCase()+String(value||'draft').slice(1);
 }
+// ---- QR scans are the actual production quantity ----
+// Rework happens before a unit's QR label is scanned, so rework never changes these counts.
+// Plans without any scan (older, manually entered plans) keep their recorded quantities.
+async function pmLoadScannedSerials(db){
+  const rows=[];
+  for(let offset=0;;offset+=500){
+    const page=await db.from('pm_target_serials').select('id,production_plan_id,serial_number,scanned_at').not('scanned_at','is',null).not('production_plan_id','is',null).order('id').range(offset,offset+499);
+    if(page.error)throw new Error('Loading scanned serials: '+page.error.message);
+    rows.push(...(page.data||[]));
+    if((page.data||[]).length<500)return rows;
+  }
+}
+function pmIsScanPlan(p){return !!(p&&p.scans&&p.scans.length);}
+// The scheduled hour a scan belongs to. A scan during a break or after the shift counts in the
+// hour before it, and a scan before the shift counts in the first hour, so no scan is lost.
+function pmScanHourIndex(p,scannedAt){
+  const labels=p.hourLabels&&p.hourLabels.length?p.hourLabels:timeSlots(p.start,p.end,p.breakTimes||[]);
+  const day=String(p.date||'').split('-').map(Number),at=new Date(scannedAt).getTime();
+  if(!labels.length||day.length!==3||Number.isNaN(at))return 0;
+  const minute=(at-(Date.UTC(day[0],day[1]-1,day[2])-330*60000))/60000;
+  let hour=0,previous=-1;
+  labels.forEach(function(label,i){
+    const time=parseTime24(String(label).split('–')[0]);if(!time)return;
+    const parts=time.split(':').map(Number);let start=parts[0]*60+parts[1];
+    while(start<previous)start+=1440;
+    previous=start;if(minute>=start)hour=i;
+  });
+  return hour;
+}
+function pmApplyScanCounts(p){
+  if(!pmIsScanPlan(p))return;
+  p.entries=p.entries||{};
+  const byHour={};
+  p.scans.forEach(function(scan){const h=pmScanHourIndex(p,scan.at);(byHour[h]=byHour[h]||[]).push(scan.serial);});
+  Object.keys(p.entries).forEach(function(h){p.entries[h].actual=0;});
+  Object.keys(byHour).forEach(function(h){
+    const entry=p.entries[h]=p.entries[h]||{rejected:0,reworkItems:[],rejectedSerials:[],serialExceptions:[],locked:true};
+    const serials=byHour[h].map(String).sort(function(a,b){return a.localeCompare(b,undefined,{numeric:true});});
+    entry.actual=serials.length;entry.startSerial=serials[0];entry.endSerial=serials[serials.length-1];
+  });
+}
+function getPlanAccepted(p){return pmIsScanPlan(p)?p.actual:p.actual-p.rejection;}
 async function pmLoadProductionData(client){
   const db=client||pmRequireDb();
   // Fetch the complete, currently small production dataset in one parallel batch.
@@ -2401,7 +2443,7 @@ async function pmLoadProductionData(client){
   // each network round-trip before the next group of queries could even start.
   const [
     brandResult,productResult,modelResult,planResult,
-    targetResult,hourResult,overtimeResult,reworkResult
+    targetResult,hourResult,overtimeResult,reworkResult,scannedSerials
   ]=await Promise.all([
     db.from('pm_brands').select('id,name').order('name'),
     db.from('pm_products').select('id,brand_id,name').order('name'),
@@ -2410,7 +2452,8 @@ async function pmLoadProductionData(client){
     db.from('pm_plan_hour_targets').select('*').order('hour_index'),
     db.from('pm_hourly_production').select('*').order('hour_index'),
     db.from('pm_plan_overtime').select('*'),
-    db.from('pm_rework_units').select('*').order('unit_number')
+    db.from('pm_rework_units').select('*').order('unit_number'),
+    pmLoadScannedSerials(db)
   ]);
   const brands=pmThrowDbError(brandResult,'Loading brands')||[];
   const products=pmThrowDbError(productResult,'Loading products')||[];
@@ -2499,6 +2542,11 @@ async function pmLoadProductionData(client){
     entriesByPlan.get(record.plan_id)[Number(record.hour_index)]=entry;
   });
 
+  const scansByPlan=new Map();
+  scannedSerials.forEach(row=>{
+    if(!scansByPlan.has(row.production_plan_id))scansByPlan.set(row.production_plan_id,[]);
+    scansByPlan.get(row.production_plan_id).push({serial:row.serial_number,at:row.scanned_at});
+  });
   plans=dbPlans.map(row=>{
     const brand=brandById.get(row.brand_id);
     const product=productById.get(row.product_id);
@@ -2524,6 +2572,7 @@ async function pmLoadProductionData(client){
       hourTargets:hourTargets,
       hourLabels:hourLabels,
       entries:entriesByPlan.get(row.id)||{},
+      scans:scansByPlan.get(row.id)||[],
       standaloneReworkByHour:(()=>{
         const result={};
         (targetsByPlan.get(row.id)||[]).filter(Boolean).forEach(t=>{
@@ -2548,6 +2597,7 @@ async function pmLoadProductionData(client){
       createdAt:row.created_at,
       overtime:(function(){var ot=overtimeByPlan.get(row.id);return ot?{id:ot.id,start:pmDbTime(ot.ot_start_time),end:pmDbTime(ot.ot_end_time),retainedManpower:Number(ot.retained_manpower)||0,breakTimes:Array.isArray(ot.break_times)?ot.break_times:[],startHourIndex:Number(ot.start_hour_index)||0,status:ot.status}:null;})()
     };
+    pmApplyScanCounts(plan);
     recalcPlan(plan);
     return plan;
   });
@@ -2694,7 +2744,7 @@ function hourCards(p){
     var action=saved?(admin?'Updated / Edit':'Updated'):'Record hour';
     return '<div class="'+cls+'"><strong>'+escapeHtml(label)+'</strong><small>Plan: '+target+' units</small>'+
       '<div class="actual">'+(saved?q+' produced':'—')+'</div>'+
-      '<small>'+(saved?r+' rejected · '+(q-r)+' accepted':'Pending')+'</small>'+
+      '<small>'+(saved?r+' rejected · '+(pmIsScanPlan(p)?q:q-r)+' accepted':'Pending')+'</small>'+
       (missing?'<small>Missing serial labels: '+missing+'</small>':'')+
       '<small class="hour-status">'+(saved?'✓ Updated':'Not recorded')+'</small>'+
       '<button class="btn" style="margin-top:10px;width:100%" '+(canOpen?'':'disabled')+
@@ -2718,13 +2768,13 @@ function openExecution(id){
     '<button class="btn execution-back" type="button" onclick="closeExecution(\''+safeId+'\')">← Back to plans</button></div>'+
     '<div class="detailgrid"><div class="detailbox"><div class="klabel">Planned</div><div class="num">'+p.qty+'</div></div>'+
     '<div class="detailbox"><div class="klabel">Actual recorded</div><div class="num">'+p.actual+'</div></div>'+
-    '<div class="detailbox"><div class="klabel">Accepted · Rejected</div><div class="num">'+(p.actual-p.rejection)+' · '+p.rejection+'</div></div></div>'+
+    '<div class="detailbox"><div class="klabel">Accepted · Rejected</div><div class="num">'+getPlanAccepted(p)+' · '+p.rejection+'</div></div></div>'+
     '<div class="paneltitle"><h3>Hourly Production Entries</h3><span>'+(admin?'Saved hours may be corrected by Admin or Super Admin':'Saved hours are locked after submission')+'</span></div>'+
     '<div class="hourgrid">'+hourCards(p)+'</div>'+
     '<div class="paneltitle" style="margin-top:18px"><h3>Shift Closing</h3><span>'+(allRecorded?'All scheduled hourly intervals completed':'You can close at any time; unrecorded hours count as zero actual')+'</span></div>'+
     '<div class="detailgrid"><div class="detailbox"><div class="klabel">Total actual</div><div class="num">'+p.actual+'</div></div>'+
     '<div class="detailbox"><div class="klabel">Total rejected</div><div class="num">'+p.rejection+'</div></div>'+
-    '<div class="detailbox"><div class="klabel">Accepted</div><div class="num">'+(p.actual-p.rejection)+'</div></div></div>'+
+    '<div class="detailbox"><div class="klabel">Accepted</div><div class="num">'+getPlanAccepted(p)+'</div></div></div>'+
     '<div class="modalactions"><button class="btn primary" '+(p.status==='Published'?'':'disabled')+' onclick="closeShift(\''+safeId+'\')">Close Shift</button></div></div>';
   var host=document.getElementById('execution');host.innerHTML=content;host.classList.remove('hidden');
   host.scrollIntoView({behavior:'smooth',block:'start'});
@@ -3309,13 +3359,15 @@ async function publishPlan(id){
 }
 function viewPlan(id){
   var p=plans.find(function(x){return String(x.id)===String(id);});if(!p)return;
-  var accepted=p.actual-p.rejection,labels=p.hourLabels||timeSlots(p.start,p.end,p.breakTimes||[]);
+  var scanPlan=pmIsScanPlan(p),accepted=getPlanAccepted(p),labels=p.hourLabels||timeSlots(p.start,p.end,p.breakTimes||[]);
   var breakText=(p.breakTimes||[]).map(function(x){
     return formatTime12(x.start_time||x.start)+'–'+formatTime12(x.end_time||x.end);
   }).join(', ');
+  var reworkUnits=scanPlan?planReworkUnits(p):[];
+  var reworkIn=function(i,status){return reworkUnits.filter(function(x){return x.hourIndex===i&&(!status||(x.unit.status||'Pending')===status);}).length;};
   var body=planHourTargets(p).map(function(_,i){
     var e=p.entries&&p.entries[i]||{};
-    return '<tr class="hour-qr-clickable" title="Click to view QR serials scanned during this hour" style="cursor:pointer" onclick="pmOpenHourQrDetail(\''+String(p.id).replace(/'/g,'')+'\','+i+')"><td><strong>'+escapeHtml(labels[i]||'Hour '+(i+1))+'</strong><div class="sub">View QR serials →</div></td><td>'+planHourTargets(p)[i]+'</td><td>'+getHourlyActual(p,i)+'</td><td>'+getHourlyRejected(p,i)+'</td><td>'+(getHourlyActual(p,i)-getHourlyRejected(p,i))+'</td><td>'+Number(e.missingSerialQty||0)+'</td></tr>';
+    return '<tr class="hour-qr-clickable" title="Click to view QR serials scanned during this hour" style="cursor:pointer" onclick="pmOpenHourQrDetail(\''+String(p.id).replace(/'/g,'')+'\','+i+')"><td><strong>'+escapeHtml(labels[i]||'Hour '+(i+1))+'</strong><div class="sub">View QR serials →</div></td><td>'+planHourTargets(p)[i]+'</td><td>'+getHourlyActual(p,i)+'</td><td>'+(scanPlan?reworkIn(i):getHourlyRejected(p,i))+'</td><td>'+(scanPlan?reworkIn(i,'Completed'):getHourlyActual(p,i)-getHourlyRejected(p,i))+'</td><td>'+Number(e.missingSerialQty||0)+'</td></tr>';
   }).join('');
   var modal=document.getElementById('modal');
   modal.innerHTML='<div class="modal" style="width:min(1240px,96vw);max-width:1240px;max-height:92vh;overflow:auto;margin:2vh auto">'+
@@ -3323,8 +3375,9 @@ function viewPlan(id){
     '<h3>'+escapeHtml(p.line)+' · '+escapeHtml(p.brand)+' · '+escapeHtml(p.product)+' · '+escapeHtml(p.model||'—')+'</h3>'+
     '<div class="sub">'+escapeHtml(p.date)+' · '+escapeHtml(p.shift)+' · '+escapeHtml(formatTime12(p.start))+'–'+escapeHtml(formatTime12(p.end))+' · '+escapeHtml(p.supervisor||'Unassigned')+
     (breakText?' · Breaks: '+escapeHtml(breakText):'')+'</div>'+
-    '<div class="detailgrid"><div class="detailbox"><div class="klabel">Planned</div><div class="num">'+p.qty+'</div></div><div class="detailbox"><div class="klabel">Actual</div><div class="num">'+p.actual+'</div></div><div class="detailbox"><div class="klabel">Rejected · Accepted</div><div class="num">'+p.rejection+' · '+accepted+'</div></div></div>'+
-    '<div class="panel"><div class="paneltitle"><h3>Hourly Plan & Production</h3></div><div class="report-table-scroll"><table><thead><tr><th>Hour</th><th>Plan</th><th>Actual</th><th>Rejected</th><th>Accepted</th><th>Missing serial qty</th></tr></thead><tbody>'+body+'</tbody></table></div></div>'+
+    '<div class="detailgrid"><div class="detailbox"><div class="klabel">Planned</div><div class="num">'+p.qty+'</div></div><div class="detailbox"><div class="klabel">'+(scanPlan?'Actual (QR scanned)':'Actual')+'</div><div class="num">'+p.actual+'</div></div>'+
+    (scanPlan?'<div class="detailbox"><div class="klabel">Rework marked · Completed</div><div class="num">'+reworkUnits.length+' · '+sumRework(p,'Completed')+'</div><small class="sub">Tracked separately. Does not change actual.</small></div></div>':'<div class="detailbox"><div class="klabel">Rejected · Accepted</div><div class="num">'+p.rejection+' · '+accepted+'</div></div></div>')+
+    '<div class="panel"><div class="paneltitle"><h3>Hourly Plan & Production</h3></div><div class="report-table-scroll"><table><thead><tr><th>Hour</th><th>Plan</th><th>Actual</th><th>'+(scanPlan?'Rework marked':'Rejected')+'</th><th>'+(scanPlan?'Rework completed':'Accepted')+'</th><th>Missing serial qty</th></tr></thead><tbody>'+body+'</tbody></table></div></div>'+
     '<div class="modalactions"><button class="btn" onclick="closePlanModal()">Close</button></div></div>';
   modal.classList.remove('hidden');
 }
@@ -3345,13 +3398,8 @@ function pmDownloadTargetPlanCSV(){
 function pmOpenHourQrDetail(planId,hourIndex){
   const p=plans.find(x=>String(x.id)===String(planId));if(!p)return;
   const labels=p.hourLabels||timeSlots(p.start,p.end,p.breakTimes||[]),label=labels[hourIndex]||('Hour '+(hourIndex+1));
-  const parts=String(p.date||'').split('-').map(Number),range=String(label).split('–'),time=parseTime24(range[0]),endTime=parseTime24(range[1]);
-  if(parts.length!==3||!time||!endTime){toast('Could not determine this hour interval.');return;}
-  const mins=t=>{const a=t.split(':').map(Number);return a[0]*60+a[1];};
-  const startUtc=Date.UTC(parts[0],parts[1]-1,parts[2],0,mins(time))-330*60000;
-  let endUtc=Date.UTC(parts[0],parts[1]-1,parts[2],0,mins(endTime))-330*60000;if(endUtc<=startUtc)endUtc+=86400000;
   const all=(window.pmTargetSerialRows||[]).filter(x=>String(x.production_plan_id)===String(planId));
-  const scanned=all.filter(x=>x.scanned_at&&new Date(x.scanned_at).getTime()>=startUtc&&new Date(x.scanned_at).getTime()<endUtc).sort((a,b)=>new Date(a.scanned_at)-new Date(b.scanned_at));
+  const scanned=all.filter(x=>x.scanned_at&&pmScanHourIndex(p,x.scanned_at)===hourIndex).sort((a,b)=>new Date(a.scanned_at)-new Date(b.scanned_at));
   const pending=all.filter(x=>!x.scanned_at).sort((a,b)=>String(a.serial_number).localeCompare(String(b.serial_number),undefined,{numeric:true}));
   let overlay=document.getElementById('hourQrDetailOverlay');
   if(!overlay){overlay=document.createElement('div');overlay.id='hourQrDetailOverlay';overlay.style.cssText='position:fixed;inset:0;z-index:10020;background:rgba(15,23,42,.58);display:flex;align-items:center;justify-content:center;padding:18px';document.body.appendChild(overlay);}
@@ -3696,7 +3744,7 @@ function renderOverviewPlanStatusCards(){
     return '<article class="plan-status-card" role="button" tabindex="0" onclick="viewPlan(\''+String(p.id).replace(/'/g,'')+'\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();viewPlan(\''+String(p.id).replace(/'/g,'')+'\')}" style="cursor:pointer"><div class="plan-status-heading"><strong>'+escapeHtml(p.line)+' · '+escapeHtml(p.brand||'Unbranded')+'</strong><span class="plan-status-pill '+statusClass+'">'+status+'</span></div>'+
       '<div class="plan-status-product">'+escapeHtml(p.product||'—')+' <span>· Model '+escapeHtml(p.model||'—')+'</span></div>'+
       '<div class="plan-status-meta"><span>'+escapeHtml(p.date||'—')+'</span><span>'+escapeHtml(p.shift||'—')+'</span></div>'+
-      '<div class="plan-status-numbers"><span><small>Planned</small><b>'+qty+'</b></span><span><small>Produced</small><b>'+actual+'</b></span><span><small>Accepted</small><b>'+Math.max(0,actual-rejected)+'</b></span><span><small>Rejected</small><b>'+rejected+'</b></span></div>'+
+      '<div class="plan-status-numbers"><span><small>Planned</small><b>'+qty+'</b></span><span><small>Produced</small><b>'+actual+'</b></span><span><small>Accepted</small><b>'+Math.max(0,getPlanAccepted(p))+'</b></span><span><small>Rejected</small><b>'+rejected+'</b></span></div>'+
       '<div class="plan-status-track"><i style="width:'+pct.toFixed(1)+'%"></i></div><div class="plan-status-foot"><span>'+Math.round(pct)+'% complete</span><span>'+Math.max(0,qty-actual)+' remaining</span></div></article>';
   }).join('');
 }
@@ -3794,7 +3842,7 @@ function makeOverviewReportCanvas(){
     rr(48,y,W-96,chartCard,14,'#fff','#e4eaf2');
     txt(p.line+' · '+p.shift+' · '+p.date,74,y+32,18,'#172438','700');
     txt((p.brand||'—')+' · '+(p.product||'—')+' · Model '+(p.model||'—'),74,y+58,14,'#526277');
-    txt('Planned '+p.qty+'   Actual '+p.actual+'   Accepted '+(p.actual-p.rejection)+'   Rejected '+p.rejection+'   Status '+getPlanStatusLabel(p),74,y+86,14,'#334155','600');
+    txt('Planned '+p.qty+'   Actual '+p.actual+'   Accepted '+getPlanAccepted(p)+'   Rejected '+p.rejection+'   Status '+getPlanStatusLabel(p),74,y+86,14,'#334155','600');
     var labels=p.hourLabels||timeSlots(p.start,p.end),targets=planHourTargets(p);
     var actual=labels.map(function(_,i){return getHourlyActual(p,i);});
     var planned=labels.map(function(_,i){return Number(targets[i])||0;});
@@ -4662,7 +4710,7 @@ let targetPlans=[],targetSerials=[];
 var pmReworkProblemTypes=window.pmReworkProblemTypes||[],pmReworkComponents=window.pmReworkComponents||[],pmReworkOperators=window.pmReworkOperators||[],pmReworkLookupsLoaded=false;
 function getReworkUnitAt(plan,h,index,source){var list=source==='standalone'?((plan&&plan.standaloneReworkByHour&&plan.standaloneReworkByHour[h])||[]):normalizeReworkItems(plan&&plan.entries&&plan.entries[h]);return list[index]||null;}
 function getPlanActual(plan){return Number(plan&&plan.actual)||0;}
-function getPlanGrossProduced(plan){return (Number(plan&&plan.actual)||0)+(Number(plan&&plan.rejection)||0);}
+function getPlanGrossProduced(plan){return pmIsScanPlan(plan)?getPlanActual(plan):(Number(plan&&plan.actual)||0)+(Number(plan&&plan.rejection)||0);}
 
 async function pmLoadReworkLookups(force){
   if(pmReworkLookupsLoaded&&!force)return {
@@ -5222,7 +5270,7 @@ window.pmLoadReworkLookups=pmLoadReworkLookups;
  window.pmAdminDeleteTargetPlan=async function(id){if(!window.pmIsSuperAdmin)return;if(!confirm('Delete this Target Plan? Only plans with no allocated or scanned serials can be deleted.'))return;try{const r=await db().rpc('pm_admin_delete_target_plan',{p_id:id});if(r.error)throw r.error;await load();alert('Target Plan deleted.');}catch(e){alert('Delete failed: '+e.message);}};
  window.pmAdminDeleteProductionPlan=async function(id){if(!window.pmIsSuperAdmin)return;if(!confirm('Delete this Production Plan? Scanned production history is protected.'))return;try{const r=await db().rpc('pm_admin_delete_production_plan',{p_id:id});if(r.error)throw r.error;await pmReloadProductionData();await load();alert('Production Plan deleted. Unscanned serials were returned to their Target Plan.');}catch(e){alert('Delete failed: '+e.message);}};
  window.pmAllocateTargetPlan=async function(id){const planId=$('alloc_'+id)?.value;if(!planId)return alert('Select a published Daily Production Plan.');try{const res=await db().from('pm_target_serials').update({production_plan_id:planId}).eq('target_plan_id',id).is('production_plan_id',null).select('id');if(res.error)throw res.error;await load();alert('Allocated '+(res.data||[]).length+' serials to the selected Daily Production Plan.');}catch(e){alert('Allocation failed: '+e.message);}};
- window.pmSubmitTargetScan=async function(){const planId=$('operatorQrPlan')?.value,input=$('operatorQrSerial'),raw=input?.value.trim()||'',sn=raw.split(/[\\/|,;\\r\\n]+/).map(x=>x.trim()).filter(Boolean)[0]||'',feedback=$('operatorQrFeedback');if(!planId||!sn){if(feedback){feedback.textContent='Select a daily production plan first.';feedback.className='operator-scan-feedback bad';}return;}if(window.pmOperatorScanBusy)return;window.pmOperatorScanBusy=true;try{const res=await db().rpc('pm_scan_target_serial',{p_serial_number:sn,p_production_plan_id:planId});if(res.error)throw res.error;const data=res.data||{};window.pmOperatorScanRows=window.pmOperatorScanRows||[];const scannedAt=data.scanned_at||new Date().toISOString();window.pmOperatorScanRows.push({planId,serial:data.serial_number||sn,time:new Date(scannedAt).toLocaleTimeString()});window.pmTargetSerialRows=window.pmTargetSerialRows||[];window.pmTargetSerialRows.push({production_plan_id:planId,serial_number:data.serial_number||sn,scanned_at:scannedAt});const livePlan=plans.find(function(p){return p.id===planId;});if(livePlan){livePlan.entries=livePlan.entries||{};const hi=Number(data.hour_index);const entry=livePlan.entries[hi]||{};entry.actual=Number(data.hour_actual)||((Number(entry.actual)||0)+1);livePlan.entries[hi]=entry;recalcPlan(livePlan);}if(feedback){feedback.textContent='✓ Accepted · '+(data.serial_number||sn)+' · Hour '+(Number(data.hour_index)+1)+' updated';feedback.className='operator-scan-feedback good';}input.value='';pmRenderOperatorLive();}catch(e){if(feedback){feedback.textContent='✕ '+e.message;feedback.className='operator-scan-feedback bad';}input.value='';}finally{window.pmOperatorScanBusy=false;input?.focus();}};
+ window.pmSubmitTargetScan=async function(){const planId=$('operatorQrPlan')?.value,input=$('operatorQrSerial'),raw=input?.value.trim()||'',sn=raw.split(/[\\/|,;\\r\\n]+/).map(x=>x.trim()).filter(Boolean)[0]||'',feedback=$('operatorQrFeedback');if(!planId||!sn){if(feedback){feedback.textContent='Select a daily production plan first.';feedback.className='operator-scan-feedback bad';}return;}if(window.pmOperatorScanBusy)return;window.pmOperatorScanBusy=true;try{const res=await db().rpc('pm_scan_target_serial',{p_serial_number:sn,p_production_plan_id:planId});if(res.error)throw res.error;const data=res.data||{};window.pmOperatorScanRows=window.pmOperatorScanRows||[];const scannedAt=data.scanned_at||new Date().toISOString();window.pmOperatorScanRows.push({planId,serial:data.serial_number||sn,time:new Date(scannedAt).toLocaleTimeString()});window.pmTargetSerialRows=window.pmTargetSerialRows||[];window.pmTargetSerialRows.push({production_plan_id:planId,serial_number:data.serial_number||sn,scanned_at:scannedAt});const livePlan=plans.find(function(p){return p.id===planId;});let liveHour=Number(data.hour_index);if(livePlan){livePlan.scans=livePlan.scans||[];livePlan.scans.push({serial:data.serial_number||sn,at:scannedAt});pmApplyScanCounts(livePlan);liveHour=pmScanHourIndex(livePlan,scannedAt);recalcPlan(livePlan);}if(feedback){feedback.textContent='✓ Accepted · '+(data.serial_number||sn)+' · Hour '+(liveHour+1)+' updated';feedback.className='operator-scan-feedback good';}input.value='';pmRenderOperatorLive();}catch(e){if(feedback){feedback.textContent='✕ '+e.message;feedback.className='operator-scan-feedback bad';}input.value='';}finally{window.pmOperatorScanBusy=false;input?.focus();}};
  load();$('operatorQrSerial')?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();window.pmSubmitTargetScan();}});$('operatorQrPlan')?.addEventListener('change',()=>{pmRenderOperatorLive();$('operatorQrSerial')?.focus();});
  const original=window.pmReloadProductionData;if(original)window.pmReloadProductionData=async function(){const v=await original.apply(this,arguments);await load();return v;};
 })();
