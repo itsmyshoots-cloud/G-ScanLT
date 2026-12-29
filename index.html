@@ -2303,10 +2303,10 @@ html,body{max-width:100%;overflow-x:hidden}
 
 <div class="panel"><div class="paneltitle"><h3>Line Production Summary</h3><span>Click a plan for details</span></div><div class="table-scroll"><table><thead><tr><th>LINE</th><th>PRODUCT</th><th>PLAN</th><th>ACTUAL</th><th>ACHIEVEMENT</th><th>STATUS</th></tr></thead><tbody id="lineSummaryBody"></tbody></table></div></div></div>
 </div></section>
-<section id="plans" class="page hidden"><div class="pagehead"><div><h1>Production Plans</h1><div class="sub">Create, publish and monitor production plans</div></div><div class="filters"><button class="btn primary" onclick="openPlanModal()">＋ Create plan</button></div></div><div class="filters" style="margin-bottom:16px"><select class="select"><option>All plan status</option><option>Draft</option><option>Published</option><option>Completed</option></select><select class="select"><option>All lines</option><option>Line 1</option><option>Line 2</option><option>Line 3</option></select><input class="input" type="date" value="2026-11-19"/></div><div class="planlist" id="planlist"></div>
+<section id="plans" class="page hidden"><div class="pagehead"><div><h1>Production Plans</h1><div class="sub">Create, publish and monitor production plans</div></div><div class="filters"><button class="btn primary" type="button" id="createProductionPlanBtn">＋ Create plan</button></div></div><div class="filters" style="margin-bottom:16px"><select class="select"><option>All plan status</option><option>Draft</option><option>Published</option><option>Completed</option></select><select class="select"><option>All lines</option><option>Line 1</option><option>Line 2</option><option>Line 3</option></select><input class="input" type="date" value="2026-11-19"/></div><div class="planlist" id="planlist"></div>
 </section>
 <section id="targetPlans" class="page hidden">
- <div class="pagehead"><div><h1>Target Plans</h1><div class="sub">Create product target plans and register QR serial numbers.</div></div><button class="btn primary" type="button" onclick="pmToggleTargetForm()">＋ Create Target Plan</button></div>
+ <div class="pagehead"><div><h1>Target Plans</h1><div class="sub">Create product target plans and register QR serial numbers.</div></div><button class="btn primary" type="button" id="createTargetPlanBtn">＋ Create Target Plan</button></div>
  <div class="panel hidden" id="targetPlanCreatePanel" style="margin-bottom:18px"><div class="paneltitle"><h3>New Target Plan</h3><span>Product details and QR serial PDF</span></div>
  <div class="formgrid">
  <div class="field"><label>Target Plan Batch Number</label><input class="input" id="targetPlanName" readonly/></div>
@@ -5165,6 +5165,49 @@ ile" accept="application/pdf"><small>New unique serials will be appended. Existi
   }
   updateHeaderLiveClock();
   window.setInterval(updateHeaderLiveClock,1000);
+})();
+</script>
+<script>
+/* Reliable workspace create-button bindings (avoid inline-handler dependence). */
+(function(){
+  window.openPlanModal=function(){
+    try{
+      if(typeof planForm!=='function')throw new Error('Production Plan form module is not ready. Refresh and try again.');
+      planForm();
+    }catch(error){
+      console.error('Create Production Plan failed',error);
+      if(typeof toast==='function')toast(error.message);else alert(error.message);
+    }
+  };
+  function bindCreateButtons(){
+    var production=document.getElementById('createProductionPlanBtn');
+    var target=document.getElementById('createTargetPlanBtn');
+    if(production&&!production.dataset.pmBound){
+      production.dataset.pmBound='1';
+      production.addEventListener('click',function(event){
+        event.preventDefault();
+        window.openPlanModal();
+      },true);
+    }
+    if(target&&!target.dataset.pmBound){
+      target.dataset.pmBound='1';
+      target.addEventListener('click',function(event){
+        event.preventDefault();
+        try{
+          if(typeof window.pmToggleTargetForm!=='function')throw new Error('Target Plan form module is not ready. Refresh and try again.');
+          window.pmToggleTargetForm(true);
+          var panel=document.getElementById('targetPlanCreatePanel');
+          if(panel&&panel.classList.contains('hidden'))panel.classList.remove('hidden');
+          panel?.scrollIntoView({behavior:'smooth',block:'start'});
+        }catch(error){
+          console.error('Create Target Plan failed',error);
+          if(typeof toast==='function')toast(error.message);else alert(error.message);
+        }
+      },true);
+    }
+  }
+  bindCreateButtons();
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bindCreateButtons,{once:true});
 })();
 </script>
 </body></html>
