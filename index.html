@@ -2340,7 +2340,7 @@ html,body{max-width:100%;overflow-x:hidden}
 <div class="panel report-register-panel"><div class="paneltitle"><div><h3 id="reportTableTitle">Hourly production report</h3><span id="reportTableSubtitle">Detailed output by hour</span></div><span id="reportTableCount">0 rows</span></div><div class="report-table-scroll"><table id="reportTable"><thead></thead><tbody></tbody></table></div><div id="reportCards" class="report-mobile-cards"></div></div>
 </section>
 
-<section id="rework" class="page hidden"><div class="pagehead"><div><h1>Rework Workspace</h1><div class="sub">Resolve rejected units individually and retain their disposition history</div></div></div>
+<section id="rework" class="page hidden"><div class="pagehead rework-pagehead"><div><div class="workspace-eyebrow">QUALITY & REPAIR CONTROL</div><h1>Rework Workspace</h1><div class="sub">Unit-level problem tracking, repair actions and full disposition history</div></div><button class="btn" id="reworkSettingsBtn" type="button" onclick="openReworkSettings()" hidden>⚙ Rework Settings</button></div>
 <div class="panel"><div class="paneltitle"><h3>Rework Filters</h3><span>Filter rejection records by production plan and disposition</span></div><div class="filters reworkfilters">
 <label class="sub" for="reworkDate">Production date</label><input class="input" type="date" id="reworkDate" onchange="renderRework()"><button class="btn" type="button" onclick="clearReworkDate()">Clear date</button>
 <select class="select" id="reworkPlanStatus" onchange="renderRework()"><option value="all">All plan statuses</option><option value="Published">Published</option><option value="Completed">Completed</option><option value="Draft">Draft</option></select>
@@ -4446,6 +4446,8 @@ let targetPlans=[],targetSerials=[];
 
 var pmReworkProblemTypes=window.pmReworkProblemTypes||[],pmReworkComponents=window.pmReworkComponents||[],pmReworkOperators=window.pmReworkOperators||[],pmReworkLookupsLoaded=false;
 function getReworkUnitAt(plan,h,index,source){var list=source==='standalone'?((plan&&plan.standaloneReworkByHour&&plan.standaloneReworkByHour[h])||[]):normalizeReworkItems(plan&&plan.entries&&plan.entries[h]);return list[index]||null;}
+function getPlanActual(plan){return Number(plan&&plan.actual)||0;}
+function getPlanGrossProduced(plan){return (Number(plan&&plan.actual)||0)+(Number(plan&&plan.rejection)||0);}
 
 async function pmLoadReworkLookups(force){
   if(pmReworkLookupsLoaded&&!force)return {
@@ -4822,7 +4824,7 @@ async function openReworkUnit(id,h,unitIndex,source){
   var p=plans.find(function(x){return String(x.id)===String(id);});
   var entry=p&&p.entries&&p.entries[h];
   var unit=getReworkUnitAt(p,h,unitIndex,source);
-  if(!p||!entry||!unit)return toast('Rejected unit not found. Refresh the page and try again.');
+  if(!p||!unit)return toast('Rejected unit not found. Refresh the page and try again.');
   try{
     await pmLoadReworkLookups();
   }catch(error){return toast('Could not load rework dropdowns: '+error.message);}
@@ -4860,7 +4862,7 @@ function toggleReworkMaterialVisibility(){toggleReworkMaterialControls('rwMateri
 async function saveReworkUnitV2(id,h,unitIndex,source){
   var p=plans.find(function(x){return String(x.id)===String(id);});
   var entry=p&&p.entries&&p.entries[h],unit=getReworkUnitAt(p,h,unitIndex,source);
-  if(!p||!entry||!unit)return toast('Rejected unit not found. Refresh and try again.');
+  if(!p||!unit)return toast('Rejected unit not found. Refresh and try again.');
   if(!unit.dbId)return toast('This unit has no database ID. Refresh and try again.');
   var isResolved=(unit.status||'Pending')!=='Pending',isAdmin=canManageReworkLists();
   if(isResolved&&!isAdmin)return toast('Only Admin or Super Admin can correct a resolved rework record.');
