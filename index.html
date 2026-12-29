@@ -3428,6 +3428,8 @@ function renderRework(){
   const model=doc.querySelector('#reworkModel')?.value||'all';
   const shift=doc.querySelector('#reworkShift')?.value||'all';
   const resolution=doc.querySelector('#reworkResolutionStatus')?.value||'all';
+  const settingsButton=doc.querySelector('#reworkSettingsBtn');
+  if(settingsButton)settingsButton.hidden=!canManageReworkLists();
   const allWithRejection=plans.filter(p=>planReworkUnits(p).length>0);
   reworkSelectOptions(doc.querySelector('#reworkLine'),allWithRejection.map(p=>p.line),'All lines',line);
   reworkSelectOptions(doc.querySelector('#reworkBrand'),allWithRejection.map(p=>p.brand),'All brands',brand);
@@ -3456,14 +3458,15 @@ function renderRework(){
   const finalRejected=allUnits.filter(x=>x.unit.status==='Finally Rejected').length;
   const k=doc.querySelector('#reworkKpis'),count=doc.querySelector('#reworkCount'),table=doc.querySelector('#reworkTable');
   if(!k||!count||!table)return;
-  k.innerHTML=[['Rejected units',rejectedTotal],['Pending resolution',pending],['Rework completed',completed],['Finally rejected',finalRejected]].map(([label,value])=>`<div class="card"><div class="klabel">${label}</div><div class="kvalue">${value}</div></div>`).join('');
+  k.innerHTML=[['Originally rejected',rejectedTotal],['Pending rework',pending],['Rework completed',completed],['Finally rejected',finalRejected]].map(([label,value])=>`<div class="card"><div class="klabel">${label}</div><div class="kvalue">${value}</div></div>`).join('');
   count.textContent=`${filtered.length} plans · ${rejectedTotal} rejected units`;
-  table.querySelector('thead').innerHTML='<tr><th>DATE</th><th>PLAN STATUS</th><th>LINE</th><th>BRAND</th><th>PRODUCT / MODEL</th><th>PLANNED</th><th>ACTUAL</th><th>REJECTED</th><th>PENDING</th><th>REWORKED</th><th>FINALLY REJECTED</th><th>ACTION</th></tr>';
+  table.querySelector('thead').innerHTML='<tr><th>PRODUCTION</th><th>PRODUCT / MODEL</th><th>ACTUAL OUTPUT</th><th>ORIGINALLY REJECTED</th><th>PENDING REWORK</th><th>REWORK COMPLETED</th><th>FINALLY REJECTED</th><th>ACTION</th></tr>';
   table.querySelector('tbody').innerHTML=filtered.map(p=>{
     const units=planReworkUnits(p),rej=units.length,pend=units.filter(x=>(x.unit.status||'Pending')==='Pending').length,done=units.filter(x=>x.unit.status==='Completed').length,final=units.filter(x=>x.unit.status==='Finally Rejected').length;
-    return `<tr><td>${escapeHtml(p.date||'—')}</td><td>${escapeHtml(p.status||'—')}</td><td>${escapeHtml(p.line||'—')}</td><td>${escapeHtml(p.brand||'—')}</td><td>${escapeHtml(p.product||'—')} / ${escapeHtml(p.model||'—')}</td><td>${Number(p.qty)||0}</td><td>${Number(p.actual)||0}</td><td>${rej}</td><td>${pend}</td><td>${done}</td><td>${final}</td><td><button class="btn primary" onclick="openReworkPlan('${p.id}')">Rework</button></td></tr>`;
-  }).join('')||'<tr><td colspan="12" class="rework-empty">No rejected production matches these filters.</td></tr>';
-  
+    return `<tr><td><div class="rw-production-cell"><strong>${escapeHtml(p.date||'—')}</strong><span>${escapeHtml(p.line||'—')} · ${escapeHtml(p.brand||'—')}</span><small>${escapeHtml(p.status||'—')}</small></div></td><td><div class="rw-product-cell"><strong>${escapeHtml(p.product||'—')}</strong><span>${escapeHtml(p.model||'—')}</span></div></td><td><div class="rw-output-cell"><strong>${getPlanActual(p)}</strong><span>of ${Number(p.qty)||0} planned · gross ${getPlanGrossProduced(p)}</span></div></td><td><span class="rw-count-pill rejected">${rej}</span></td><td><span class="rw-count-pill pending">${pend}</span></td><td><span class="rw-count-pill completed">${done}</span></td><td><span class="rw-count-pill final">${final}</span></td><td><button class="btn primary" onclick="openReworkPlan('${p.id}')">Resolve</button></td></tr>`;
+  }).join('')||'<tr><td colspan="8" class="rework-empty">No rejected production matches these filters.</td></tr>'
+  var advanced=document.getElementById('reworkAdvancedCount');
+  if(advanced){var active=[brandForProducts!=='all',selectedProduct!=='all',selectedModel!=='all',shift!=='all'].filter(Boolean).length;advanced.textContent=active?active+' active':'Optional filters';}
 }
 function renderReworkEntry(){
   var select=document.getElementById('reworkEntryPlan'),host=document.getElementById('reworkEntryHours');
@@ -3521,37 +3524,53 @@ function openReworkPlan(id){
   var p=plans.find(function(x){return String(x.id)===String(id);});
   if(!p)return;
   var rows=planReworkUnits(p);
-  var pending=rows.filter(function(x){return (x.unit.status||'Pending')==='Pending';}).length;
-  var completed=rows.filter(function(x){return x.unit.status==='Completed';}).length;
-  var finalRejected=rows.filter(function(x){return x.unit.status==='Finally Rejected';}).length;
-  var body=rows.map(function(row){
-    var h=row.hourIndex,u=row.unitIndex,entry=row.entry,unit=row.unit;
-    var label='Rejected unit #'+(unit.unitNumber||u+1);
-    var reason=escapeHtml(unit.reason||entry.reason||'—');
-    var remark=escapeHtml(unit.remark||'');
-    var status=unit.status||'Pending';
-    var canEdit=status==='Pending';
-    var inputId='rw-'+p.id+'-'+h+'-'+u;
-    var statusCell=canEdit
-      ?'<select class="rw-status-select" id="'+inputId+'-status"><option value="Pending" selected>Pending</option><option value="Completed">Reworked / Completed</option><option value="Finally Rejected">Finally Rejected</option></select>'
-      :'<span class="rw-status-locked '+(status==='Completed'?'completed':status==='Finally Rejected'?'rejected':'')+'">'+reworkStatusLabel(status)+'</span><span class="rw-locked-note">Locked after save</span>';
-    var remarkCell=canEdit
-      ?'<input class="rw-remark-input" id="'+inputId+'-remark" value="'+remark+'" placeholder="Add resolution remark">'
-      :'<span>'+(remark||'—')+'</span>';
-    var action=canEdit
-      ?'<button class="btn primary rw-save" onclick="saveReworkUnit(\''+p.id+'\','+h+','+u+',\''+row.source+'\')">Save</button>'
-      :'<span class="rw-locked-note">No further edits</span>';
-    return '<tr><td>'+escapeHtml(row.hour)+'</td><td>'+escapeHtml(unit.serial||label)+'</td><td>'+reason+'</td><td>'+statusCell+'</td><td>'+remarkCell+'</td><td>'+action+'</td></tr>';
-  }).join('');
-  var modal=document.getElementById('modal');
+  var pending=rows.filter(function(x){return (x.unit.status||'Pending')==='Pending';});
+  var completed=rows.filter(function(x){return x.unit.status==='Completed';});
+  var finalRejected=rows.filter(function(x){return x.unit.status==='Finally Rejected';});
+   var modal=document.getElementById('modal');
   modal.classList.add('modalback-rework');
-  modal.innerHTML='<div class="modal rework-modal"><h2>Rework · '+escapeHtml(p.line)+' · '+escapeHtml(p.brand)+' · '+escapeHtml(p.product)+' · '+escapeHtml(p.model||'—')+'</h2>'+
-    '<div class="sub">'+escapeHtml(p.date)+' · '+escapeHtml(p.shift)+' · Planned '+Number(p.qty||0)+' · Actual '+Number(p.actual||0)+' · Rejected '+rows.length+' · Accepted '+(Number(p.actual||0)-Number(p.rejection||0))+'</div>'+
-    '<div class="rework-summary"><span><b>'+rows.length+'</b> rejected units</span><span><b>'+pending+'</b> pending</span><span><b>'+completed+'</b> reworked / completed</span><span><b>'+finalRejected+'</b> finally rejected</span></div>'+
-    '<div class="report-table-scroll"><table><thead><tr><th>Hour</th><th>Unit / serial reference</th><th>Original rejection reason</th><th>Final status</th><th>Resolution remark</th><th>Action</th></tr></thead><tbody>'+
-    (body||'<tr><td colspan="6" class="rework-empty">No rejected units on this plan.</td></tr>')+
-    '</tbody></table></div><div class="modalactions"><button class="btn" onclick="closePlanModal()">Close</button></div></div>';
+  var tableRows=rows.map(function(row){
+    var unit=row.unit,status=unit.status||'Pending',resolved=status!=='Pending';
+    var bulkCheckbox=status==='Pending'
+      ?'<input type="checkbox" class="rw-bulk-unit" data-hour="'+row.hourIndex+'" data-unit="'+row.unitIndex+'" data-source="'+(row.source||'hourly')+'" aria-label="Select rejected unit '+Number(unit.unitNumber||row.unitIndex+1)+' for batch rework" onchange="updateReworkBulkSelection()"/>'
+      :'';
+    var bulkCell='<td class="rw-select-cell">'+bulkCheckbox+'</td>';
+    var details=unit.reworkDetails?reworkDetailsLabel(unit.reworkDetails):'Not recorded';
+    var materials=reworkMaterialDisplay(unit);
+    var outcome=status==='Completed'?'Rework completed':status==='Finally Rejected'?'Finally rejected':'Pending rework';
+    var savedAt=unit.reworkSavedAt||unit.resolvedAt;
+    var actionLabel=resolved?(canManageReworkLists()?'View / correct':'View details'):'Record rework';
+    return '<tr>'+bulkCell+
+      '<td><strong>'+escapeHtml(row.hour)+'</strong><small class="rw-cell-sub">'+escapeHtml(p.date||'—')+'</small></td>'+
+      '<td>'+escapeHtml(unit.problemType||'Not recorded')+'</td>'+
+      '<td>'+escapeHtml(details)+(unit.reworkDetails?'<small class="rw-cell-sub">'+escapeHtml(materials)+'</small>':'')+'</td>'+
+      '<td>'+escapeHtml(reworkTypeLabel(unit.reworkType))+'</td>'+
+      '<td>'+escapeHtml(unit.operatorName||'—')+'</td>'+
+      '<td><span class="rw-status-locked '+(status==='Completed'?'completed':status==='Finally Rejected'?'rejected':'')+'">'+outcome+'</span></td>'+
+      '<td><button class="btn '+(resolved?'':'primary')+'" onclick="openReworkUnit(\''+p.id+'\','+row.hourIndex+','+row.unitIndex+',\''+(row.source||'hourly')+'\')">'+actionLabel+'</button></td>'+
+    '</tr>';
+  }).join('');
+  modal.innerHTML=
+    '<div class="modal rework-modal rw-plan-modal">'+
+      '<div class="rw-modal-header"><div><span class="workspace-eyebrow">UNIT-LEVEL TRACEABILITY</span><h2>Rework for production plan</h2><div class="sub">'+escapeHtml(p.line)+' · '+escapeHtml(p.brand)+' · '+escapeHtml(p.product)+' · '+escapeHtml(p.model||'—')+'</div></div><button class="btn rw-modal-close" type="button" onclick="closePlanModal()" aria-label="Close">×</button></div>'+
+      '<div class="rw-plan-context">'+escapeHtml(p.date)+' · '+escapeHtml(p.shift)+' · '+escapeHtml(p.status||'—')+'<span>Planned <b>'+Number(p.qty||0)+'</b></span><span>Gross <b>'+getPlanGrossProduced(p)+'</b></span><span>Actual <b>'+getPlanActual(p)+'</b></span></div>'+
+      '<div class="rw-summary-cards">'+
+        '<div class="rw-summary-card"><span>Originally rejected</span><strong>'+rows.length+'</strong></div>'+
+        '<div class="rw-summary-card pending"><span>Pending rework</span><strong>'+pending.length+'</strong></div>'+
+        '<div class="rw-summary-card completed"><span>Rework completed</span><strong>'+completed.length+'</strong></div>'+
+        '<div class="rw-summary-card final"><span>Finally rejected</span><strong>'+finalRejected.length+'</strong></div>'+
+      '</div>'+
+       '<div class="rw-section-title"><div><h3>Rejected units</h3><p>Open a unit to record its problem, repair action, changed components and operator. Select pending units to apply the same repair.</p></div><span class="rw-pending-badge">'+pending.length+' pending</span></div>'+
+      '<div class="rw-bulk-toolbar"><div><strong id="rwBulkSelectedCount">0 units selected</strong><small>Batch rework applies the same problem and repair details to each selected unit.</small></div><button class="btn primary" id="rwBulkOpenBtn" type="button" disabled onclick="openReworkBulkModal(\''+p.id+'\')">Apply same repair to selected</button></div>'+
+      '<div class="report-table-scroll"><table class="rw-unit-table rw-modern-unit-table"><thead><tr><th><input type="checkbox" id="rwBulkSelectAll" aria-label="Select all pending rejected units" onchange="toggleAllReworkUnits(this)"/></th><th>Production hour</th><th>Problem type</th><th>Rework details</th><th>Rework type</th><th>Operator</th><th>Outcome</th><th>Action</th></tr></thead><tbody>'+
+      (tableRows||'<tr><td colspan="8" class="rework-empty">No rejected units are recorded for this plan.</td></tr>')+
+      '</tbody></table></div>'+
+      '<div class="modalactions"><button class="btn" type="button" onclick="closePlanModal()">Close</button></div>'+
+    '</div>';
   modal.classList.remove('hidden');
+  window.pmReworkBulkPlanId=String(p.id);
+  window.pmReworkBulkSelection=[];
+  updateReworkBulkSelection();
 }
 async function saveReworkUnit(id,h,unitIndex,source){
   var p=plans.find(function(x){return String(x.id)===String(id);});
