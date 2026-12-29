@@ -1717,6 +1717,7 @@ html,body{max-width:100%;overflow-x:hidden}
 }
 #overview.page,
 #plans.page,
+   #targetPlans.page,
 #operator.page,
 #reports.page,
 #rework.page,
@@ -1731,6 +1732,7 @@ html,body{max-width:100%;overflow-x:hidden}
 }
 #overview.page.hidden,
 #plans.page.hidden,
+   #targetPlans.page.hidden,
 #operator.page.hidden,
 #reports.page.hidden,
 #rework.page.hidden,
@@ -2127,7 +2129,7 @@ html,body{max-width:100%;overflow-x:hidden}
 }
 
 </style></head><body>
-<div class="app"><aside class="sidebar"><div class="brand">Production Management<small>OPERATIONS CONTROL</small></div><div class="navlabel">WORKSPACE</div><nav class="nav" aria-label="Main navigation"><button class="active" data-page="overview"><span class="ico">▦</span><span>Overview</span></button><button data-page="plans"><span class="ico">▤</span><span>Production Plans</span></button><button data-page="operator"><span class="ico">◉</span><span>Operator</span></button><button data-page="reports"><span class="ico">▧</span><span>Reports</span></button><button data-page="rework"><span class="ico">↻</span><span>Rework</span></button></nav><div class="sidebottom">Production Control · V6 update</div></aside>
+<div class="app"><aside class="sidebar"><div class="brand">Production Management<small>OPERATIONS CONTROL</small></div><div class="navlabel">WORKSPACE</div><nav class="nav" aria-label="Main navigation"><button class="active" data-page="overview"><span class="ico">▦</span><span>Overview</span></button><button data-page="plans"><span class="ico">▤</span><span>Production Plans</span></button><button data-page="targetPlans"><span class="ico">▣</span><span>Target Plans</span></button><button data-page="operator"><span class="ico">◉</span><span>Operator</span></button><button data-page="reports"><span class="ico">▧</span><span>Reports</span></button><button data-page="rework"><span class="ico">↻</span><span>Rework</span></button></nav><div class="sidebottom">Production Control · V6 update</div></aside>
 <main class="main"><header class="topbar"><div class="crumb" id="crumb">Overview</div><div class="user"><div class="avatar">SP</div><div><strong style="color:#263449">Supervisor</strong><br/>Production Control</div></div></header><div class="content">
 <section id="overview" class="page"><div class="pagehead overview-heading"><div><h1>Production Overview</h1><div class="sub">Live production performance across all lines</div></div></div>
 <details class="overview-filter-details">
@@ -2148,7 +2150,8 @@ html,body{max-width:100%;overflow-x:hidden}
 <div class="panel"><div class="paneltitle"><h3>Line Production Summary</h3><span>Click a plan for details</span></div><div class="table-scroll"><table><thead><tr><th>LINE</th><th>PRODUCT</th><th>PLAN</th><th>ACTUAL</th><th>ACHIEVEMENT</th><th>STATUS</th></tr></thead><tbody id="lineSummaryBody"></tbody></table></div></div></div>
 </div></section>
 <section id="plans" class="page hidden"><div class="pagehead"><div><h1>Production Plans</h1><div class="sub">Create, publish and monitor production plans</div></div><div class="filters"><button class="btn primary" onclick="openPlanModal()">＋ Create plan</button></div></div><div class="filters" style="margin-bottom:16px"><select class="select"><option>All plan status</option><option>Draft</option><option>Published</option><option>Completed</option></select><select class="select"><option>All lines</option><option>Line 1</option><option>Line 2</option><option>Line 3</option></select><input class="input" type="date" value="2026-11-19"/></div><div class="planlist" id="planlist"></div>
-<div class="panel" id="targetPlanPanel" style="margin-top:18px">
+</section>
+<section id="targetPlans" class="page hidden"><div class="pagehead"><div><h1>Target Plans</h1><div class="sub">Import QR serials, validate duplicates and allocate them to daily production plans.</div></div></div><div class="panel" id="targetPlanPanel" style="margin-top:18px">
  <div class="paneltitle"><div><h3>Target Plans · QR Serial Register</h3><span>Import a PDF containing product QR codes, validate duplicates and allocate serials to daily production plans.</span></div><span class="pill">Preview feature</span></div>
  <div class="filters" style="align-items:end">
   <label class="field" style="flex:1;min-width:220px"><span>Target plan name</span><input class="input" id="targetPlanName" placeholder="e.g. Mixer Batch · January"/></label>
@@ -2157,7 +2160,7 @@ html,body{max-width:100%;overflow-x:hidden}
  </div>
  <div id="targetPlanImportStatus" class="sub" style="margin-top:10px">PDF pages are rendered in-browser and QR codes are extracted locally before saving serials.</div>
  <div id="targetPlanList" style="margin-top:14px"></div>
-</div></section>
+</div></div></section>
 <section id="operator" class="page hidden"><div class="pagehead"><div><h1>Operator Workspace</h1><div class="sub">Select an active plan to record hourly production</div></div></div><div class="planlist" id="operatorplans"></div><div class="panel" id="operatorQrPanel" style="margin-top:16px"><div class="paneltitle"><h3>Target Plan QR Scan</h3><span>Only serials allocated to the selected published plan are accepted.</span></div><div class="filters"><select class="select" id="operatorQrPlan"></select><input class="input" id="operatorQrSerial" placeholder="Scan / enter serial number" autocomplete="off"/><button class="btn primary" type="button" onclick="pmSubmitTargetScan()">Validate &amp; record</button></div><div id="operatorQrFeedback" class="sub" style="margin-top:10px"></div><div id="operatorQrProgress" class="sub"></div></div><div id="execution" class="hidden" style="margin-top:18px"></div></section>
 <section id="reports" class="page hidden">
 <div class="pagehead report-pagehead">
@@ -4180,7 +4183,7 @@ initializeTodayDateFilters();syncAll();requestAnimationFrame(()=>{renderOverview
 
 
 <!-- Target Plan PDF QR import and operator serial validation -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"><\/script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"><\/script>
 <script>
 (function(){
