@@ -4190,7 +4190,7 @@ initializeTodayDateFilters();syncAll();requestAnimationFrame(()=>{renderOverview
 
 <!-- Target Plan PDF QR import and operator serial validation -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"><\/script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 <script>
 (function(){
  const $=id=>document.getElementById(id);
@@ -4242,5 +4242,5 @@ let targetPlans=[],targetSerials=[];
  load();$('operatorQrSerial')?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();window.pmSubmitTargetScan();}});$('operatorQrPlan')?.addEventListener('change',render);
  const original=window.pmReloadProductionData;if(original)window.pmReloadProductionData=async function(){const v=await original.apply(this,arguments);await load();return v;};
 })();
-<\/script>
+</script>
 </body></html>
