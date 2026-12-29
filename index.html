@@ -4135,8 +4135,14 @@ let targetPlans=[],targetSerials=[];
  async function load(){
   try{
    const p=await db().from('pm_target_plans').select('*').order('created_at',{ascending:false});
-   if(p.error)throw p.error;const allSerials=[];for(let from=0;;from+=500){const page=await db().from('pm_target_serials').select('id,target_plan_id,serial_number,production_plan_id,scanned_at,created_at').order('created_at',{ascending:false}).range(from,from+499);if(page.error)throw page.error;allSerials.push(...(page.data||[]));if(!page.data||page.data.length<500)break;}
-   targetPlans=p.data||[];targetSerials=allSerials;window.pmTargetSerialRows=allSerials;render();
+   if(p.error)throw p.error;
+   targetPlans=p.data||[];
+   const host=$('targetPlanList');if(host&&!targetPlans.length){host.innerHTML='<div class="sub" style="padding:14px 0">No Target Plans created yet.</div>';}
+   const totalHint=targetPlans.reduce((n,x)=>n+(Number(x.total_serials)||0),0);
+   const pageCount=Math.max(1,Math.ceil(totalHint/500));
+   const pages=await Promise.all(Array.from({length:pageCount},(_,i)=>db().from('pm_target_serials').select('id,target_plan_id,serial_number,production_plan_id,scanned_at,created_at').order('created_at',{ascending:false}).range(i*500,(i+1)*500-1)));
+   const allSerials=[];for(const page of pages){if(page.error)throw page.error;allSerials.push(...(page.data||[]));}
+   targetSerials=allSerials;window.pmTargetSerialRows=allSerials;render();
   }catch(e){if($('targetPlanImportStatus'))$('targetPlanImportStatus').textContent='Target Plan data unavailable: '+e.message;}
  }
  function render(){
@@ -4148,6 +4154,7 @@ let targetPlans=[],targetSerials=[];
   const select=$('operatorQrPlan');if(select){const keep=select.value;select.innerHTML='<option value="">Select published daily plan</option>'+plans.filter(p=>p.status==='Published'&&p.date===todayLocalDate()).map(p=>'<option value="'+esc(p.id)+'">'+esc(p.line)+' · '+esc(p.model||p.product)+' · '+esc(p.shift)+'</option>').join('');if([...select.options].some(o=>o.value===keep))select.value=keep;}
   const progress=$('operatorQrProgress');if(progress){const id=select?.value;const p=plans.find(x=>x.id===id);const rows=targetSerials.filter(x=>x.production_plan_id===id);progress.textContent=p?'QR target progress: '+rows.filter(x=>x.scanned_at).length+' / '+rows.length+' serials scanned · Daily plan quantity: '+p.qty:'';}
  }
+ window.pmRefreshTargetPlans=load;
  window.pmImportTargetPdf=async function(){
   const file=$('targetPlanPdf')?.files?.[0],name=$('targetPlanName')?.value.trim()||file?.name||'';if(!file)return alert('Choose a PDF file first.');if(!name)return alert('Enter a Target Plan name.');
   const btn=$('targetPlanImportBtn'),status=$('targetPlanImportStatus');btn.disabled=true;status.textContent='Reading PDF and extracting QR codes…';
