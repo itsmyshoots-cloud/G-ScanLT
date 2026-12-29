@@ -2391,25 +2391,31 @@ function pmTitleStatus(value){
 }
 async function pmLoadProductionData(client){
   const db=client||pmRequireDb();
-  const [brandResult,productResult,modelResult,planResult]=await Promise.all([
+  // Fetch the complete, currently small production dataset in one parallel batch.
+  // The previous loader used three sequential request waves, making login wait for
+  // each network round-trip before the next group of queries could even start.
+  const [
+    brandResult,productResult,modelResult,planResult,
+    targetResult,hourResult,overtimeResult,reworkResult
+  ]=await Promise.all([
     db.from('pm_brands').select('id,name').order('name'),
     db.from('pm_products').select('id,brand_id,name').order('name'),
     db.from('pm_models').select('id,product_id,model_number').order('model_number'),
-    db.from('pm_production_plans').select('*').order('plan_date',{ascending:false}).order('created_at',{ascending:false})
+    db.from('pm_production_plans').select('*').order('plan_date',{ascending:false}).order('created_at',{ascending:false}),
+    db.from('pm_plan_hour_targets').select('*').order('hour_index'),
+    db.from('pm_hourly_production').select('*').order('hour_index'),
+    db.from('pm_plan_overtime').select('*'),
+    db.from('pm_rework_units').select('*').order('unit_number')
   ]);
   const brands=pmThrowDbError(brandResult,'Loading brands')||[];
   const products=pmThrowDbError(productResult,'Loading products')||[];
   const models=pmThrowDbError(modelResult,'Loading models')||[];
   const dbPlans=pmThrowDbError(planResult,'Loading production plans')||[];
-  const planIds=dbPlans.map(p=>p.id);
-  const [targetResult,hourResult]=planIds.length?await Promise.all([
-    db.from('pm_plan_hour_targets').select('*').in('plan_id',planIds).order('hour_index'),
-    db.from('pm_hourly_production').select('*').in('plan_id',planIds).order('hour_index')
-  ]):[{data:[],error:null},{data:[],error:null}];
   const targets=pmThrowDbError(targetResult,'Loading hourly targets')||[];
   const hourly=pmThrowDbError(hourResult,'Loading hourly production')||[];
-  const reworkResult=await db.from('pm_rework_units').select('*').order('unit_number');
+  const overtimeRows=pmThrowDbError(overtimeResult,'Loading overtime details')||[];
   const rework=pmThrowDbError(reworkResult,'Loading rework records')||[];
+  const overtimeByPlan=new Map(overtimeRows.map(row=>[row.plan_id,row]));
 
   const brandById=new Map(brands.map(b=>[b.id,b]));
   const productById=new Map(products.map(p=>[p.id,p]));
@@ -2440,7 +2446,8 @@ async function pmLoadProductionData(client){
   });
   const entriesByPlan=new Map();
   hourly.forEach(record=>{
-    const units=(reworkByHour.get(record.id)||[]).map(unit=>({
+    const dbUnits=reworkByHour.get(record.id)||[];
+    const units=dbUnits.map(unit=>({
       dbId:unit.id,
       unitNumber:unit.unit_number,
       serial:unit.serial_number||'',
@@ -2475,6 +2482,9 @@ async function pmLoadProductionData(client){
       alternateSerialStart:record.alternate_serial_start||'',
       alternateSerialEnd:record.alternate_serial_end||'',
       serialExceptions:Array.isArray(record.serial_exceptions)?record.serial_exceptions:[],
+      rejectedSerials:units.length
+        ?units.slice().sort((a,b)=>Number(a.unitNumber)-Number(b.unitNumber)).map(unit=>unit.serial||'')
+        :(Array.isArray(record.rejected_serials)?record.rejected_serials:[]),
       recordedAt:record.recorded_at,
       recordedBy:record.recorded_by,
       reworkItems:units,
@@ -2504,13 +2514,14 @@ async function pmLoadProductionData(client){
       end:pmDbTime(row.end_time),
       breakTimes:Array.isArray(row.break_times)?row.break_times:[],
       supervisor:row.supervisor_name||'',
+      manpowerCount:row.manpower_count==null?null:Number(row.manpower_count),
       status:pmTitleStatus(row.status),
       hourTargets:hourTargets,
       hourLabels:hourLabels,
       entries:entriesByPlan.get(row.id)||{},
       standaloneReworkByHour:(()=>{
         const result={};
-        targetRows.forEach(t=>{
+        (targetsByPlan.get(row.id)||[]).filter(Boolean).forEach(t=>{
           const key=String(row.id)+'|'+Number(t.hour_index);
           result[Number(t.hour_index)]=(standaloneReworkByPlan.get(key)||[]).map(unit=>({
             dbId:unit.id,unitNumber:unit.unit_number,serial:unit.serial_number||'',
@@ -2529,12 +2540,14 @@ async function pmLoadProductionData(client){
       actual:0,
       rejection:0,
       createdBy:row.created_by,
-      createdAt:row.created_at
+      createdAt:row.created_at,
+      overtime:(function(){var ot=overtimeByPlan.get(row.id);return ot?{id:ot.id,start:pmDbTime(ot.ot_start_time),end:pmDbTime(ot.ot_end_time),retainedManpower:Number(ot.retained_manpower)||0,breakTimes:Array.isArray(ot.break_times)?ot.break_times:[],startHourIndex:Number(ot.start_hour_index)||0,status:ot.status}:null;})()
     };
     recalcPlan(plan);
     return plan;
   });
   pmProductionDataLoaded=true;
+  pmLastProductionLoadAt=Date.now();
   refreshProductOptions();
   syncAll();
   return {brands:brands.length,products:products.length,models:models.length,plans:plans.length};
