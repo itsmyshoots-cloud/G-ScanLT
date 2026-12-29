@@ -2591,6 +2591,13 @@ function showPage(page){
       // this refresh leaves Target/Production/Rework pages showing stale empty data.
       if(!target.classList.contains('hidden')){
         if(page==='plans')renderPlans();
+        if(page==='targetPlans'&&window.pmRefreshTargetPlans){
+          window.pmRefreshTargetPlans().catch(function(error){
+            console.error('Target Plans post-load refresh failed',error);
+            var status=document.getElementById('targetPlanImportStatus');
+            if(status)status.textContent='Target Plan data unavailable: '+error.message;
+          });
+        }
         if(page==='reports')renderReports();
         if(page==='operator')renderOperator();
         if(page==='rework'){renderRework();renderReworkEntry();}
@@ -4279,6 +4286,14 @@ initializeTodayDateFilters();syncAll();requestAnimationFrame(()=>{renderOverview
       const requested=location.hash.replace(/^#/,'');
       const initial=(requested==='pmAdmin'&&isSuperAdmin)?'pmAdmin':(allowedTabs.indexOf(requested)>=0?requested:allowedTabs[0]);
       if(typeof baseShowPage==='function') baseShowPage(initial);
+      // Re-run the two workspaces after authentication is fully established.
+      // Their modules can perform an early anonymous load during initial page parsing.
+      if(initial==='targetPlans'&&typeof window.pmRefreshTargetPlans==='function'){
+        try{await window.pmRefreshTargetPlans();}catch(error){console.error('Authenticated Target Plans refresh failed',error);}
+      }
+      if(initial==='rework'){
+        try{await window.pmReloadProductionData();renderRework();renderReworkEntry();}catch(error){console.error('Authenticated Rework refresh failed',error);}
+      }
       if(initial==='pmAdmin'){
         const crumb=document.getElementById('crumb');
         if(crumb) crumb.textContent='User Access';
@@ -4425,12 +4440,26 @@ let targetPlans=[],targetSerials=[];
    if(p.error)throw p.error;
    targetPlans=p.data||[];
    const host=$('targetPlanList');if(host&&!targetPlans.length){host.innerHTML='<div class="sub" style="padding:14px 0">No Target Plans created yet.</div>';}
-   const totalHint=targetPlans.reduce((n,x)=>n+(Number(x.total_serials)||0),0);
-   const pageCount=Math.max(1,Math.ceil(totalHint/500));
-   const pages=await Promise.all(Array.from({length:pageCount},(_,i)=>db().from('pm_target_serials').select('id,target_plan_id,serial_number,production_plan_id,scanned_at,created_at').order('created_at',{ascending:false}).range(i*500,(i+1)*500-1)));
-   const allSerials=[];for(const page of pages){if(page.error)throw page.error;allSerials.push(...(page.data||[]));}
+   // Read serials in fixed-size pages until the database returns a short page.
+   // Do not rely on pm_target_plans.total_serials: older/imported batches can have a stale count.
+   const allSerials=[];
+   for(let offset=0; ; offset+=500){
+    const page=await db().from('pm_target_serials').select('id,target_plan_id,serial_number,production_plan_id,scanned_at,created_at').order('created_at',{ascending:false}).range(offset,offset+499);
+    if(page.error)throw page.error;
+    const rows=page.data||[];
+    allSerials.push(...rows);
+    if(rows.length<500)break;
+   }
    targetSerials=allSerials;window.pmTargetSerialRows=allSerials;render();
-  }catch(e){if($('targetPlanImportStatus'))$('targetPlanImportStatus').textContent='Target Plan data unavailable: '+e.message;}
+   const status=$('targetPlanImportStatus');
+   if(status&&status.textContent.startsWith('Target Plan data unavailable:'))status.textContent='Target Plan data loaded · '+targetPlans.length+' plans · '+allSerials.length+' serials.';
+  }catch(e){
+   targetPlans=[];targetSerials=[];window.pmTargetSerialRows=[];window.pmTargetPlanCatalog=[];
+   const host=$('targetPlanList');if(host)host.innerHTML='<div class="sub" style="padding:14px 0">Target Plan data unavailable: '+esc(e.message)+'</div>';
+   const count=$('targetPlanCount');if(count)count.textContent='Unavailable';
+   if($('targetPlanImportStatus'))$('targetPlanImportStatus').textContent='Target Plan data unavailable: '+e.message;
+   throw e;
+  }
  }
  function render(){
   const now=Date.now();
