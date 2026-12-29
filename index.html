@@ -4835,6 +4835,7 @@ async function openReworkUnit(id,h,unitIndex,source){
   var p=plans.find(function(x){return String(x.id)===String(id);});
   var entry=p&&p.entries&&p.entries[h];
   var unit=getReworkUnitAt(p,h,unitIndex,source);
+  entry=entry||{reason:unit&&unit.reason||''};
   if(!p||!unit)return toast('Rejected unit not found. Refresh the page and try again.');
   try{
     await pmLoadReworkLookups();
