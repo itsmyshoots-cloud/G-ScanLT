@@ -3354,6 +3354,65 @@ function renderRework(){
   }).join('')||'<tr><td colspan="12" class="rework-empty">No rejected production matches these filters.</td></tr>';
   
 }
+function renderReworkEntry(){
+  var select=document.getElementById('reworkEntryPlan'),host=document.getElementById('reworkEntryHours');
+  if(!select||!host)return;
+  var previous=select.value;
+  var available=plans.filter(function(p){return p.status==='Published';});
+  select.innerHTML='<option value="">Select an active production plan</option>'+available.map(function(p){
+    return '<option value="'+escapeHtml(p.id)+'">'+escapeHtml(p.date)+' · '+escapeHtml(p.shift)+' · '+escapeHtml(p.line)+' · '+escapeHtml(p.brand)+' · '+escapeHtml(p.product)+' · '+escapeHtml(p.model||'')+'</option>';
+  }).join('');
+  if(available.some(function(p){return String(p.id)===String(previous);}))select.value=previous;
+  var p=available.find(function(x){return String(x.id)===String(select.value);});
+  if(!p){host.innerHTML='<div class="sub">Select a published plan to view its scheduled hours.</div>';return;}
+  var targets=planHourTargets(p),labels=p.hourLabels||[];
+  host.innerHTML='<table><thead><tr><th>Scheduled hour</th><th>Planned quantity</th><th>Rejected quantity</th><th>Rejection reason</th><th>Already entered</th></tr></thead><tbody>'+
+    targets.map(function(target,index){
+      var units=(p.standaloneReworkByHour&&p.standaloneReworkByHour[index])||[];
+      var current=units.length,reason=units[0]&&units[0].reason||'';
+      var resolved=units.filter(function(u){return u.status!=='Pending';}).length;
+      return '<tr><td>'+escapeHtml(labels[index]||hours[index]||('Hour '+(index+1)))+'</td><td>'+Number(target||0)+'</td><td><input class="input rw-hour-qty" type="number" min="'+resolved+'" step="1" id="rw-entry-qty-'+index+'" value="'+current+'" style="max-width:110px"></td><td><select class="select" id="rw-entry-reason-'+index+'"><option value="">Select reason</option><option value="IQC Rejection" '+(reason==='IQC Rejection'?'selected':'')+'>IQC Rejection</option><option value="LQC Rejection" '+(reason==='LQC Rejection'?'selected':'')+'>LQC Rejection</option></select></td><td>'+current+'</td></tr>';
+    }).join('')+'</tbody></table>';
+}
+async function saveStandaloneRework(){
+  var select=document.getElementById('reworkEntryPlan'),id=select&&select.value;
+  var p=plans.find(function(x){return String(x.id)===String(id);});
+  if(!p||p.status!=='Published')return toast('Select an active published production plan');
+  var db=pmRequireDb(),targets=planHourTargets(p),changes=[];
+  for(var h=0;h<targets.length;h++){
+    var qtyInput=document.getElementById('rw-entry-qty-'+h),reasonInput=document.getElementById('rw-entry-reason-'+h);
+    if(!qtyInput)continue;
+    var qty=Number(qtyInput.value),units=(p.standaloneReworkByHour&&p.standaloneReworkByHour[h])||[];
+    var resolved=units.filter(function(u){return u.status!=='Pending';}).length;
+    if(!Number.isInteger(qty)||qty<resolved||qty<0)return toast('Hour '+(h+1)+': quantity must be a whole number and cannot be below '+resolved+' resolved units');
+    var reason=reasonInput&&reasonInput.value||'';
+    if(qty>0&&!reason)return toast('Select IQC Rejection or LQC Rejection for hour '+(h+1));
+    if(qty>Number(targets[h]||0))return toast('Rejected quantity cannot exceed planned quantity for hour '+(h+1));
+    changes.push({hour:h,qty:qty,reason:reason,units:units});
+  }
+  try{
+    for(var c of changes){
+      var pending=c.units.filter(function(u){return u.status==='Pending';}).sort(function(a,b){return b.unitNumber-a.unitNumber;});
+      var desiredPending=Math.max(0,c.qty-c.units.filter(function(u){return u.status!=='Pending';}).length);
+      if(pending.length>desiredPending){
+        var remove=pending.slice(0,pending.length-desiredPending).map(function(u){return u.dbId;});
+        var del=await db.from('pm_rework_units').delete().in('id',remove);
+        if(del.error)throw del.error;
+      }
+      var currentCount=c.units.length;
+      if(c.qty>currentCount){
+        var rows=[];
+        for(var n=currentCount+1;n<=c.qty;n++)rows.push({hourly_production_id:null,plan_id:p.id,hour_index:c.hour,unit_number:n,original_reason:c.reason,status:'pending'});
+        var ins=await db.from('pm_rework_units').insert(rows);
+        if(ins.error)throw ins.error;
+      }
+    }
+    await pmReloadProductionData();
+    renderRework();
+    renderReworkEntry();
+    toast('Hourly rejected quantities saved separately. Operator actual production is unchanged.');
+  }catch(error){toast('Could not save hourly rework quantities: '+error.message);}
+}
 function reworkStatusLabel(status){return status==='Completed'?'Reworked / Completed':status==='Finally Rejected'?'Finally Rejected':'Pending';}
 function openReworkPlan(id){
   var p=plans.find(function(x){return String(x.id)===String(id);});
@@ -3377,7 +3436,7 @@ function openReworkPlan(id){
       ?'<input class="rw-remark-input" id="'+inputId+'-remark" value="'+remark+'" placeholder="Add resolution remark">'
       :'<span>'+(remark||'—')+'</span>';
     var action=canEdit
-      ?'<button class="btn primary rw-save" onclick="saveReworkUnit(\''+p.id+'\','+h+','+u+')">Save</button>'
+      ?'<button class="btn primary rw-save" onclick="saveReworkUnit(\''+p.id+'\','+h+','+u+',\''+row.source+'\')">Save</button>'
       :'<span class="rw-locked-note">No further edits</span>';
     return '<tr><td>'+escapeHtml(row.hour)+'</td><td>'+escapeHtml(unit.serial||label)+'</td><td>'+reason+'</td><td>'+statusCell+'</td><td>'+remarkCell+'</td><td>'+action+'</td></tr>';
   }).join('');
@@ -3391,11 +3450,11 @@ function openReworkPlan(id){
     '</tbody></table></div><div class="modalactions"><button class="btn" onclick="closePlanModal()">Close</button></div></div>';
   modal.classList.remove('hidden');
 }
-async function saveReworkUnit(id,h,unitIndex){
+async function saveReworkUnit(id,h,unitIndex,source){
   var p=plans.find(function(x){return String(x.id)===String(id);});
   var entry=p&&p.entries&&p.entries[h];
   if(!p)return toast('Production plan not found');
-  var items=entry?normalizeReworkItems(entry):(p.standaloneReworkByHour&&p.standaloneReworkByHour[h])||[];
+  var items=source==='standalone'?(p.standaloneReworkByHour&&p.standaloneReworkByHour[h])||[]:normalizeReworkItems(entry);
   var unit=items[unitIndex];
   if(!unit)return toast('Rejected unit not found');
   if((unit.status||'Pending')!=='Pending')return toast('This rejection is already resolved and locked');
