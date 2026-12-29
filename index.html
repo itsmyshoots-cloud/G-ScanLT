@@ -4536,20 +4536,75 @@ let targetPlans=[],targetSerials=[];
  window.pmSetTargetPlanStatusFilter=function(status){window.pmTargetDetailStatusFilter=status;document.querySelectorAll('#targetDetailStats [data-status]').forEach(b=>b.classList.toggle('active',b.dataset.status===status));pmFilterTargetPlanRows();};
  window.pmFilterTargetPlanRows=function(){const q=(document.getElementById('targetDetailSearch')?.value||'').trim().toLowerCase(),host=document.getElementById('targetDetailRows');if(!host)return;const rows=(window.pmTargetDetailRows||[]).filter(x=>{const parent=targetPlans.find(z=>z.id===x.target_plan_id),expiry=parent?new Date(parent.created_at):new Date(8640000000000000);expiry.setUTCMonth(expiry.getUTCMonth()+2);const state=x.scanned_at?'Scanned':Date.now()>=expiry.getTime()?'Outdated':x.production_plan_id?'Allocated':'Available';return String(x.serial_number).toLowerCase().includes(q)&&(window.pmTargetDetailStatusFilter==='All'||state===window.pmTargetDetailStatusFilter);});host.innerHTML=rows.map((x,i)=>{const p=plans.find(z=>z.id===x.production_plan_id),parent=targetPlans.find(z=>z.id===x.target_plan_id),expiresAt=parent?new Date(parent.created_at).setUTCMonth(new Date(parent.created_at).getUTCMonth()+2):Infinity,isOutdated=!x.scanned_at&&Date.now()>=expiresAt,state=x.scanned_at?'Scanned':isOutdated?'Outdated':x.production_plan_id?'Allocated':'Available';let scanTime='—';if(x.scanned_at){const d=new Date(x.scanned_at);scanTime=Number.isNaN(d.getTime())?'—':new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true}).format(d)+' IST';}return '<tr class="'+(x.scanned_at?'target-serial-scanned':isOutdated?'target-serial-outdated':x.production_plan_id?'target-serial-allocated':'target-serial-available')+'"><td>'+(i+1)+'</td><td><strong>'+esc(x.serial_number)+'</strong></td><td><span class="pill '+(x.scanned_at?'target-pill-scanned':isOutdated?'target-pill-outdated':x.production_plan_id?'target-pill-allocated':'target-pill-available')+'">'+state+'</span></td><td>'+esc(scanTime)+'</td><td>'+esc(p?(p.line+' · '+(p.model||p.product)+' · '+p.date):'—')+'</td></tr>';}).join('')||'<tr><td colspan="5" class="sub">No matching serials.</td></tr>';document.getElementById('targetDetailCount').textContent=rows.length+' shown';};
  window.pmCloseTargetPlanDetail=function(){document.getElementById('targetPlanDetailOverlay')?.classList.remove('open');document.body.style.overflow='';};
- window.pmEditTargetPlan=async function(id){
+ window.pmEditTargetPlan=function(id){
   const p=targetPlans.find(x=>x.id===id);if(!p||!window.pmIsSuperAdmin)return;
-  const name=window.prompt('Target Plan Batch Number',p.name||'');if(name===null)return;
-  const brand=window.prompt('Brand',p.brand_name||'');if(brand===null)return;
-  const product=window.prompt('Product',p.product_name||'');if(product===null)return;
-  const model=window.prompt('Model Number',p.model_number||'');if(model===null)return;
-  try{
-   const result=await db().from('pm_target_plans').update({
-    name:name.trim(),brand_name:brand.trim(),product_name:product.trim(),model_number:model.trim(),updated_at:new Date().toISOString()
-   }).eq('id',id);
-   if(result.error)throw result.error;
-   await load();
-   toast('Target Plan details updated.');
-  }catch(error){toast('Could not update Target Plan: '+error.message);}
+  document.getElementById('pmTargetEditOverlay')?.remove();
+  const planRows=targetSerials.filter(x=>x.target_plan_id===id),scannedCount=planRows.filter(x=>x.scanned_at).length,allocatedCount=planRows.filter(x=>x.production_plan_id&&!x.scanned_at).length;
+  const overlay=document.createElement('div');overlay.id='pmTargetEditOverlay';overlay.className='pm-target-edit-overlay';
+  overlay.innerHTML='<div class="pm-target-edit-dialog" role="dialog" aria-modal="true" aria-labelledby="pmTargetEditTitle">'+
+   '<div class="pm-target-edit-head"><div><h2 id="pmTargetEditTitle">Edit Target Plan</h2><p>Update batch details or add another QR serial PDF.</p></div><button type="button" class="btn" data-close>Close ×</button></div>'+
+   '<div class="pm-target-edit-grid">'+
+   '<label>Target Plan Batch Number<input id="pmTargetEditName" class="input" value="'+esc(p.name||'')+'"></label>'+
+   '<label>Brand<input id="pmTargetEditBrand" class="input" value="'+esc(p.brand_name||'')+'"></label>'+
+   '<label>Product<input id="pmTargetEditProduct" class="input" value="'+esc(p.product_name||'')+'"></label>'+
+   '<label>Model Number<input id="pmTargetEditModel" class="input" value="'+esc(p.model_number||'')+'"></label>'+
+   '<label class="pm-target-edit-file">Add QR serial PDF (optional)<input id="pmTargetEditPdf" class="input" type="file" accept="application/pdf"><small>New serials are added to this plan. Existing and scanned serials are kept.</small></label>'+
+   '</div><div class="pm-target-edit-summary"><b>Current total:</b> '+planRows.length.toLocaleString()+' serials <span>·</span> <b>Allocated:</b> '+allocatedCount.toLocaleString()+' <span>·</span> <b>Scanned:</b> '+scannedCount.toLocaleString()+'</div>'+
+   '<div class="pm-target-edit-error" id="pmTargetEditError" role="alert" hidden></div>'+
+   '<div class="pm-target-edit-actions"><button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn primary" id="pmTargetEditSave">Save Changes</button></div></div>';
+  document.body.appendChild(overlay);document.body.style.overflow='hidden';
+  let busy=false;
+  const close=()=>{if(busy)return;overlay.remove();document.body.style.overflow='';};
+  overlay.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',close));
+  overlay.addEventListener('click',e=>{if(e.target===overlay)close();});
+  const save=overlay.querySelector('#pmTargetEditSave'),error=overlay.querySelector('#pmTargetEditError');
+  save.addEventListener('click',async()=>{
+   if(busy)return;
+   const val=k=>overlay.querySelector('#pmTargetEdit'+k).value.trim();
+   const name=val('Name'),brand=val('Brand'),product=val('Product'),model=val('Model'),file=overlay.querySelector('#pmTargetEditPdf').files?.[0];
+   if(!name||!brand||!product||!model){error.hidden=false;error.textContent='Please complete the batch number, brand, product and model number.';return;}
+   busy=true;save.disabled=true;save.textContent='Saving…';error.hidden=true;
+   try{
+    let clean=[],duplicates=0,message='Target Plan details updated.';
+    // Read and check the PDF first, so an unreadable file changes nothing.
+    if(file){
+     const expiresAt=new Date(p.created_at);expiresAt.setUTCMonth(expiresAt.getUTCMonth()+2);
+     if(Date.now()>=expiresAt.getTime())throw new Error('This Target Plan is more than two months old, so new serials would be outdated immediately. Create a new Target Plan for this PDF.');
+     if(!window.pdfjsLib||!window.jsQR)throw new Error('PDF / QR libraries did not load. Refresh and retry.');
+     pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+     const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise,found=new Map();
+     // Same supplier layout and serial format as the Create Target Plan import.
+     for(let n=1;n<=pdf.numPages;n++){
+      const page=await pdf.getPage(n),viewport=page.getViewport({scale:6}),canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});
+      canvas.width=viewport.width;canvas.height=viewport.height;await page.render({canvasContext:ctx,viewport}).promise;
+      const colWidth=Math.floor(canvas.width/4);
+      for(let col=0;col<4;col++){
+       const left=Math.max(0,Math.floor(col*colWidth+colWidth*.025)),right=Math.min(canvas.width,Math.floor((col+1)*colWidth-colWidth*.025));
+       const part=ctx.getImageData(left,0,right-left,canvas.height),qr=jsQR(part.data,part.width,part.height,{inversionAttempts:'attemptBoth'});
+       const serial=qr?.data?.trim().split('/')[0].trim();
+       if(serial)found.set(serial.toUpperCase(),serial);
+      }
+      save.textContent='Reading page '+n+' / '+pdf.numPages+' · '+found.size+' serials';
+     }
+     if(!found.size)throw new Error('No QR serials were found in this PDF. Nothing was saved.');
+     const serials=[...found.values()],seen=new Set();
+     for(let i=0;i<serials.length;i+=300){const q=await db().from('pm_target_serials').select('serial_number').in('serial_number',serials.slice(i,i+300));if(q.error)throw q.error;(q.data||[]).forEach(x=>seen.add(String(x.serial_number).toUpperCase()));}
+     clean=serials.filter(x=>!seen.has(x.toUpperCase()));duplicates=serials.length-clean.length;
+     save.textContent='Saving…';
+    }
+    // Save details before adding serials: this also confirms the account may edit the plan.
+    const update=await db().from('pm_target_plans').update({name,brand_name:brand,product_name:product,model_number:model,updated_at:new Date().toISOString()}).eq('id',id).select('id');if(update.error)throw update.error;
+    if(!update.data?.length)throw new Error('Your account does not have permission to edit this Target Plan. Nothing was saved.');
+    if(clean.length){
+     for(let i=0;i<clean.length;i+=300){const q=await db().from('pm_target_serials').insert(clean.slice(i,i+300).map(serial_number=>({target_plan_id:id,serial_number})));if(q.error)throw new Error((i?i+' serials were added before this error; choose the same PDF again to add the rest. ':'')+q.error.message);}
+     const total=await db().from('pm_target_plans').update({source_filename:(p.source_filename?p.source_filename+'; ':'')+file.name,total_serials:planRows.length+clean.length}).eq('id',id);if(total.error)console.warn('Target Plan total was not updated',total.error);
+    }
+    if(file)message='Added '+clean.length+' new serials. '+duplicates+' already-imported serials skipped.';
+    await load();busy=false;close();toast(message);
+   }catch(e){
+    error.hidden=false;error.textContent='Update failed: '+e.message;
+   }finally{busy=false;save.disabled=false;save.textContent='Save Changes';}
+  });
  };
 
 var pmReworkProblemTypes=window.pmReworkProblemTypes||[],pmReworkComponents=window.pmReworkComponents||[],pmReworkOperators=window.pmReworkOperators||[],pmReworkLookupsLoaded=false;
