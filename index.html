@@ -5112,37 +5112,6 @@ window.toggleReworkMaster=toggleReworkMaster;
 window.pmLoadReworkLookups=pmLoadReworkLookups;
 
 
-ile" accept="application/pdf"><small>New unique serials will be appended. Existing and scanned serials will be preserved.</small></label>'+
-   '</div><div class="pm-target-edit-summary"><b>Current total:</b> '+Number(p.total_serials||0).toLocaleString()+' serials <span>·</span> <b>Allocated:</b> '+Number(p.allocated_count||0).toLocaleString()+' <span>·</span> <b>Scanned:</b> '+Number(p.scanned_count||0).toLocaleString()+'</div>'+
-   '<div class="pm-target-edit-error" id="pmTargetEditError" hidden></div>'+
-   '<div class="pm-target-edit-actions"><button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn primary" id="pmTargetEditSave">Save Changes</button></div></div>';
-  document.body.appendChild(overlay);document.body.style.overflow='hidden';
-  const close=()=>{overlay.remove();document.body.style.overflow='';};
-  overlay.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',close));
-  overlay.addEventListener('click',e=>{if(e.target===overlay)close();});
-  const save=overlay.querySelector('#pmTargetEditSave'),error=overlay.querySelector('#pmTargetEditError');
-  save.addEventListener('click',async()=>{
-   const name=overlay.querySelector('#pmTargetEditName').value.trim(),brand=overlay.querySelector('#pmTargetEditBrand').value.trim(),product=overlay.querySelector('#pmTargetEditProduct').value.trim(),model=overlay.querySelector('#pmTargetEditModel').value.trim(),file=overlay.querySelector('#pmTargetEditPdf').files?.[0];
-   if(!name||!brand||!product||!model){error.hidden=false;error.textContent='Please complete the batch number, brand, product and model number.';return;}
-   save.disabled=true;save.textContent='Saving…';error.hidden=true;
-   try{
-    const update=await db().from('pm_target_plans').update({name,brand_name:brand,product_name:product,model_number:model,updated_at:new Date().toISOString()}).eq('id',id);if(update.error)throw update.error;
-    let added=0,duplicates=0;
-    if(file){
-     if(!window.pdfjsLib||!window.jsQR)throw new Error('PDF / QR libraries did not load. Refresh and retry.');
-     pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-     const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise,found=new Set();
-     for(let n=1;n<=pdf.numPages;n++){const page=await pdf.getPage(n),viewport=page.getViewport({scale:6}),canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});canvas.width=viewport.width;canvas.height=viewport.height;await page.render({canvasContext:ctx,viewport}).promise;const colWidth=Math.floor(canvas.width/4);for(let col=0;col<4;col++){const left=Math.max(0,Math.floor(col*colWidth+colWidth*.025)),right=Math.min(canvas.width,Math.floor((col+1)*colWidth-colWidth*.025)),part=ctx.getImageData(left,0,right-left,canvas.height),qr=jsQR(part.data,part.width,part.height,{inversionAttempts:'attemptBoth'});if(qr?.data?.trim()){const serial=qr.data.trim().split('/')[0].replace(/\\s+/g,'');if(serial)found.add(serial);}}}
-     const serials=[...found],existing=[];for(let i=0;i<serials.length;i+=300){const q=await db().from('pm_target_serials').select('serial_number').in('serial_number',serials.slice(i,i+300));if(q.error)throw q.error;existing.push(...(q.data||[]));}
-     const seen=new Set(existing.map(x=>String(x.serial_number).toUpperCase())),clean=serials.filter(x=>!seen.has(x.toUpperCase()));duplicates=serials.length-clean.length;
-     for(let i=0;i<clean.length;i+=300){const q=await db().from('pm_target_serials').insert(clean.slice(i,i+300).map(serial_number=>({target_plan_id:id,serial_number})));if(q.error)throw q.error;}
-     added=clean.length;
-     const upd=await db().from('pm_target_plans').update({source_filename:(p.source_filename?p.source_filename+'; ':'')+file.name,total_serials:Number(p.total_serials||0)+added,updated_at:new Date().toISOString()}).eq('id',id);if(upd.error)throw upd.error;
-    }
-    await load();close();alert('Target Plan updated successfully.'+(file?' Added '+added+' new serials; '+duplicates+' duplicates skipped.':''));
-   }catch(e){error.hidden=false;error.textContent='Update failed: '+e.message;save.disabled=false;save.textContent='Save Changes';}
-  });
- };
  window.pmAdminDeleteTargetPlan=async function(id){if(!window.pmIsSuperAdmin)return;if(!confirm('Delete this Target Plan? Only plans with no allocated or scanned serials can be deleted.'))return;try{const r=await db().rpc('pm_admin_delete_target_plan',{p_id:id});if(r.error)throw r.error;await load();alert('Target Plan deleted.');}catch(e){alert('Delete failed: '+e.message);}};
  window.pmAdminDeleteProductionPlan=async function(id){if(!window.pmIsSuperAdmin)return;if(!confirm('Delete this Production Plan? Scanned production history is protected.'))return;try{const r=await db().rpc('pm_admin_delete_production_plan',{p_id:id});if(r.error)throw r.error;await pmReloadProductionData();await load();alert('Production Plan deleted. Unscanned serials were returned to their Target Plan.');}catch(e){alert('Delete failed: '+e.message);}};
  window.pmAllocateTargetPlan=async function(id){const planId=$('alloc_'+id)?.value;if(!planId)return alert('Select a published Daily Production Plan.');try{const res=await db().from('pm_target_serials').update({production_plan_id:planId}).eq('target_plan_id',id).is('production_plan_id',null).select('id');if(res.error)throw res.error;await load();alert('Allocated '+(res.data||[]).length+' serials to the selected Daily Production Plan.');}catch(e){alert('Allocation failed: '+e.message);}};
