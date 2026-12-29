@@ -4257,6 +4257,7 @@ initializeTodayDateFilters();syncAll();requestAnimationFrame(()=>{renderOverview
       window.pmCurrentRole=profile.role||'operator';
       window.pmCurrentUserId=user.id;
       appAuthorized=true;
+      window.pmAppAuthorized=true;
       root.hidden=true;
       document.body.classList.remove('pm-auth-pending');
 
@@ -4472,6 +4473,17 @@ let targetPlans=[],targetSerials=[];
   const progress=$('operatorQrProgress');if(progress){const id=select?.value;const p=plans.find(x=>x.id===id);const rows=targetSerials.filter(x=>x.production_plan_id===id);progress.textContent=p?'QR target progress: '+rows.filter(x=>x.scanned_at).length+' / '+rows.length+' serials scanned · Daily plan quantity: '+p.qty:'';}
  }
  window.pmRefreshTargetPlans=load;
+ // Authentication can restore a saved session while this script is still being parsed.
+ // If the user landed directly on Target Plans, run the authenticated refresh once
+ // this module has registered its loader.
+ window.pmTargetPlansModuleReady=true;
+ if(window.pmAppAuthorized&&!$('targetPlans')?.classList.contains('hidden')){
+  window.pmRefreshTargetPlans().catch(function(error){
+   console.error('Target Plans module-ready refresh failed',error);
+   const status=$('targetPlanImportStatus');
+   if(status)status.textContent='Target Plan data unavailable: '+error.message;
+  });
+ }
  window.pmImportTargetPdf=async function(){
   const file=$('targetPlanPdf')?.files?.[0],name=$('targetPlanName')?.value.trim()||file?.name||'';if(!file)return alert('Choose a PDF file first.');if(!name)return alert('Enter a Target Plan name.');
   const btn=$('targetPlanImportBtn'),status=$('targetPlanImportStatus');btn.disabled=true;status.textContent='Reading PDF and extracting QR codes…';
