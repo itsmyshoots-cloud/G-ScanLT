@@ -2491,11 +2491,11 @@ function renderOperator(){
 function pmRenderOperatorLive(){
   var select=document.getElementById('operatorQrPlan'),id=select&&select.value,p=plans.find(function(x){return x.id===id;});
   var meta=document.getElementById('operatorLivePlanMeta');if(meta)meta.textContent=p?p.line+' · '+p.brand+' · '+p.product+' · '+p.model+' · '+p.date+' · '+p.shift+' · '+formatTime12(p.start)+'–'+formatTime12(p.end):'Select a production plan to begin scanning.';
-  var rows=(window.pmOperatorScanRows||[]).filter(function(x){return x.planId===id;});
-  var scanned=p?Number(p.actual)||0:0,qty=p?Number(p.qty)||0:0,remaining=Math.max(0,qty-scanned),pct=qty?Math.min(100,Math.round(scanned/qty*100)):0;
+  var rows=(window.pmTargetSerialRows||[]).filter(function(x){return x.production_plan_id===id&&x.scanned_at;}).sort(function(a,b){return new Date(a.scanned_at)-new Date(b.scanned_at);});
+  var scanned=rows.length,qty=p?Number(p.qty)||0:0,remaining=Math.max(0,qty-scanned),pct=qty?Math.min(100,Math.round(scanned/qty*100)):0;
   [['operatorPlanQty',qty],['operatorScannedQty',scanned],['operatorRemainingQty',remaining],['operatorProgressPct',pct+'%']].forEach(function(pair){var el=document.getElementById(pair[0]);if(el)el.textContent=pair[1];});
   var bar=document.getElementById('operatorProgressBar');if(bar)bar.style.width=pct+'%';
-  var host=document.getElementById('operatorRecentRows');if(host)host.innerHTML=rows.slice(-20).reverse().map(function(x){return '<tr><td><strong>'+escapeHtml(x.serial)+'</strong></td><td>'+escapeHtml(x.time)+'</td><td><span class="pill" style="background:#e8f7ef;color:#16865d">Accepted</span></td></tr>';}).join('')||'<tr><td colspan="3" class="sub">No scans yet.</td></tr>';
+  var host=document.getElementById('operatorRecentRows');if(host)host.innerHTML=rows.slice(-20).reverse().map(function(x){return '<tr><td><strong>'+escapeHtml(x.serial_number)+'</strong></td><td>'+escapeHtml(new Date(x.scanned_at).toLocaleTimeString())+'</td><td><span class="pill" style="background:#e8f7ef;color:#16865d">Accepted</span></td></tr>';}).join('')||'<tr><td colspan="3" class="sub">No scans yet.</td></tr>';
   var count=document.getElementById('operatorRecentCount');if(count)count.textContent=rows.length+' scans';
   var input=document.getElementById('operatorQrSerial');if(input&&document.getElementById('operator').classList.contains('hidden')===false)setTimeout(function(){input.focus();},30);
 }
@@ -4254,7 +4254,7 @@ let targetPlans=[],targetSerials=[];
   try{
    const p=await db().from('pm_target_plans').select('*').order('created_at',{ascending:false});
    if(p.error)throw p.error;const allSerials=[];for(let from=0;;from+=500){const page=await db().from('pm_target_serials').select('id,target_plan_id,serial_number,production_plan_id,scanned_at,created_at').order('created_at',{ascending:false}).range(from,from+499);if(page.error)throw page.error;allSerials.push(...(page.data||[]));if(!page.data||page.data.length<500)break;}
-   targetPlans=p.data||[];targetSerials=allSerials;render();
+   targetPlans=p.data||[];targetSerials=allSerials;window.pmTargetSerialRows=allSerials;render();
   }catch(e){if($('targetPlanImportStatus'))$('targetPlanImportStatus').textContent='Target Plan data unavailable: '+e.message;}
  }
  function render(){
