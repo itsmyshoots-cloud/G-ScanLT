@@ -2443,6 +2443,7 @@ function showPage(page){
   var labels={overview:'Overview',plans:'Production Plans',targetPlans:'Target Plans',operator:'Operator Workspace',reports:'Production Reports',rework:'Rework Workspace'};
   var crumb=document.getElementById('crumb');if(crumb)crumb.textContent=labels[page]||page;
   if(page==='plans')renderPlans();
+  if(page==='targetPlans'&&window.pmRefreshTargetPlanCatalog){window.pmRefreshTargetPlanCatalog('').catch(function(error){console.error('Target Plans refresh failed',error);});}
   if(page==='operator')renderOperator();
   if(page==='rework')renderRework();
   if(page==='overview'){requestAnimationFrame(renderOverviewChart);setTimeout(renderOverviewChart,80);}
