@@ -2547,11 +2547,11 @@ function openExecution(id){
     '<div class="detailbox"><div class="klabel">Accepted · Rejected</div><div class="num">'+(p.actual-p.rejection)+' · '+p.rejection+'</div></div></div>'+
     '<div class="paneltitle"><h3>Hourly Production Entries</h3><span>'+(admin?'Saved hours may be corrected by Admin or Super Admin':'Saved hours are locked after submission')+'</span></div>'+
     '<div class="hourgrid">'+hourCards(p)+'</div>'+
-    '<div class="paneltitle" style="margin-top:18px"><h3>Shift Closing</h3><span>'+(allRecorded?'All scheduled hourly intervals completed':'Record every scheduled interval to enable closing')+'</span></div>'+
+    '<div class="paneltitle" style="margin-top:18px"><h3>Shift Closing</h3><span>'+(allRecorded?'All scheduled hourly intervals completed':'You can close at any time; unrecorded hours count as zero actual')+'</span></div>'+
     '<div class="detailgrid"><div class="detailbox"><div class="klabel">Total actual</div><div class="num">'+p.actual+'</div></div>'+
     '<div class="detailbox"><div class="klabel">Total rejected</div><div class="num">'+p.rejection+'</div></div>'+
     '<div class="detailbox"><div class="klabel">Accepted</div><div class="num">'+(p.actual-p.rejection)+'</div></div></div>'+
-    '<div class="modalactions"><button class="btn primary" '+(allRecorded&&p.status!=='Completed'?'':'disabled')+' onclick="closeShift(\''+safeId+'\')">Close Shift</button></div></div>';
+    '<div class="modalactions"><button class="btn primary" '+(p.status==='Published'?'':'disabled')+' onclick="closeShift(\''+safeId+'\')">Close Shift</button></div></div>';
   var host=document.getElementById('execution');host.innerHTML=content;host.classList.remove('hidden');
   host.scrollIntoView({behavior:'smooth',block:'start'});
 }
@@ -2758,8 +2758,7 @@ async function submitHour(id,h){
 function pmOpenShiftCloseReview(id){
  var p=plans.find(function(x){return String(x.id)===String(id);});if(!p)return;
  var t=planHourTargets(p),e=p.entries||[],labels=p.hourLabels||timeSlots(p.start,p.end,p.breakTimes||[]);
- if(t.some(function(_,i){return !isHourlyEntrySaved(e[i]);}))return toast('Record every scheduled hour before closing.');
- var rows=t.map(function(v,i){var actual=Number(e[i].actual)||0,shortage=Math.max(0,v-actual);return '<tr><td>'+escapeHtml(labels[i])+'</td><td>'+v+'</td><td>'+actual+'</td><td>'+shortage+'</td><td><input type="number" min="0" max="'+actual+'" value="0" data-rework="'+i+'" style="width:80px"></td><td>'+(shortage?'<input data-shortage="'+i+'" placeholder="Reason for shortage" style="min-width:180px">':'—')+'</td></tr>';}).join('');
+ var rows=t.map(function(v,i){var entry=e[i]||{},saved=isHourlyEntrySaved(entry),actual=saved?(Number(entry.actual)||0):0,shortage=Math.max(0,v-actual);return '<tr><td>'+escapeHtml(labels[i])+(saved?'':' <span style="color:#b9770e;font-size:10px">Not recorded · closed early</span>')+'</td><td>'+v+'</td><td>'+actual+'</td><td>'+shortage+'</td><td><input type="number" min="0" max="'+actual+'" value="0" data-rework="'+i+'" style="width:80px" '+(actual?'':'disabled')+'></td><td>'+(shortage?'<input data-shortage="'+i+'" placeholder="Reason for shortage" style="min-width:180px">':'—')+'</td></tr>';}).join('');
  var overlay=document.createElement('div');overlay.id='pmShiftCloseReview';overlay.style.cssText='position:fixed;inset:0;z-index:100080;background:#0f172a99;display:flex;align-items:center;justify-content:center;padding:16px';
  overlay.innerHTML='<section role="dialog" aria-modal="true" style="background:white;border-radius:16px;width:min(1100px,96vw);max-height:90vh;overflow:auto;padding:22px"><h2>End of Shift Review</h2><p>'+escapeHtml(p.line+' · '+p.product+' · '+p.model+' · '+p.date+' · '+p.shift)+'</p><div style="overflow:auto"><table class="data-table" style="width:100%;min-width:800px"><thead><tr><th>Hour</th><th>Planned</th><th>Actual</th><th>Shortage</th><th>Rework qty</th><th>Shortage remark</th></tr></thead><tbody>'+rows+'</tbody></table></div><div class="modalactions"><button class="btn" data-cancel>Cancel</button><button class="btn primary" data-confirm>Confirm End Shift</button></div></section>';
  document.body.appendChild(overlay);overlay.querySelector('[data-cancel]').onclick=function(){overlay.remove();};overlay.onclick=function(ev){if(ev.target===overlay)overlay.remove();};
@@ -2770,7 +2769,7 @@ async function closeShift(id,overlay){
  if(!overlay){pmOpenShiftCloseReview(id);return;}
  var p=plans.find(function(x){return String(x.id)===String(id);});if(!p)return;
  var t=planHourTargets(p),e=p.entries||[],details=t.map(function(v,i){return {hour_index:i,rework_qty:Number(overlay.querySelector('[data-rework="'+i+'"]').value||0),shortage_remark:overlay.querySelector('[data-shortage="'+i+'"]')?.value.trim()||''};});
- for(var i=0;i<details.length;i++){var actual=Number(e[i].actual)||0,shortage=Math.max(0,t[i]-actual);if(!Number.isInteger(details[i].rework_qty)||details[i].rework_qty<0||details[i].rework_qty>actual)return toast('Rework quantity cannot exceed actual quantity.');if(shortage&&!details[i].shortage_remark)return toast('Enter a remark for every hourly shortage.');}
+ for(var i=0;i<details.length;i++){var entry=e[i]||{},actual=isHourlyEntrySaved(entry)?(Number(entry.actual)||0):0,shortage=Math.max(0,t[i]-actual);if(!Number.isInteger(details[i].rework_qty)||details[i].rework_qty<0||details[i].rework_qty>actual)return toast('Rework quantity cannot exceed actual quantity.');if(shortage&&!details[i].shortage_remark)return toast('Enter a remark for every hourly shortage.');}
  var btn=overlay.querySelector('[data-confirm]');btn.disabled=true;btn.textContent='Closing…';
  try{
   var allocation=await pmRequireDb().from('pm_target_serials').select('id,scanned_at').eq('production_plan_id',id);if(allocation.error)throw allocation.error;
