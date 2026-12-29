@@ -3029,6 +3029,7 @@ function planForm(p=null){
     '</div><div class="plan-form-footer"><button class="btn" type="button" onclick="closePlanModal()">Cancel</button><button class="btn primary" type="button" onclick="savePlan()">'+(p?'Save changes':'Save plan')+'</button></div></div>';
 
   pmPopulateProductionTargetPlans(p?.targetPlanId||'');
+  window.pmRefreshTargetPlanCatalog?.(p?.targetPlanId||'').catch(function(e){console.warn('Target Plan refresh failed',e);});
   document.querySelectorAll('.targetqty').forEach(function(x){x.addEventListener('input',updatePlanTotal);});
   updatePlanTotal();modal.classList.remove('hidden');
 }
@@ -3113,7 +3114,7 @@ async function savePlan(){
     });
     if(result.error)throw result.error;
     var savedId=result.data;
-    if(savedId){const allocation=await db.from('pm_target_serials').update({production_plan_id:savedId}).eq('target_plan_id',targetPlanId).is('production_plan_id',null).limit(qty).select('id');if(allocation.error)throw allocation.error;if((allocation.data||[]).length<qty)throw new Error('Plan saved but serial allocation was incomplete.');}
+    if(savedId){const allocation=await db.rpc('pm_allocate_target_serials',{p_target_plan_id:targetPlanId,p_production_plan_id:savedId,p_quantity:qty});if(allocation.error)throw allocation.error;if(Number(allocation.data)!==qty)throw new Error('Serial allocation count did not match the production plan quantity.');}
     editingPlanId=null;closePlanModal();
     await pmReloadProductionData();toast('Production plan saved and serials allocated');
     if(savedId)document.getElementById('plans')?.scrollIntoView({behavior:'smooth',block:'start'});
@@ -4259,6 +4260,7 @@ initializeTodayDateFilters();syncAll();requestAnimationFrame(()=>{renderOverview
  window.pmAddTargetCatalog=async function(kind){const titles={brand:'brand',product:'product',model:'model number'};const box=$('targetAdd'+kind[0].toUpperCase()+kind.slice(1)),input=box?.querySelector('input'),value=input?.value||'';if(!value.trim()){input?.focus();return;}const name=value.trim();const btn=box.querySelector('.btn.primary');if(btn)btn.disabled=true;try{const table=kind==='brand'?'pm_brands':kind==='product'?'pm_products':'pm_models',column=kind==='model'?'model_number':'name';const found=await db().from(table).select('id,'+column).ilike(column,name).maybeSingle();if(found.error)throw found.error;let row=found.data;if(!row){const payload=kind==='brand'?{name,created_by:window.pmCurrentUserId||null}:kind==='product'?{name,brand_id:null,created_by:window.pmCurrentUserId||null}:{model_number:name,product_id:null,created_by:window.pmCurrentUserId||null};const added=await db().from(table).insert(payload).select('id,'+column).single();if(added.error)throw added.error;row=added.data;}await pmReloadProductionData();pmFillTargetCatalogs();const id=kind==='brand'?'targetPlanBrand':kind==='product'?'targetPlanProduct':'targetPlanModel';$(id).value=row[column];pmHideTargetCatalogAdd(kind);toast(titles[kind]+' selected.');}catch(e){toast('Could not add '+titles[kind]+': '+e.message);}finally{if(btn)btn.disabled=false;}};
 
  window.pmPopulateProductionTargetPlans=function(selected){const el=$('ptargetplan');if(!el)return;const a=window.pmTargetPlanCatalog||[];el.innerHTML='<option value="">Select available Target Plan</option>'+a.filter(x=>x.available_serials>0).map(x=>'<option value="'+esc(x.id)+'" data-brand="'+esc(x.brand_name)+'" data-product="'+esc(x.product_name)+'" data-model="'+esc(x.model_number)+'" '+(x.id===selected?'selected':'')+'>'+esc(x.name)+' · '+esc(x.brand_name)+' / '+esc(x.product_name)+' / '+esc(x.model_number)+' · '+x.available_serials+' available</option>').join('');if(selected)el.value=selected;window.pmSyncSelectedTargetPlan();};
+ window.pmRefreshTargetPlanCatalog=async function(selected){await load();window.pmPopulateProductionTargetPlans(selected||'');};
  window.pmSyncSelectedTargetPlan=function(){const o=$('ptargetplan')?.selectedOptions?.[0];['pbrand','pproduct','pmodel'].forEach((id,i)=>{const e=$(id);if(e)e.value=o?.dataset[['brand','product','model'][i]]||'';});const info=$('ptargetplanInfo');if(info)info.textContent=o?.value?((window.pmTargetPlanCatalog||[]).find(x=>x.id===o.value)?.available_serials||0)+' unallocated serials available':'Choose a Target Plan to load product details.';};
 let targetPlans=[],targetSerials=[];
  const db=()=>pmRequireDb();
