@@ -2444,6 +2444,7 @@ function showPage(page){
   var crumb=document.getElementById('crumb');if(crumb)crumb.textContent=labels[page]||page;
   if(page==='plans')renderPlans();
   if(page==='targetPlans'&&window.pmRefreshTargetPlanCatalog){window.pmRefreshTargetPlanCatalog('').catch(function(error){console.error('Target Plans refresh failed',error);});}
+  if(page==='reports')renderReports();
   if(page==='operator')renderOperator();
   if(page==='rework')renderRework();
   if(page==='overview'){requestAnimationFrame(renderOverviewChart);setTimeout(renderOverviewChart,80);}
