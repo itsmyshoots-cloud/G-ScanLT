@@ -2151,16 +2151,19 @@ html,body{max-width:100%;overflow-x:hidden}
 </div></section>
 <section id="plans" class="page hidden"><div class="pagehead"><div><h1>Production Plans</h1><div class="sub">Create, publish and monitor production plans</div></div><div class="filters"><button class="btn primary" onclick="openPlanModal()">＋ Create plan</button></div></div><div class="filters" style="margin-bottom:16px"><select class="select"><option>All plan status</option><option>Draft</option><option>Published</option><option>Completed</option></select><select class="select"><option>All lines</option><option>Line 1</option><option>Line 2</option><option>Line 3</option></select><input class="input" type="date" value="2026-11-19"/></div><div class="planlist" id="planlist"></div>
 </section>
-<section id="targetPlans" class="page hidden"><div class="pagehead"><div><h1>Target Plans</h1><div class="sub">Import QR serials, validate duplicates and allocate them to daily production plans.</div></div></div><div class="panel" id="targetPlanPanel" style="margin-top:18px">
- <div class="paneltitle"><div><h3>Target Plans · QR Serial Register</h3><span>Import a PDF containing product QR codes, validate duplicates and allocate serials to daily production plans.</span></div><span class="pill">Preview feature</span></div>
- <div class="filters" style="align-items:end">
-  <label class="field" style="flex:1;min-width:220px"><span>Target plan name</span><input class="input" id="targetPlanName" placeholder="e.g. Mixer Batch · January"/></label>
-  <label class="field" style="flex:1;min-width:220px"><span>PDF file</span><input class="input" id="targetPlanPdf" type="file" accept="application/pdf"/></label>
-  <button class="btn primary" id="targetPlanImportBtn" type="button" onclick="pmImportTargetPdf()">Extract QR codes</button>
- </div>
- <div id="targetPlanImportStatus" class="sub" style="margin-top:10px">PDF pages are rendered in-browser and QR codes are extracted locally before saving serials.</div>
- <div id="targetPlanList" style="margin-top:14px"></div>
-</div></div></section>
+<section id="targetPlans" class="page hidden">
+ <div class="pagehead"><div><h1>Target Plans</h1><div class="sub">Create product target plans and register QR serial numbers.</div></div><button class="btn primary" type="button" onclick="pmToggleTargetForm()">＋ Create Target Plan</button></div>
+ <div class="panel hidden" id="targetPlanCreatePanel" style="margin-bottom:18px"><div class="paneltitle"><h3>New Target Plan</h3><span>Product details and QR serial PDF</span></div>
+ <div class="formgrid">
+ <div class="field"><label>Target Plan name</label><input class="input" id="targetPlanName" placeholder="e.g. Mixer Batch · January"/></div>
+ <div class="field"><label>Brand</label><input class="input" id="targetPlanBrand" placeholder="Brand"/></div>
+ <div class="field"><label>Product</label><input class="input" id="targetPlanProduct" placeholder="Product"/></div>
+ <div class="field"><label>Model number</label><input class="input" id="targetPlanModel" placeholder="Model number"/></div>
+ <div class="field"><label>QR serial PDF</label><input class="input" id="targetPlanPdf" type="file" accept="application/pdf"/></div></div>
+ <div class="filters" style="justify-content:flex-end;margin-top:14px"><button class="btn" onclick="pmToggleTargetForm(false)">Cancel</button><button class="btn primary" id="targetPlanImportBtn" type="button" onclick="pmImportTargetPdf()">Create Target Plan &amp; Import QR</button></div>
+ <div id="targetPlanImportStatus" class="sub" style="margin-top:10px">Choose product details and a PDF containing QR serials.</div></div>
+ <div class="panel"><div class="paneltitle"><div><h3>Available Target Plans</h3><span>Select one when creating a Production Plan.</span></div><span id="targetPlanCount" class="pill">0 plans</span></div><div id="targetPlanList"></div></div>
+</section>
 <section id="operator" class="page hidden"><div class="pagehead"><div><h1>Operator Workspace</h1><div class="sub">Select an active plan to record hourly production</div></div></div><div class="planlist" id="operatorplans"></div><div class="panel" id="operatorQrPanel" style="margin-top:16px"><div class="paneltitle"><h3>Target Plan QR Scan</h3><span>Only serials allocated to the selected published plan are accepted.</span></div><div class="filters"><select class="select" id="operatorQrPlan"></select><input class="input" id="operatorQrSerial" placeholder="Scan / enter serial number" autocomplete="off"/><button class="btn primary" type="button" onclick="pmSubmitTargetScan()">Validate &amp; record</button></div><div id="operatorQrFeedback" class="sub" style="margin-top:10px"></div><div id="operatorQrProgress" class="sub"></div></div><div id="execution" class="hidden" style="margin-top:18px"></div></section>
 <section id="reports" class="page hidden">
 <div class="pagehead report-pagehead">
@@ -2950,9 +2953,10 @@ function planForm(p=null){
       '<div class="field"><label for="pdate">Production date</label><input id="pdate" type="date" value="'+escapeHtml(p?.date||todayLocalDate())+'" required/></div>'+
       '<div class="field"><label for="pshift">Shift</label><select id="pshift" required>'+['Shift 1','Shift 2','Shift 3'].map(function(x){return '<option '+(p?.shift===x?'selected':'')+'>'+x+'</option>';}).join('')+'</select></div>'+
       '<div class="field"><label for="pline">Production line</label><select id="pline" required>'+['Line 1','Line 2','Line 3'].map(function(x){return '<option '+(p?.line===x?'selected':'')+'>'+x+'</option>';}).join('')+'</select></div>'+
-      '<div class="field"><label for="pbrand">Brand</label><div class="catalog-input-shell"><div class="select-action-wrap"><input id="pbrand" class="select catalog-autocomplete" placeholder="Search or select brand" autocomplete="off" value="'+escapeHtml(p?.brand||'')+'" required/><button class="select-add" type="button" title="Add brand" aria-label="Add brand" onclick="addBrandInline()">＋</button></div><div id="pbrandMenu" class="catalog-suggestion-menu hidden" role="listbox"></div></div></div>'+
-      '<div class="field"><label for="pproduct">Product</label><div class="catalog-input-shell"><div class="select-action-wrap"><input id="pproduct" class="select catalog-autocomplete" placeholder="Search or select product" autocomplete="off" value="'+escapeHtml(p?.product||'')+'" required/><button class="select-add" type="button" title="Add product" aria-label="Add product" onclick="addProductInline()">＋</button></div><div id="pproductMenu" class="catalog-suggestion-menu hidden" role="listbox"></div></div></div>'+
-      '<div class="field"><label for="pmodel">Model number</label><div class="catalog-input-shell"><div class="select-action-wrap"><input id="pmodel" class="select catalog-autocomplete" placeholder="Search or select model number" autocomplete="off" value="'+escapeHtml(p?.model||'')+'" required/><button class="select-add" type="button" title="Add model number" aria-label="Add model number" onclick="addModelInline()">＋</button></div><div id="pmodelMenu" class="catalog-suggestion-menu hidden" role="listbox"></div></div></div>'+
+      '<div class="field"><label for="ptargetplan">Available Target Plan</label><select id="ptargetplan" class="select" required onchange="pmSyncSelectedTargetPlan()"><option value="">Select Target Plan</option></select><small id="ptargetplanInfo" class="sub">Choose a Target Plan to load product details.</small></div>'+
+      '<div class="field"><label>Brand</label><input id="pbrand" class="input" readonly value="'+escapeHtml(p?.brand||'')+'"/></div>'+
+      '<div class="field"><label>Product</label><input id="pproduct" class="input" readonly value="'+escapeHtml(p?.product||'')+'"/></div>'+
+      '<div class="field"><label>Model number</label><input id="pmodel" class="input" readonly value="'+escapeHtml(p?.model||'')+'"/></div>'+
       '<div class="field"><label>Start time</label>'+timePickerMarkup('pstart',start24,'rebuildHourlyPlan()')+'</div>'+
       '<div class="field"><label>End time</label>'+timePickerMarkup('pend',end24,'rebuildHourlyPlan()')+'</div>'+
       '<div class="field"><label for="psuper">Supervisor</label><input id="psuper" value="'+escapeHtml(p?.supervisor||'')+'" placeholder="Supervisor name"/></div>'+
@@ -2967,10 +2971,7 @@ function planForm(p=null){
       '<div class="plan-total-row">Total shift plan: <strong id="planTotal">'+targets.reduce(function(a,b){return a+(Number(b)||0);},0)+'</strong> units</div></div>'+
     '</div><div class="plan-form-footer"><button class="btn" type="button" onclick="closePlanModal()">Cancel</button><button class="btn primary" type="button" onclick="savePlan()">'+(p?'Save changes':'Save plan')+'</button></div></div>';
 
-  attachCatalogAutocomplete('pbrand',function(){return pmBrandNames;});
-  attachCatalogAutocomplete('pproduct',function(){return pmProductNames;});
-  attachCatalogAutocomplete('pmodel',function(){return pmModelNumbers;});
-  updatePlanProducts(p?.product||'');updatePlanModels(p?.model||'');
+  pmPopulateProductionTargetPlans(p?.targetPlanId||'');
   document.querySelectorAll('.targetqty').forEach(function(x){x.addEventListener('input',updatePlanTotal);});
   updatePlanTotal();modal.classList.remove('hidden');
 }
@@ -3018,9 +3019,11 @@ async function savePlan(){
   var button=document.querySelector('#modal .plan-form-footer .btn.primary');
   if(button){button.disabled=true;button.textContent='Saving…';}
   try{
-    var brand=document.getElementById('pbrand').value.trim();
-    var product=document.getElementById('pproduct').value.trim();
-    var model=document.getElementById('pmodel').value.trim();
+    var targetPlanId=document.getElementById('ptargetplan')?.value||'';
+    var targetOption=document.getElementById('ptargetplan')?.selectedOptions?.[0];
+    var brand=targetOption?.dataset.brand||'';
+    var product=targetOption?.dataset.product||'';
+    var model=targetOption?.dataset.model||'';
     var date=document.getElementById('pdate').value;
     var shift=document.getElementById('pshift').value;
     var line=document.getElementById('pline').value;
@@ -3032,10 +3035,10 @@ async function savePlan(){
     var slots=start&&end?timeSlots(start,end,breaks):[];
     var qty=targets.reduce(function(a,b){return a+b;},0);
     var catalogHas=function(value,list){return list.some(function(item){return String(item).trim().toLocaleLowerCase()===String(value).trim().toLocaleLowerCase();});};
-    if(!date||!brand||!product||!model||qty<=0){toast('Select production date, brand, product, model and hourly quantities');return;}
-    if(!catalogHas(brand,pmBrandNames)||!catalogHas(product,pmProductNames)||!catalogHas(model,pmModelNumbers)){
-      toast('Choose an available Brand, Product and Model Number, or add it using the + button.');return;
-    }
+    if(!date||!targetPlanId||!brand||!product||!model||qty<=0){toast('Select an available Target Plan, production date and hourly quantities');return;}
+    var availableTarget=(window.pmTargetPlanCatalog||[]).find(function(x){return x.id===targetPlanId;});
+    if(!availableTarget||availableTarget.available_serials<=0){toast('Selected Target Plan has no unallocated serials.');return;}
+    if(qty>availableTarget.available_serials){toast('Planned quantity exceeds available Target Plan serials ('+availableTarget.available_serials+').');return;}
     var breakError=validatePlanBreakTimes(start,end,breaks);
     if(breakError){toast(breakError);return;}
     if(!start||!end||end<=start){toast('Select a valid start and end time.');return;}
@@ -3052,8 +3055,10 @@ async function savePlan(){
       p_break_times:breaks
     });
     if(result.error)throw result.error;
-    var savedId=result.data;editingPlanId=null;closePlanModal();
-    await pmReloadProductionData();toast('Production plan saved to Supabase');
+    var savedId=result.data;
+    if(savedId){const allocation=await db.from('pm_target_serials').update({production_plan_id:savedId}).eq('target_plan_id',targetPlanId).is('production_plan_id',null).limit(qty).select('id');if(allocation.error)throw allocation.error;if((allocation.data||[]).length<qty)throw new Error('Plan saved but serial allocation was incomplete.');}
+    editingPlanId=null;closePlanModal();
+    await pmReloadProductionData();toast('Production plan saved and serials allocated');
     if(savedId)document.getElementById('plans')?.scrollIntoView({behavior:'smooth',block:'start'});
   }catch(error){toast('Could not save plan: '+error.message);}
   finally{if(button){button.disabled=false;button.textContent='Save plan';}}
@@ -4189,7 +4194,10 @@ initializeTodayDateFilters();syncAll();requestAnimationFrame(()=>{renderOverview
 <script>
 (function(){
  const $=id=>document.getElementById(id);
- let targetPlans=[],targetSerials=[];
+  window.pmToggleTargetForm=function(force){const p=$('targetPlanCreatePanel');if(p)p.classList.toggle('hidden',force===undefined?!p.classList.contains('hidden'):!force);};
+ window.pmPopulateProductionTargetPlans=function(selected){const el=$('ptargetplan');if(!el)return;const a=window.pmTargetPlanCatalog||[];el.innerHTML='<option value="">Select available Target Plan</option>'+a.filter(x=>x.available_serials>0).map(x=>'<option value="'+esc(x.id)+'" data-brand="'+esc(x.brand_name)+'" data-product="'+esc(x.product_name)+'" data-model="'+esc(x.model_number)+'" '+(x.id===selected?'selected':'')+'>'+esc(x.name)+' · '+esc(x.brand_name)+' / '+esc(x.product_name)+' / '+esc(x.model_number)+' · '+x.available_serials+' available</option>').join('');if(selected)el.value=selected;window.pmSyncSelectedTargetPlan();};
+ window.pmSyncSelectedTargetPlan=function(){const o=$('ptargetplan')?.selectedOptions?.[0];['pbrand','pproduct','pmodel'].forEach((id,i)=>{const e=$(id);if(e)e.value=o?.dataset[['brand','product','model'][i]]||'';});const info=$('ptargetplanInfo');if(info)info.textContent=o?.value?((window.pmTargetPlanCatalog||[]).find(x=>x.id===o.value)?.available_serials||0)+' unallocated serials available':'Choose a Target Plan to load product details.';};
+let targetPlans=[],targetSerials=[];
  const db=()=>pmRequireDb();
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  async function load(){
@@ -4199,7 +4207,11 @@ initializeTodayDateFilters();syncAll();requestAnimationFrame(()=>{renderOverview
   }catch(e){if($('targetPlanImportStatus'))$('targetPlanImportStatus').textContent='Target Plan data unavailable: '+e.message;}
  }
  function render(){
-  const host=$('targetPlanList');if(host)host.innerHTML=targetPlans.map(p=>{const rows=targetSerials.filter(x=>x.target_plan_id===p.id),allocated=rows.filter(x=>x.production_plan_id),scanned=rows.filter(x=>x.scanned_at).length;return '<div class="plan" style="margin-top:10px"><h3>'+esc(p.name)+'</h3><div class="planmeta">'+esc(p.source_filename||'Manual import')+' · '+rows.length+' serials · '+allocated.length+' allocated · '+scanned+' scanned</div><div class="filters" style="margin-top:10px"><select class="select" id="alloc_'+p.id+'"><option value="">Select daily production plan</option>'+plans.filter(x=>x.status==='Published').map(x=>'<option value="'+esc(x.id)+'">'+esc(x.date)+' · '+esc(x.line)+' · '+esc(x.model||x.product)+'</option>').join('')+'</select><button class="btn primary" onclick="pmAllocateTargetPlan(\''+p.id+'\')">Allocate unassigned serials</button></div></div>';}).join('')||'<div class="sub">No Target Plans imported yet.</div>';
+  const catalog=targetPlans.map(p=>{const rows=targetSerials.filter(x=>x.target_plan_id===p.id),allocated=rows.filter(x=>x.production_plan_id),scanned=rows.filter(x=>x.scanned_at).length;return {...p,total_serials:rows.length,allocated_serials:allocated.length,scanned_serials:scanned,available_serials:rows.length-allocated.length};});
+  window.pmTargetPlanCatalog=catalog;const count=$('targetPlanCount');if(count)count.textContent=catalog.length+' plans';
+  const host=$('targetPlanList');if(host)host.innerHTML=catalog.map(p=>'<div class="plan" style="margin-top:10px"><h3>'+esc(p.name)+'</h3><div class="planmeta">'+esc(p.brand_name||'—')+' · '+esc(p.product_name||'—')+' · '+esc(p.model_number||'—')+'<br>'+p.total_serials+' serials · '+p.available_serials+' available · '+p.allocated_serials+' allocated · '+p.scanned_serials+' scanned<br>'+esc(p.source_filename||'Manual import')+'</div></div>').join('')||'<div class="sub" style="padding:14px 0">No Target Plans created yet.</div>';
+  document.querySelectorAll('#modal #ptargetplan').forEach(()=>window.pmPopulateProductionTargetPlans());
+
   const select=$('operatorQrPlan');if(select){const keep=select.value;select.innerHTML='<option value="">Select published daily plan</option>'+plans.filter(p=>p.status==='Published'&&p.date===todayLocalDate()).map(p=>'<option value="'+esc(p.id)+'">'+esc(p.line)+' · '+esc(p.model||p.product)+' · '+esc(p.shift)+'</option>').join('');if([...select.options].some(o=>o.value===keep))select.value=keep;}
   const progress=$('operatorQrProgress');if(progress){const id=select?.value;const p=plans.find(x=>x.id===id);const rows=targetSerials.filter(x=>x.production_plan_id===id);progress.textContent=p?'QR target progress: '+rows.filter(x=>x.scanned_at).length+' / '+rows.length+' serials scanned · Daily plan quantity: '+p.qty:'';}
  }
@@ -4220,7 +4232,7 @@ initializeTodayDateFilters();syncAll();requestAnimationFrame(()=>{renderOverview
    const serials=[...found].map(x=>x.replace(/\s+/g,'').trim()).filter(Boolean);if(!serials.length)throw new Error('No QR codes detected. Ensure the PDF contains clear, readable QR labels.');
    const existing=new Set(targetSerials.map(x=>x.serial_number.toUpperCase())),within=new Set(),dupes=[];const clean=[];for(const sn of serials){const key=sn.toUpperCase();if(within.has(key)||existing.has(key)){dupes.push(sn);continue;}within.add(key);clean.push(sn);}
    if(!clean.length)throw new Error('All '+serials.length+' extracted serials already exist. Nothing imported.');
-   const created=await db().from('pm_target_plans').insert({name,source_filename:file.name,total_serials:clean.length,created_by:window.pmCurrentUserId}).select('id').single();if(created.error)throw created.error;
+   const brand=$('targetPlanBrand')?.value.trim()||'',product=$('targetPlanProduct')?.value.trim()||'',model=$('targetPlanModel')?.value.trim()||'';if(!brand||!product||!model)throw new Error('Enter Brand, Product and Model number before importing.');const created=await db().from('pm_target_plans').insert({name,brand_name:brand,product_name:product,model_number:model,source_filename:file.name,total_serials:clean.length,created_by:window.pmCurrentUserId}).select('id').single();if(created.error)throw created.error;
    for(let i=0;i<clean.length;i+=300){const batch=clean.slice(i,i+300).map(serial_number=>({target_plan_id:created.data.id,serial_number}));const result=await db().from('pm_target_serials').insert(batch);if(result.error)throw result.error;}
    status.textContent='Imported '+clean.length+' unique serials. '+dupes.length+' duplicates skipped.'+(dupes.length?' Duplicate examples: '+dupes.slice(0,5).join(', '):'');await load();
   }catch(e){status.textContent='Import failed: '+e.message;}finally{btn.disabled=false;}
