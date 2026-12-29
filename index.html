@@ -5001,6 +5001,14 @@ async function toggleReworkMaster(kind,id,active){
   try{
     var table=kind==='problem'?'pm_rework_problem_types':'pm_rework_components';
     var result=await pmRequireDb().from(table).update({is_active:!!active,updated_at:new Date().toISOString()}).eq('id',id).select('id').single();
+
+
+    if(result.error)throw result.error;
+    await pmLoadReworkLookups(true);
+    openReworkSettings();
+    toast(active?'List item activated.':'List item deactivated.');
+  }catch(error){toast('Could not update Rework Settings: '+error.message);}
+}
 /* Expose production Rework workspace handlers to the app shell and inline actions. */
 window.planReworkUnits=planReworkUnits;
 window.sumRework=sumRework;
@@ -5033,12 +5041,6 @@ window.addReworkMaster=addReworkMaster;
 window.toggleReworkMaster=toggleReworkMaster;
 window.pmLoadReworkLookups=pmLoadReworkLookups;
 
-    if(result.error)throw result.error;
-    await pmLoadReworkLookups(true);
-    openReworkSettings();
-    toast(active?'List item activated.':'List item deactivated.');
-  }catch(error){toast('Could not update Rework Settings: '+error.message);}
-}
 
 ile" accept="application/pdf"><small>New unique serials will be appended. Existing and scanned serials will be preserved.</small></label>'+
    '</div><div class="pm-target-edit-summary"><b>Current total:</b> '+Number(p.total_serials||0).toLocaleString()+' serials <span>·</span> <b>Allocated:</b> '+Number(p.allocated_count||0).toLocaleString()+' <span>·</span> <b>Scanned:</b> '+Number(p.scanned_count||0).toLocaleString()+'</div>'+
