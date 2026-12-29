@@ -4216,7 +4216,7 @@ initializeTodayDateFilters();syncAll();requestAnimationFrame(()=>{renderOverview
 (function(){
  const $=id=>document.getElementById(id);
   window.pmToggleTargetForm=function(force){const p=$('targetPlanCreatePanel');if(p){p.classList.toggle('hidden',force===undefined?!p.classList.contains('hidden'):!force);if(!p.classList.contains('hidden')){pmMakeTargetBatchNumber();pmFillTargetCatalogs();}}};
- function pmMakeTargetBatchNumber(){const el=$('targetPlanName');if(!el)return;const nums=(targetPlans||[]).map(p=>Number(String(p.name||'').split('-').pop()||0));el.value='TP-BATCH-'+String(Math.max(0,...nums)+1).padStart(4,'0');}
+ function pmMakeTargetBatchNumber(){const el=$('targetPlanName');if(!el)return;const d=new Date(),pad=n=>String(n).padStart(2,'0');const stamp=d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'-'+pad(d.getHours())+pad(d.getMinutes())+pad(d.getSeconds());el.value='TP-'+stamp;}
  function pmFillTargetCatalogs(){[['targetPlanBrand',pmBrandNames],['targetPlanProduct',pmProductNames],['targetPlanModel',pmModelNumbers]].forEach(([id,values])=>{const el=$(id);if(!el)return;const keep=el.value;el.innerHTML='<option value="">Select '+(id==='targetPlanBrand'?'brand':id==='targetPlanProduct'?'product':'model number')+'</option>'+values.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join('');if(values.includes(keep))el.value=keep;});}
  window.pmShowTargetCatalogAdd=function(kind){const box=$('targetAdd'+kind[0].toUpperCase()+kind.slice(1));if(box){box.classList.remove('hidden');const input=box.querySelector('input');input.value='';input.focus();}};
  window.pmHideTargetCatalogAdd=function(kind){$('targetAdd'+kind[0].toUpperCase()+kind.slice(1))?.classList.add('hidden');};
