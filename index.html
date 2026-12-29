@@ -3132,7 +3132,7 @@ function viewPlan(id){
   }).join(', ');
   var body=planHourTargets(p).map(function(_,i){
     var e=p.entries&&p.entries[i]||{};
-    return '<tr><td>'+escapeHtml(labels[i]||'Hour '+(i+1))+'</td><td>'+planHourTargets(p)[i]+'</td><td>'+getHourlyActual(p,i)+'</td><td>'+getHourlyRejected(p,i)+'</td><td>'+(getHourlyActual(p,i)-getHourlyRejected(p,i))+'</td><td>'+Number(e.missingSerialQty||0)+'</td></tr>';
+    return '<tr class="hour-qr-clickable" title="Click to view QR serials scanned during this hour" style="cursor:pointer" onclick="pmOpenHourQrDetail(\''+String(p.id).replace(/'/g,'')+'\','+i+')"><td><strong>'+escapeHtml(labels[i]||'Hour '+(i+1))+'</strong><div class="sub">View QR serials →</div></td><td>'+planHourTargets(p)[i]+'</td><td>'+getHourlyActual(p,i)+'</td><td>'+getHourlyRejected(p,i)+'</td><td>'+(getHourlyActual(p,i)-getHourlyRejected(p,i))+'</td><td>'+Number(e.missingSerialQty||0)+'</td></tr>';
   }).join('');
   var modal=document.getElementById('modal');
   modal.innerHTML='<div class="modal" style="width:min(900px,100%);max-height:90vh;overflow:auto">'+
@@ -3145,6 +3145,38 @@ function viewPlan(id){
     '<div class="modalactions"><button class="btn" onclick="closePlanModal()">Close</button></div></div>';
   modal.classList.remove('hidden');
 }
+
+function pmDownloadTargetPlanCSV(){
+  const overlay=document.getElementById('targetPlanDetailOverlay'),id=overlay?.dataset.planId;
+  const plan=(window.pmTargetPlanCatalog||[]).find(x=>x.id===id);
+  const rows=(window.pmTargetDetailRows||[]).slice();
+  if(!id||!rows.length){toast('No target serial data to download.');return;}
+  const escCsv=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const fmt=v=>{if(!v)return '';const d=new Date(v);return Number.isNaN(d.getTime())?'':new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'medium'}).format(d)+' IST';};
+  const header=['Target Plan Batch','Brand','Product','Model Number','Serial Number','Status','Production Plan','Scanned Date & Time (IST)'];
+  const data=rows.map(x=>{const p=plans.find(z=>String(z.id)===String(x.production_plan_id));const expires=new Date(plan.created_at||Date.now());expires.setUTCMonth(expires.getUTCMonth()+2);const status=x.scanned_at?'Scanned':Date.now()>=expires?'Outdated':x.production_plan_id?'Allocated':'Available';return [plan.name,plan.brand_name,plan.product_name,plan.model_number,x.serial_number,status,p?[p.line,p.date,p.shift].join(' · '):'',fmt(x.scanned_at)];});
+  const csv=[header,...data].map(row=>row.map(escCsv).join(',')).join('\r\n');
+  const blob=new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=(String(plan.name||'target-plan').replace(/[^a-z0-9_-]+/gi,'_'))+'_serial_register.csv';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+}
+function pmOpenHourQrDetail(planId,hourIndex){
+  const p=plans.find(x=>String(x.id)===String(planId));if(!p)return;
+  const labels=p.hourLabels||timeSlots(p.start,p.end,p.breakTimes||[]),label=labels[hourIndex]||('Hour '+(hourIndex+1));
+  const parts=String(p.date||'').split('-').map(Number),range=String(label).split('–'),time=parseTime24(range[0]),endTime=parseTime24(range[1]);
+  if(parts.length!==3||!time||!endTime){toast('Could not determine this hour interval.');return;}
+  const mins=t=>{const a=t.split(':').map(Number);return a[0]*60+a[1];};
+  const startUtc=Date.UTC(parts[0],parts[1]-1,parts[2],0,mins(time))-330*60000;
+  let endUtc=Date.UTC(parts[0],parts[1]-1,parts[2],0,mins(endTime))-330*60000;if(endUtc<=startUtc)endUtc+=86400000;
+  const all=(window.pmTargetSerialRows||[]).filter(x=>String(x.production_plan_id)===String(planId));
+  const scanned=all.filter(x=>x.scanned_at&&new Date(x.scanned_at).getTime()>=startUtc&&new Date(x.scanned_at).getTime()<endUtc).sort((a,b)=>new Date(a.scanned_at)-new Date(b.scanned_at));
+  const pending=all.filter(x=>!x.scanned_at).sort((a,b)=>String(a.serial_number).localeCompare(String(b.serial_number),undefined,{numeric:true}));
+  let overlay=document.getElementById('hourQrDetailOverlay');
+  if(!overlay){overlay=document.createElement('div');overlay.id='hourQrDetailOverlay';overlay.style.cssText='position:fixed;inset:0;z-index:10020;background:rgba(15,23,42,.58);display:flex;align-items:center;justify-content:center;padding:18px';document.body.appendChild(overlay);}
+  const fmt=v=>new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true}).format(new Date(v))+' IST';
+  const rowHtml=(x,i)=>'<tr><td>'+(i+1)+'</td><td><strong>'+escapeHtml(x.serial_number)+'</strong></td><td>'+(x.scanned_at?'Scanned':'Allocated · Not scanned')+'</td><td>'+(x.scanned_at?escapeHtml(fmt(x.scanned_at)):'—')+'</td></tr>';
+  overlay.innerHTML='<div role="dialog" aria-modal="true" style="background:#fff;border-radius:14px;width:min(900px,100%);max-height:88vh;overflow:auto;padding:22px;box-shadow:0 20px 60px #0004"><div class="paneltitle"><div><h2 style="margin:0">QR serials · '+escapeHtml(label)+'</h2><div class="sub">'+escapeHtml(p.line+' · '+p.brand+' · '+p.product+' · '+p.model+' · '+p.date)+'</div></div><button class="btn" onclick="document.getElementById(\'hourQrDetailOverlay\').remove()">Close ✕</button></div><div class="detailgrid"><div class="detailbox"><div class="klabel">Scanned in this hour</div><div class="num">'+scanned.length+'</div></div><div class="detailbox"><div class="klabel">Allocated and pending</div><div class="num">'+pending.length+'</div></div></div><h3>Scanned during '+escapeHtml(label)+'</h3><div class="report-table-scroll"><table><thead><tr><th>#</th><th>Serial Number</th><th>Status</th><th>Scanned Date & Time (IST)</th></tr></thead><tbody>'+(scanned.map(rowHtml).join('')||'<tr><td colspan="4" class="sub">No QR serials were scanned during this hour.</td></tr>')+'</tbody></table></div><h3>Allocated but not yet scanned</h3><div class="report-table-scroll"><table><thead><tr><th>#</th><th>Serial Number</th><th>Status</th><th>Scanned Date & Time (IST)</th></tr></thead><tbody>'+(pending.map(rowHtml).join('')||'<tr><td colspan="4" class="sub">No pending allocated serials.</td></tr>')+'</tbody></table></div></div>';
+}
+
 function closePlanModal(){let modal=document.getElementById('modal');modal.classList.add('hidden');modal.classList.remove('modalback-rework');editingPlanId=null;}
 
 async function addBrandInline(){
@@ -4197,7 +4229,7 @@ let targetPlans=[],targetSerials=[];
   const plan=targetPlans.find(p=>p.id===id);if(!plan)return;
   const rows=targetSerials.filter(x=>x.target_plan_id===id).sort((a,b)=>String(a.serial_number).localeCompare(String(b.serial_number),undefined,{numeric:true}));
   let overlay=document.getElementById('targetPlanDetailOverlay');
-  if(!overlay){overlay=document.createElement('div');overlay.id='targetPlanDetailOverlay';overlay.className='target-detail-backdrop';overlay.innerHTML='<div class="target-detail-modal" role="dialog" aria-modal="true" aria-labelledby="targetDetailTitle"><div class="target-detail-head"><div><h2 id="targetDetailTitle"></h2><div id="targetDetailMeta" class="sub"></div></div><button class="btn" type="button" onclick="pmCloseTargetPlanDetail()">Close ✕</button></div><div class="target-detail-stats" id="targetDetailStats"></div><div class="target-detail-tools"><input class="input" id="targetDetailSearch" placeholder="Search serial number..." oninput="pmFilterTargetPlanRows()"/><span class="sub" id="targetDetailCount"></span></div><div class="target-detail-tablewrap"><table class="target-detail-table"><thead><tr><th>#</th><th>Serial Number</th><th>Status</th><th>Scanned Date &amp; Time (IST)</th><th>Production Plan</th></tr></thead><tbody id="targetDetailRows"></tbody></table></div></div>';
+  if(!overlay){overlay=document.createElement('div');overlay.id='targetPlanDetailOverlay';overlay.className='target-detail-backdrop';overlay.innerHTML='<div class="target-detail-modal" role="dialog" aria-modal="true" aria-labelledby="targetDetailTitle"><div class="target-detail-head"><div><h2 id="targetDetailTitle"></h2><div id="targetDetailMeta" class="sub"></div></div><div style="display:flex;gap:8px;align-items:center"><button class="btn" type="button" onclick="pmDownloadTargetPlanCSV()">Download CSV</button><button class="btn" type="button" onclick="pmCloseTargetPlanDetail()">Close ✕</button></div></div><div class="target-detail-stats" id="targetDetailStats"></div><div class="target-detail-tools"><input class="input" id="targetDetailSearch" placeholder="Search serial number..." oninput="pmFilterTargetPlanRows()"/><span class="sub" id="targetDetailCount"></span></div><div class="target-detail-tablewrap"><table class="target-detail-table"><thead><tr><th>#</th><th>Serial Number</th><th>Status</th><th>Scanned Date &amp; Time (IST)</th><th>Production Plan</th></tr></thead><tbody id="targetDetailRows"></tbody></table></div></div>';
    document.body.appendChild(overlay);overlay.addEventListener('click',e=>{if(e.target===overlay)pmCloseTargetPlanDetail();});}
   overlay.dataset.planId=id;document.getElementById('targetDetailTitle').textContent=plan.name;document.getElementById('targetDetailMeta').textContent=[plan.brand_name,plan.product_name,plan.model_number,plan.source_filename].filter(Boolean).join(' · ');
   const expiresAt=new Date(plan.created_at);expiresAt.setUTCMonth(expiresAt.getUTCMonth()+2);const outdated=Date.now()>=expiresAt.getTime()?rows.filter(x=>!x.scanned_at).length:0;
