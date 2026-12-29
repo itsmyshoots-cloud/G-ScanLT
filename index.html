@@ -2236,35 +2236,14 @@ html,body{max-width:100%;overflow-x:hidden}
 <div class="operator-live-stats"><div><span>Planned quantity</span><strong id="operatorPlanQty">0</strong></div><div><span>Scanned quantity</span><strong id="operatorScannedQty">0</strong></div><div><span>Remaining</span><strong id="operatorRemainingQty">0</strong></div><div><span>Progress</span><strong id="operatorProgressPct">0%</strong></div></div><div class="operator-progress-track"><i id="operatorProgressBar"></i></div></div>
 <div class="panel" style="margin-top:16px"><div class="paneltitle"><div><h3>Recent Scans</h3><span>Latest accepted serial numbers for this production plan.</span></div><span class="pill" id="operatorRecentCount">0 scans</span></div><div class="operator-recent-wrap"><table class="operator-recent-table"><thead><tr><th>Serial Number</th><th>Scan Time</th><th>Status</th></tr></thead><tbody id="operatorRecentRows"><tr><td colspan="3" class="sub">No scans yet.</td></tr></tbody></table></div></div></section>
 <section id="reports" class="page hidden">
-<div class="pagehead report-pagehead">
-  <div><h1>Production Reports</h1><div class="sub">Production performance, model output, line comparisons and rejection analysis</div></div>
-  <div class="report-actions">
-    <button class="btn" type="button" onclick="exportReportCSV()">Export CSV</button>
-    <button class="btn primary" type="button" onclick="printReportPDF()">Print / Save PDF</button>
-  </div>
-</div>
-<div class="panel report-filter-panel">
-  <div class="paneltitle"><div><h3>Report setup</h3><span>Choose the report view and narrow it to the production period you need.</span></div><button class="btn report-clear-btn" type="button" onclick="clearReportFilters()">Reset filters</button></div>
-  <div class="report-filter-grid">
-    <label class="report-filter-field report-mode-field"><span>Report view</span><select class="select" id="reportType" onchange="renderReports()">
-      <option value="plan">Plan register</option><option value="day">Daily performance</option><option value="line">Line performance</option><option value="model">Model performance</option><option value="rejection">Rejection &amp; rework</option>
-    </select></label>
-    <label class="report-filter-field"><span>From date</span><input class="input" type="date" id="reportFrom" value="" onchange="renderReports()"/></label>
-    <label class="report-filter-field"><span>To date</span><input class="input" type="date" id="reportTo" value="" onchange="renderReports()"/></label>
-    <label class="report-filter-field"><span>Shift</span><select class="select" id="reportShift" onchange="renderReports()"><option value="all">All shifts</option><option>Shift 1</option><option>Shift 2</option><option>Shift 3</option></select></label>
-    <label class="report-filter-field"><span>Production line</span><select class="select" id="reportLine" onchange="renderReports()"><option value="all">All lines</option><option>Line 1</option><option>Line 2</option><option>Line 3</option></select></label>
-    <label class="report-filter-field"><span>Brand</span><select class="select" id="reportBrand" onchange="renderReports()"><option value="all">All brands</option></select></label>
-    <label class="report-filter-field"><span>Product</span><select class="select" id="reportProduct" onchange="renderReports()"><option value="all">All products</option></select></label>
-    <label class="report-filter-field"><span>Model number</span><select class="select" id="reportModel" onchange="renderReports()"><option value="all">All models</option></select></label>
-  </div>
-  <div class="report-filter-foot"><span id="reportFilterSummary">Showing production records</span><label class="history-toggle"><input type="checkbox" id="reportHistoryToggle" onchange="renderReports()"/> Include rejection history actions</label></div>
-</div>
+<div class="pagehead report-pagehead"><div><h1>Production Reports</h1><div class="sub">Shift-level production detail, quality and traceability</div></div><div class="report-actions"><button class="btn" type="button" onclick="exportReportCSV()">Export CSV</button><button class="btn primary" type="button" onclick="printReportPDF()">Print / Save PDF</button></div></div>
+<div class="panel report-filter-panel"><div class="paneltitle"><div><h3>Report filters</h3><span>Select a report and use only the filters you need.</span></div><button class="btn report-clear-btn" type="button" onclick="clearReportFilters()">Reset</button></div>
+<div class="report-filter-grid">
+<label class="report-filter-field report-mode-field"><span>Report type</span><select class="select" id="reportType" onchange="renderReports()"><option value="hourly">Hourly production</option><option value="manpower">Manpower vs Production</option><option value="day">Daily report</option><option value="month">Monthly report</option><option value="shift">Shift report</option><option value="model">Model-wise</option><option value="product">Product-wise</option><option value="brand">Brand-wise</option><option value="rejection">Rejection report</option><option value="rework">Rework report</option><option value="sticker">Missing / damaged sticker</option></select></label>
+<label class="report-filter-field"><span>From date</span><input class="input" type="date" id="reportFrom" onchange="renderReports()"/></label><label class="report-filter-field"><span>To date</span><input class="input" type="date" id="reportTo" onchange="renderReports()"/></label>
+<label class="report-filter-field"><span>Shift</span><select class="select" id="reportShift" onchange="renderReports()"><option value="all">All shifts</option><option>Shift 1</option><option>Shift 2</option><option>Shift 3</option></select></label><label class="report-filter-field"><span>Production line</span><select class="select" id="reportLine" onchange="renderReports()"><option value="all">All lines</option><option>Line 1</option><option>Line 2</option><option>Line 3</option></select></label><label class="report-filter-field"><span>Brand</span><select class="select" id="reportBrand" onchange="renderReports()"><option value="all">All brands</option></select></label><label class="report-filter-field"><span>Product</span><select class="select" id="reportProduct" onchange="renderReports()"><option value="all">All products</option></select></label><label class="report-filter-field"><span>Model</span><select class="select" id="reportModel" onchange="renderReports()"><option value="all">All models</option></select></label><label class="report-filter-field"><span>Hour</span><select class="select" id="reportHour" onchange="renderReports()"><option value="all">All hours</option></select></label></div><div class="report-filter-foot"><span id="reportFilterSummary">Production records</span></div></div>
 <div class="report-kpi-grid" id="reportKpis"></div>
-<div class="panel report-register-panel">
-  <div class="paneltitle"><div><h3 id="reportTableTitle">Production plan register</h3><span id="reportTableSubtitle">Detailed production records for the selected filters</span></div><span id="reportTableCount">0 rows</span></div>
-  <div class="report-table-scroll"><table id="reportTable"><thead></thead><tbody></tbody></table></div>
-  <div id="reportCards" class="report-mobile-cards"></div>
-</div>
+<div class="panel report-register-panel"><div class="paneltitle"><div><h3 id="reportTableTitle">Hourly production report</h3><span id="reportTableSubtitle">Detailed output by hour</span></div><span id="reportTableCount">0 rows</span></div><div class="report-table-scroll"><table id="reportTable"><thead></thead><tbody></tbody></table></div><div id="reportCards" class="report-mobile-cards"></div></div>
 </section>
 
 <section id="rework" class="page hidden"><div class="pagehead"><div><h1>Rework Workspace</h1><div class="sub">Resolve rejected units individually and retain their disposition history</div></div></div>
@@ -3597,176 +3576,49 @@ function filteredReportPlans(){
   });
 }
 function renderReports(){
-  var filtered=filteredReportPlans();
-  var type=document.getElementById('reportType')?.value||'plan';
-  var groups=new Map();
-
-  function reasonQty(plan,reason){
-    return Object.values(plan.entries||{}).reduce(function(total,entry){
-      return total+(entry.reason===reason?(Number(entry.rejected)||0):0);
-    },0);
-  }
-  function keyFor(plan){
-    if(type==='day')return plan.date;
-    if(type==='line')return plan.line;
-    if(type==='model')return [plan.brand,plan.product,plan.model].filter(Boolean).join(' · ');
-    if(type==='rejection')return [plan.date,plan.line,plan.shift].join(' · ');
-    return plan.id;
-  }
-  filtered.forEach(function(p){
-    var key=keyFor(p),r=groups.get(key);
-    if(!r){
-      r={
-        id:p.id,key:type==='plan'?[p.date,p.shift,p.line].join(' · '):key,
-        date:p.date,shift:p.shift,line:p.line,brand:p.brand,product:p.product,model:p.model,
-        plan:0,actual:0,rejection:0,accepted:0,iqc:0,lqc:0,unclassified:0,
-        rework:0,pending:0,finalRejected:0,missing:0,achievement:0,
-        status:getPlanStatusLabel(p),plans:[]
-      };
-      groups.set(key,r);
-    }
-    r.plan+=Number(p.qty)||0;
-    r.actual+=Number(p.actual)||0;
-    r.rejection+=Number(p.rejection)||0;
-    r.accepted+=(Number(p.actual)||0)-(Number(p.rejection)||0);
-    r.iqc+=reasonQty(p,'IQC Rejection');
-    r.lqc+=reasonQty(p,'LQC Rejection');
-    r.unclassified+=Math.max(0,(Number(p.rejection)||0)-reasonQty(p,'IQC Rejection')-reasonQty(p,'LQC Rejection'));
-    r.rework+=sumRework(p,'Completed');
-    r.pending+=sumRework(p,'Pending');
-    r.finalRejected+=sumRework(p,'Finally Rejected');
-    r.missing+=Object.values(p.entries||{}).reduce(function(n,e){return n+(Number(e.missingSerialQty)||0);},0);
-    if(r.status!==getPlanStatusLabel(p))r.status='Mixed';
-    if(r.line!==p.line)r.line='Multiple';
-    if(r.shift!==p.shift)r.shift='Multiple';
-    if(r.brand!==p.brand)r.brand='Multiple';
-    if(r.product!==p.product)r.product='Multiple';
-    if(r.model!==p.model)r.model='Multiple';
-    if(r.date!==p.date)r.date='Multiple';
-    r.plans.push(p);
-  });
-  var rows=Array.from(groups.values()).map(function(r){
-    r.achievement=r.plan?Math.round(r.actual/r.plan*100):0;
-    return r;
-  }).sort(function(a,b){
-    if(type==='day')return String(b.date).localeCompare(String(a.date));
-    if(type==='plan')return String(b.date).localeCompare(String(a.date))||String(a.line).localeCompare(String(b.line));
-    return String(a.key).localeCompare(String(b.key));
-  });
-  var titles={plan:'Production plan register',day:'Daily production performance',line:'Line-wise production performance',model:'Product & model performance',rejection:'Rejection & rework register'};
-  var subtitles={
-    plan:'One row per production plan, including output and quality results.',
-    day:'Daily totals across the selected shifts and production lines.',
-    line:'Compare output, achievement and quality across production lines.',
-    model:'Compare output by product and model number.',
-    rejection:'Review rejected quantities, rejection categories, missing stickers and rework disposition.'
-  };
-  var count=document.getElementById('reportRowCount');if(count)count.textContent=rows.length+' '+(rows.length===1?'group':'groups');
-  var title=document.getElementById('reportTableTitle');if(title)title.textContent=titles[type]||titles.plan;
-  var sub=document.getElementById('reportTableSubtitle');if(sub)sub.textContent=subtitles[type]||subtitles.plan;
-  var visualTitle=document.getElementById('reportVisualTitle');if(visualTitle)visualTitle.textContent=type==='rejection'?'Quality and rework breakdown':'Production achievement';
-  var summary=document.getElementById('reportFilterSummary');
-  if(summary)summary.textContent=filtered.length+' plans included · '+(document.getElementById('reportFrom')?.value||'All dates')+' to '+(document.getElementById('reportTo')?.value||'Today');
-  var tableCount=document.getElementById('reportTableCount');if(tableCount)tableCount.textContent=rows.length+' report rows';
-  renderReportRows(rows,type);
+ const type=document.getElementById('reportType')?.value||'hourly',filtered=filteredReportPlans();
+ const hourSelect=document.getElementById('reportHour'),hoursFound=[];
+ filtered.forEach(p=>Object.keys(p.entries||{}).forEach(h=>{const label=(p.hourLabels||hours)[Number(h)]||hours[Number(h)]||('Hour '+(Number(h)+1));if(!hoursFound.includes(label))hoursFound.push(label);}));
+ const keep=hourSelect?.value||'all';if(hourSelect){hourSelect.innerHTML='<option value="all">All hours</option>'+hoursFound.map(h=>'<option value="'+escapeHtml(h)+'">'+escapeHtml(h)+'</option>').join('');hourSelect.value=hoursFound.includes(keep)?keep:'all';}
+ const hour=hourSelect?.value||'all',rows=[];
+ const actual=p=>Number(p.actual)||0, rejected=p=>Number(p.rejection)||0;
+ const rework=p=>sumRework(p,'Completed'),pending=p=>sumRework(p,'Pending'),finalRejected=p=>sumRework(p,'Finally Rejected');
+ const missing=p=>Object.values(p.entries||{}).reduce((n,e)=>n+(Number(e.missingSerialQty)||0),0);
+ const gross=p=>Object.values(p.entries||{}).reduce((n,e)=>n+(Number(e.actual)||0),0);
+ const iqc=p=>Object.values(p.entries||{}).reduce((n,e)=>n+(e.reason==='IQC Rejection'?(Number(e.rejected)||0):0),0);
+ const lqc=p=>Object.values(p.entries||{}).reduce((n,e)=>n+(e.reason==='LQC Rejection'?(Number(e.rejected)||0):0),0);
+ if(type==='hourly'){
+  filtered.forEach(p=>Object.keys(p.entries||{}).forEach(h=>{const label=(p.hourLabels||hours)[Number(h)]||hours[Number(h)]||('Hour '+(Number(h)+1));if(hour!=='all'&&hour!==label)return;const e=p.entries[h],target=Number(p.hourTargets?.[Number(h)])||0,a=Number(e.actual)||0;rows.push({date:p.date,shift:p.shift,line:p.line,brand:p.brand,product:p.product,model:p.model,hour:label,target,gross:a,actual:a,rejected:Number(e.rejected)||0,rework:planReworkUnits(p).filter(x=>x.hourIndex===Number(h)&&(x.unit.status||'Pending')==='Completed').length,start:e.startSerial||'',end:e.endSerial||'',achievement:target?Math.round(a/target*100):0});}));
+  setReportRows('Hourly production detail','Actual output for each plan, shift and production hour',['Date','Shift','Line','Brand','Product / Model','Hour','Target','Gross produced','Actual','Originally rejected','Rework completed','Starting serial','Ending serial','Achievement'],rows,r=>[r.date,r.shift,r.line,r.brand,(r.product||'')+' / '+(r.model||''),r.hour,r.target,r.gross,r.actual,r.rejected,r.rework,r.start,r.end,r.achievement+'%']);
+  return;
+ }
+ if(type==='manpower'){
+  filtered.forEach(p=>{const m=Number(p.manpowerCount)||0;rows.push({date:p.date,shift:p.shift,line:p.line,brand:p.brand,product:p.product,model:p.model,manpower:m,planned:Number(p.qty)||0,gross:gross(p),actual:actual(p),per:m?actual(p)/m:null,achievement:p.qty?Math.round(actual(p)/p.qty*100):0});});
+  const sum=k=>rows.reduce((n,r)=>n+(Number(r[k])||0),0),m=sum('manpower'),a=sum('actual');
+  reportKpis([['Plans matched',rows.length],['Manpower assigned',m],['Gross produced',sum('gross')],['Net actual output',a],['Output per person',m?(a/m).toFixed(1)+' units':'—']]);
+  setReportTable('Manpower vs Production','One row per production plan · output per person uses net actual production',['Date','Shift','Line','Brand','Product','Model','Manpower','Planned','Gross produced','Actual output','Output / person','Achievement'],rows,r=>[r.date,r.shift,r.line,r.brand,r.product,r.model,r.manpower||'Not recorded',r.planned,r.gross,r.actual,r.per===null?'—':r.per.toFixed(1),r.achievement+'%']);return;
+ }
+ if(type==='rework'){
+  filtered.forEach(p=>planReworkUnits(p).forEach(x=>{if(hour!=='all'&&String(x.hour)!==hour)return;const u=x.unit;rows.push({date:p.date,shift:p.shift,line:p.line,brand:p.brand,product:p.product,model:p.model,hour:x.hour,serial:u.serial||'—',reason:u.reason||x.entry.reason||'—',problem:u.problemType||'—',details:u.reworkDetails||'—',materials:Array.isArray(u.materialChanged)?u.materialChanged.join(', '):(u.materialChanged||'—'),kind:u.reworkType||'—',operator:u.operatorName||'—',status:u.status||'Pending'});}));
+  setReportTable('Rework report','Individual rework and repair traceability',['Date','Shift','Line','Brand','Product','Model','Hour','Unit / serial','Original rejection','Problem type','Rework details','Material changed','Rework type','Operator','Outcome'],rows,r=>[r.date,r.shift,r.line,r.brand,r.product,r.model,r.hour,r.serial,r.reason,r.problem,r.details,r.materials,r.kind,r.operator,r.status]);return;
+ }
+ if(type==='sticker'){
+  filtered.forEach(p=>Object.entries(p.entries||{}).forEach(([h,e])=>{const label=(p.hourLabels||hours)[Number(h)]||('Hour '+(Number(h)+1));if(hour!=='all'&&hour!==label)return;const ex=Array.isArray(e.serialExceptions)?e.serialExceptions:[];if(ex.length)ex.forEach(x=>rows.push({date:p.date,shift:p.shift,line:p.line,product:p.product,model:p.model,hour:label,missing:1,serial:x.missing_serial_number||'',replacement:x.alternate_serial_number||'',remark:x.remark||x.remarks||e.remarks||''}));else if(Number(e.missingSerialQty)>0)rows.push({date:p.date,shift:p.shift,line:p.line,product:p.product,model:p.model,hour:label,missing:Number(e.missingSerialQty),serial:e.missingSerialStart||'',replacement:e.alternateSerialStart||'',remark:e.remarks||''});}));
+  setReportTable('Missing / damaged sticker detail','Missing sticker serials and replacement serial numbers',['Date','Shift','Line','Product / Model','Hour','Missing qty','Missing serial','Replacement serial','Remark'],rows,r=>[r.date,r.shift,r.line,(r.product||'')+' / '+(r.model||''),r.hour,r.missing,r.serial,r.replacement,r.remark]);return;
+ }
+ const key=p=>type==='day'?p.date:type==='month'?String(p.date||'').slice(0,7):type==='shift'?[p.date,p.shift,p.line].join(' · '):type==='model'?[p.brand,p.product,p.model].join(' · '):type==='product'?[p.brand,p.product].join(' · '):type==='brand'?p.brand:type==='rejection'?[p.date,p.shift,p.line].join(' · '):p.id;
+ const map=new Map();filtered.forEach(p=>{const k=key(p);let r=map.get(k);if(!r){r={key:k,date:p.date,shift:p.shift,line:p.line,brand:p.brand,product:p.product,model:p.model,plans:[],planned:0,actual:0,rejected:0,gross:0,completed:0,pending:0,finalRejected:0,missing:0,iqc:0,lqc:0};map.set(k,r);}r.plans.push(p);r.planned+=Number(p.qty)||0;r.actual+=actual(p);r.rejected+=rejected(p);r.gross+=gross(p);r.completed+=rework(p);r.pending+=pending(p);r.finalRejected+=finalRejected(p);r.missing+=missing(p);r.iqc+=iqc(p);r.lqc+=lqc(p);});
+ map.forEach(r=>rows.push(r));
+ const labels={day:'Daily production report',month:'Monthly production report',shift:'Shift production report',model:'Model-wise production report',product:'Product-wise production report',brand:'Brand-wise production report',rejection:'Rejection report'};
+ const headers=type==='rejection'?['Date / shift / line','Planned','Gross produced','Actual','Originally rejected','IQC rejection','LQC rejection','Other','Rework completed','Pending rework','Finally rejected']:['Period','Brand','Product','Model','Shift','Line','Planned','Gross produced','Actual','Originally rejected','Rework completed','Pending rework','Finally rejected','Missing stickers','Achievement'];
+ setReportTable(labels[type]||'Production report','Totals for selected filters',headers,rows,r=>type==='rejection'?[r.key,r.planned,r.gross,r.actual,r.rejected,r.iqc,r.lqc,Math.max(0,r.rejected-r.iqc-r.lqc),r.completed,r.pending,r.finalRejected]:[r.key,r.brand,r.product,r.model,r.shift,r.line,r.planned,r.gross,r.actual,r.rejected,r.completed,r.pending,r.finalRejected,r.missing,r.planned?Math.round(r.actual/r.planned*100)+'%':'—']);
 }
-function renderReportRows(rows,type){
-  var filtered=filteredReportPlans();
-  var totals=filtered.reduce(function(a,p){
-    a.plan+=Number(p.qty)||0;a.actual+=Number(p.actual)||0;a.rejected+=Number(p.rejection)||0;
-    a.rework+=sumRework(p,'Completed');a.pending+=sumRework(p,'Pending');a.finalRejected+=sumRework(p,'Finally Rejected');
-    return a;
-  },{plan:0,actual:0,rejected:0,rework:0,pending:0,finalRejected:0});
-  var accepted=Math.max(0,totals.actual-totals.rejected);
-  var achievement=totals.plan?Math.round(totals.actual/totals.plan*100):0;
-  var kpis=document.getElementById('reportKpis');
-  if(kpis){
-    kpis.innerHTML=[
-      ['Planned quantity',totals.plan,'Units scheduled'],
-      ['Actual produced',totals.actual,achievement+'% of plan'],
-      ['Accepted quantity',accepted,'Actual less rejected'],
-      ['Rejected quantity',totals.rejected,'Rejected from hourly production'],
-      ['Achievement',achievement+'%','Actual against planned']
-    ].map(function(x){
-      return '<article class="report-kpi"><div class="klabel">'+x[0]+'</div><div class="kvalue">'+x[1]+'</div><div class="kfoot">'+x[2]+'</div></article>';
-    }).join('');
-  }
-
-  var reasonTotals={iqc:0,lqc:0,other:0,missing:0};
-  filtered.forEach(function(p){
-    Object.values(p.entries||{}).forEach(function(e){
-      if(e.reason==='IQC Rejection')reasonTotals.iqc+=Number(e.rejected)||0;
-      else if(e.reason==='LQC Rejection')reasonTotals.lqc+=Number(e.rejected)||0;
-      else reasonTotals.other+=Number(e.rejected)||0;
-      reasonTotals.missing+=Number(e.missingSerialQty)||0;
-    });
-  });
-  var visuals=document.getElementById('reportVisuals');
-  if(visuals){
-    var top=rows.slice(0,8);
-    visuals.innerHTML=top.length?top.map(function(r){
-      var percent=r.plan?Math.min(100,Math.max(0,r.actual/r.plan*100)):0;
-      return '<div class="report-performance-row"><div class="report-performance-label"><strong>'+escapeHtml(r.key)+'</strong><span>'+r.actual.toLocaleString()+' / '+r.plan.toLocaleString()+' units · '+r.achievement+'%</span></div>'+
-        '<div class="report-performance-track"><i style="width:'+percent.toFixed(1)+'%"></i></div></div>';
-    }).join(''):'<div class="report-empty">No production plans match these filters.</div>';
-  }
-  var reasonHost=document.getElementById('reportReasonSummary');
-  if(reasonHost){
-    var maxReason=Math.max(1,reasonTotals.iqc,reasonTotals.lqc,reasonTotals.other);
-    reasonHost.innerHTML='<div class="report-reason-heading"><strong>Rejection categories</strong><span>Missing sticker units: '+reasonTotals.missing+'</span></div>'+
-      [['IQC Rejection',reasonTotals.iqc],['LQC Rejection',reasonTotals.lqc],['Other / Unassigned',reasonTotals.other]].map(function(x){
-        return '<div class="report-reason-item"><span>'+x[0]+'</span><div><i style="width:'+(x[1]/maxReason*100)+'%"></i></div><b>'+x[1]+'</b></div>';
-      }).join('');
-  }
-
-  var table=document.getElementById('reportTable'),historyEnabled=!!document.getElementById('reportHistoryToggle')?.checked;
-  var headers=['Plan / period','Date','Shift','Line','Brand','Product / Model','Planned','Actual','Rejected','Accepted','IQC / LQC','Reworked','Pending','Final rejected','Missing stickers','Achievement','Status'];
-  if(table){
-    table.querySelector('thead').innerHTML='<tr>'+headers.map(function(x){return '<th>'+x.toUpperCase()+'</th>';}).join('')+'</tr>';
-    table.querySelector('tbody').innerHTML=rows.map(function(r,i){
-      var category='IQC '+r.iqc+' · LQC '+r.lqc+(r.unclassified?' · Other '+r.unclassified:'');
-      return '<tr><td><strong>'+escapeHtml(r.key)+'</strong></td><td>'+escapeHtml(r.date||'—')+'</td><td>'+escapeHtml(r.shift||'—')+'</td><td>'+escapeHtml(r.line||'—')+'</td>'+
-        '<td>'+escapeHtml(r.brand||'—')+'</td><td>'+escapeHtml((r.product||'—')+' / '+(r.model||'—'))+'</td>'+
-        '<td>'+r.plan+'</td><td>'+r.actual+'</td><td>'+(historyEnabled&&r.rejection?'<button class="btn report-history-btn" onclick="showReportHistory('+i+')" title="View rejected-unit history">'+r.rejection+'</button>':r.rejection)+'</td>'+
-        '<td>'+r.accepted+'</td><td>'+escapeHtml(category)+'</td><td>'+r.rework+'</td><td>'+r.pending+'</td><td>'+r.finalRejected+'</td><td>'+r.missing+'</td>'+
-        '<td><span class="report-achievement '+(r.achievement>=100?'good':r.achievement<80?'warn':'')+'">'+r.achievement+'%</span></td><td><span class="pill">'+escapeHtml(r.status)+'</span></td></tr>';
-    }).join('')||'<tr><td colspan="17" class="report-empty">No production records match these filters.</td></tr>';
-  }
-  var mobile=document.getElementById('reportCards');
-  if(mobile){
-    mobile.innerHTML=rows.map(function(r,i){
-      var category='IQC '+r.iqc+' · LQC '+r.lqc;
-      return '<article class="report-mobile-card"><div class="report-mobile-card-head"><div><strong>'+escapeHtml(r.key)+'</strong><small>'+escapeHtml(r.date||'—')+' · '+escapeHtml(r.shift||'—')+'</small></div><span class="pill">'+escapeHtml(r.status)+'</span></div>'+
-        '<div class="report-mobile-product">'+escapeHtml(r.brand||'—')+' · '+escapeHtml(r.product||'—')+' · '+escapeHtml(r.model||'—')+'</div>'+
-        '<div class="report-mobile-metrics"><span><small>Planned</small><b>'+r.plan+'</b></span><span><small>Actual</small><b>'+r.actual+'</b></span><span><small>Rejected</small><b>'+r.rejection+'</b></span><span><small>Accepted</small><b>'+r.accepted+'</b></span><span><small>Rework done</small><b>'+r.rework+'</b></span><span><small>Pending</small><b>'+r.pending+'</b></span></div>'+
-        '<div class="report-mobile-foot"><span>'+category+'</span><strong>'+r.achievement+'% achieved</strong></div>'+
-        (historyEnabled&&r.rejection?'<button class="btn report-mobile-history" type="button" onclick="showReportHistory('+i+')">View rejection history</button>':'')+
-      '</article>';
-    }).join('')||'<div class="report-empty">No production records match these filters.</div>';
-  }
-  window.currentReportRows=rows;
-}
+function reportKpis(items){const el=document.getElementById('reportKpis');if(el)el.innerHTML=items.map(x=>'<article class="report-kpi"><div class="klabel">'+escapeHtml(String(x[0]))+'</div><div class="kvalue">'+escapeHtml(String(x[1]))+'</div></article>').join('');}
+function setReportTable(title,subtitle,headers,rows,values){reportKpis([['Records',rows.length],['Planned quantity',rows.reduce((n,r)=>n+(Number(r.planned??r.target)||0),0)],['Actual output',rows.reduce((n,r)=>n+(Number(r.actual)||0),0)],['Rejected',rows.reduce((n,r)=>n+(Number(r.rejected)||0),0)]]);setReportTableOnly(title,subtitle,headers,rows,values);}
+function setReportTableOnly(title,subtitle,headers,rows,values){const t=document.getElementById('reportTable');document.getElementById('reportTableTitle').textContent=title;document.getElementById('reportTableSubtitle').textContent=subtitle;document.getElementById('reportTableCount').textContent=rows.length+' rows';t.querySelector('thead').innerHTML='<tr>'+headers.map(h=>'<th>'+escapeHtml(h.toUpperCase())+'</th>').join('')+'</tr>';t.querySelector('tbody').innerHTML=rows.map(r=>'<tr>'+values(r).map(v=>'<td>'+escapeHtml(String(v??'—'))+'</td>').join('')+'</tr>').join('')||'<tr><td colspan="'+headers.length+'" class="report-empty">No records match these filters.</td></tr>';const summary=document.getElementById('reportFilterSummary');if(summary)summary.textContent=filteredReportPlans().length+' plans matched';}
 function sumRework(p,status){return planReworkUnits(p).reduce((n,row)=>n+(((row.unit.status||'Pending')===status)?1:0),0)}
-function showReportHistory(i){
-  const row=window.currentReportRows?.[i];if(!row)return;
-  const detailRows=(row.plans||[]).flatMap(p=>planReworkUnits(p).map(item=>`<tr><td>${escapeHtml(p.date)}</td><td>${escapeHtml(p.line)}</td><td>${escapeHtml(p.product)} / ${escapeHtml(p.model||'—')}</td><td>${escapeHtml(item.hour)}</td><td>${escapeHtml(item.unit.serial||('Unit #'+(item.unit.unitNumber||item.unitIndex+1)))}</td><td>1</td><td>${escapeHtml(item.unit.reason||item.entry.reason||'—')}</td><td>${escapeHtml(reworkStatusLabel(item.unit.status||'Pending'))}</td><td>${escapeHtml(item.unit.remark||'—')}</td></tr>`)).join('');
-  const modal=window.document.querySelector('#modal');
-  modal.innerHTML=`<div class="modal rework-modal"><h2>Rejection & Rework History</h2><div class="sub">${escapeHtml(row.key)} · ${Number(row.rejection)||0} rejected units</div><div class="report-table-scroll" style="margin-top:16px"><table><thead><tr><th>Date</th><th>Line</th><th>Product / Model</th><th>Hour</th><th>Rejected unit</th><th>Qty</th><th>Original reason</th><th>Final status</th><th>Resolution remark</th></tr></thead><tbody>${detailRows||'<tr><td colspan="9" class="rework-empty">No rejection history.</td></tr>'}</tbody></table></div><div class="modalactions"><button class="btn" onclick="closePlanModal()">Close</button></div></div>`;
-  modal.classList.remove('hidden');
-}
 function printReportPDF(){window.print();}
-function exportReportCSV(){
-  var table=document.getElementById('reportTable');if(!table)return;
-  var rows=Array.from(table.querySelectorAll('tr')).map(function(tr){
-    return Array.from(tr.querySelectorAll('th,td')).map(function(cell){return '"'+String(cell.innerText||'').replace(/"/g,'""')+'"';}).join(',');
-  });
-  if(rows.length<2)return toast('There are no report rows to export.');
-  var blob=new Blob(['\uFEFF'+rows.join('\r\n')],{type:'text/csv;charset=utf-8;'});
-  var url=URL.createObjectURL(blob),a=document.createElement('a');
-  a.href=url;a.download='production-report-'+todayLocalDate()+'.csv';
-  document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
-  toast('Filtered production report exported.');
-}
+function exportReportCSV(){const table=document.getElementById('reportTable');if(!table)return;const rows=Array.from(table.querySelectorAll('tr')).map(tr=>Array.from(tr.querySelectorAll('th,td')).map(cell=>'"'+String(cell.innerText||'').replace(/"/g,'""')+'"').join(','));if(rows.length<2)return toast('There are no report rows to export.');const blob=new Blob(['\uFEFF'+rows.join('\r\n')],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='production-report-'+todayLocalDate()+'.csv';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);toast('Filtered production report exported.');}
 function refreshProductOptions(){
   var brands=pmBrandNames.slice(),products=pmProductNames.slice(),models=pmModelNumbers.slice();
   function fillSelect(id,values,label,firstValue){
