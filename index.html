@@ -5001,6 +5001,38 @@ async function toggleReworkMaster(kind,id,active){
   try{
     var table=kind==='problem'?'pm_rework_problem_types':'pm_rework_components';
     var result=await pmRequireDb().from(table).update({is_active:!!active,updated_at:new Date().toISOString()}).eq('id',id).select('id').single();
+/* Expose production Rework workspace handlers to the app shell and inline actions. */
+window.planReworkUnits=planReworkUnits;
+window.sumRework=sumRework;
+window.reworkSelectOptions=reworkSelectOptions;
+window.renderRework=renderRework;
+window.resetReworkFilters=resetReworkFilters;
+window.reworkStatusLabel=reworkStatusLabel;
+window.reworkDateTimeLabel=reworkDateTimeLabel;
+window.reworkDetailsLabel=reworkDetailsLabel;
+window.reworkTypeLabel=reworkTypeLabel;
+window.reworkMaterialLabel=reworkMaterialLabel;
+window.reworkMaterialDisplay=reworkMaterialDisplay;
+window.canManageReworkLists=canManageReworkLists;
+window.openReworkPlan=openReworkPlan;
+window.updateReworkBulkSelection=updateReworkBulkSelection;
+window.toggleAllReworkUnits=toggleAllReworkUnits;
+window.reworkProblemOptions=reworkProblemOptions;
+window.reworkOperatorOptions=reworkOperatorOptions;
+window.reworkMaterialSelectMarkup=reworkMaterialSelectMarkup;
+window.toggleReworkMaterialControls=toggleReworkMaterialControls;
+window.openReworkBulkModal=openReworkBulkModal;
+window.toggleReworkBulkMaterialVisibility=toggleReworkBulkMaterialVisibility;
+window.saveReworkBulkUnits=saveReworkBulkUnits;
+window.openReworkUnit=openReworkUnit;
+window.rowLabelForHour=rowLabelForHour;
+window.toggleReworkMaterialVisibility=toggleReworkMaterialVisibility;
+window.saveReworkUnitV2=saveReworkUnitV2;
+window.openReworkSettings=openReworkSettings;
+window.addReworkMaster=addReworkMaster;
+window.toggleReworkMaster=toggleReworkMaster;
+window.pmLoadReworkLookups=pmLoadReworkLookups;
+
     if(result.error)throw result.error;
     await pmLoadReworkLookups(true);
     openReworkSettings();
