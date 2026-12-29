@@ -2165,6 +2165,18 @@ html,body{max-width:100%;overflow-x:hidden}
 .operator-progress-track{height:10px;background:#e8edf4;border-radius:10px;overflow:hidden;margin-top:12px}.operator-progress-track i{display:block;height:100%;width:0;background:#3978f6;border-radius:10px;transition:width .2s}
 .operator-recent-wrap{max-height:360px;overflow:auto}.operator-recent-table{width:100%;border-collapse:collapse;font-size:12px}.operator-recent-table th,.operator-recent-table td{padding:11px;border-bottom:1px solid var(--line);text-align:left}.operator-recent-table th{background:#f5f7fb;position:sticky;top:0}
 @media(max-width:650px){.operator-live-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.operator-scan-panel{padding:14px}.operator-scan-zone{padding:20px 10px}}
+</style><style>
+.target-serial-scanned td{background:#e7f7ed!important;color:#176b45}
+.target-serial-scanned td:first-child{border-left:4px solid #20a464}
+.target-serial-allocated td{background:#eef4ff!important}
+.target-serial-allocated td:first-child{border-left:4px solid #4d83e6}
+.target-serial-available td{background:#fff!important}
+.target-pill-scanned{background:#c9f0d8!important;color:#12633d!important}
+.target-pill-allocated{background:#dce9ff!important;color:#2456a6!important}
+.target-pill-available{background:#eef1f5!important;color:#526174!important}
+.target-plan-card{display:grid;grid-template-columns:minmax(160px,1.2fr) repeat(4,minmax(90px,1fr));align-items:center;gap:10px}
+.target-plan-card .planmeta{line-height:1.6}
+@media(max-width:760px){.target-plan-card{display:block}.target-plan-card>*{margin-bottom:8px}}
 </style></head><body>
 <div class="app"><aside class="sidebar"><div class="brand">Production Management<small>OPERATIONS CONTROL</small></div><div class="navlabel">WORKSPACE</div><nav class="nav" aria-label="Main navigation"><button class="active" data-page="overview"><span class="ico">▦</span><span>Overview</span></button><button data-page="plans"><span class="ico">▤</span><span>Production Plans</span></button><button data-page="targetPlans"><span class="ico">▣</span><span>Target Plans</span></button><button data-page="operator"><span class="ico">◉</span><span>Operator</span></button><button data-page="reports"><span class="ico">▧</span><span>Reports</span></button><button data-page="rework"><span class="ico">↻</span><span>Rework</span></button></nav><div class="sidebottom">Production Control · V6 update</div></aside>
 <main class="main"><header class="topbar"><div class="crumb" id="crumb">Overview</div><div class="user"><div class="avatar">SP</div><div><strong style="color:#263449">Supervisor</strong><br/>Production Control</div></div></header><div class="content">
@@ -2752,10 +2764,11 @@ async function submitHour(id,h){
 async function closeShift(id){
   const p=plans.find(x=>String(x.id)===String(id));
   if(!p)return toast('Production plan not found');
-  if(!planHourTargets(p).every((_,i)=>!!p.entries?.[i])){
-    toast('Record all scheduled hourly intervals before closing shift');return;
-  }
   try{
+    const allocation=await pmRequireDb().from('pm_target_serials').select('id,scanned_at',{count:'exact'}).eq('production_plan_id',id);
+    if(allocation.error)throw allocation.error;
+    const allocated=(allocation.data||[]).length,scanned=(allocation.data||[]).filter(x=>x.scanned_at).length,release=allocated-scanned;
+    if(allocated&& !confirm('Close this shift? '+scanned+' scanned serials will remain recorded and '+release+' unscanned serials will return to the Target Plan available quantity.'))return;
     const result=await pmRequireDb().rpc('pm_close_plan',{p_plan_id:id});
     if(result.error)throw result.error;
     const execution=document.getElementById('execution');
@@ -4313,7 +4326,7 @@ let targetPlans=[],targetSerials=[];
   document.getElementById('targetDetailStats').innerHTML='<span>'+rows.length+' total serials</span><span>'+rows.filter(x=>!x.production_plan_id).length+' available</span><span>'+rows.filter(x=>x.production_plan_id).length+' allocated</span><span>'+rows.filter(x=>x.scanned_at).length+' scanned</span>';
   window.pmTargetDetailRows=rows;document.getElementById('targetDetailSearch').value='';pmFilterTargetPlanRows();overlay.classList.add('open');document.body.style.overflow='hidden';
  };
- window.pmFilterTargetPlanRows=function(){const q=(document.getElementById('targetDetailSearch')?.value||'').trim().toLowerCase(),rows=(window.pmTargetDetailRows||[]).filter(x=>String(x.serial_number).toLowerCase().includes(q)),host=document.getElementById('targetDetailRows');if(!host)return;host.innerHTML=rows.map((x,i)=>{const p=plans.find(z=>z.id===x.production_plan_id);return '<tr><td>'+(i+1)+'</td><td><strong>'+esc(x.serial_number)+'</strong></td><td><span class="pill">'+(x.scanned_at?'Scanned':x.production_plan_id?'Allocated':'Available')+'</span></td><td>'+esc(p?(p.line+' · '+(p.model||p.product)+' · '+p.date):'—')+'</td></tr>';}).join('')||'<tr><td colspan="4" class="sub">No matching serials.</td></tr>';document.getElementById('targetDetailCount').textContent=rows.length+' shown';};
+ window.pmFilterTargetPlanRows=function(){const q=(document.getElementById('targetDetailSearch')?.value||'').trim().toLowerCase(),rows=(window.pmTargetDetailRows||[]).filter(x=>String(x.serial_number).toLowerCase().includes(q)),host=document.getElementById('targetDetailRows');if(!host)return;host.innerHTML=rows.map((x,i)=>{const p=plans.find(z=>z.id===x.production_plan_id),state=x.scanned_at?'Scanned':x.production_plan_id?'Allocated':'Available';return '<tr class="'+(x.scanned_at?'target-serial-scanned':x.production_plan_id?'target-serial-allocated':'target-serial-available')+'"><td>'+(i+1)+'</td><td><strong>'+esc(x.serial_number)+'</strong></td><td><span class="pill '+(x.scanned_at?'target-pill-scanned':x.production_plan_id?'target-pill-allocated':'target-pill-available')+'">'+state+'</span></td><td>'+esc(p?(p.line+' · '+(p.model||p.product)+' · '+p.date):'—')+'</td></tr>';}).join('')||'<tr><td colspan="4" class="sub">No matching serials.</td></tr>';document.getElementById('targetDetailCount').textContent=rows.length+' shown';};
  window.pmCloseTargetPlanDetail=function(){document.getElementById('targetPlanDetailOverlay')?.classList.remove('open');document.body.style.overflow='';};
  window.pmAllocateTargetPlan=async function(id){const planId=$('alloc_'+id)?.value;if(!planId)return alert('Select a published Daily Production Plan.');try{const res=await db().from('pm_target_serials').update({production_plan_id:planId}).eq('target_plan_id',id).is('production_plan_id',null).select('id');if(res.error)throw res.error;await load();alert('Allocated '+(res.data||[]).length+' serials to the selected Daily Production Plan.');}catch(e){alert('Allocation failed: '+e.message);}};
  window.pmSubmitTargetScan=async function(){const planId=$('operatorQrPlan')?.value,input=$('operatorQrSerial'),sn=input?.value.trim(),feedback=$('operatorQrFeedback');if(!planId||!sn){if(feedback){feedback.textContent='Select a daily production plan first.';feedback.className='operator-scan-feedback bad';}return;}if(window.pmOperatorScanBusy)return;window.pmOperatorScanBusy=true;try{const res=await db().rpc('pm_scan_target_serial',{p_serial_number:sn,p_production_plan_id:planId});if(res.error)throw res.error;const data=res.data||{};window.pmOperatorScanRows=window.pmOperatorScanRows||[];window.pmOperatorScanRows.push({planId,serial:data.serial_number||sn,time:new Date(data.scanned_at||Date.now()).toLocaleTimeString()});if(feedback){feedback.textContent='✓ Accepted · '+(data.serial_number||sn)+' · Hour '+(Number(data.hour_index)+1)+' updated';feedback.className='operator-scan-feedback good';}input.value='';await pmReloadProductionData();pmRenderOperatorLive();}catch(e){if(feedback){feedback.textContent='✕ '+e.message;feedback.className='operator-scan-feedback bad';}input.value='';}finally{window.pmOperatorScanBusy=false;input?.focus();}};
