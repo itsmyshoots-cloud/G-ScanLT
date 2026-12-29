@@ -3244,20 +3244,20 @@ async function addModelInline(){
   }catch(error){toast('Could not add model number: '+error.message);}
 }
 
-async function closeShift(id){
-  const p=plans.find(x=>String(x.id)===String(id));
-  if(!p)return toast('Production plan not found');
-  if(!planHourTargets(p).every((_,i)=>!!p.entries?.[i])){
-    toast('Record all scheduled hourly intervals before closing shift');return;
-  }
+async function closeShift(id,overlay){
+  // Route every Close Shift action through the hourly shortage review.
+  if(!overlay){pmOpenShiftCloseReview(id);return;}
+  var p=plans.find(function(x){return String(x.id)===String(id);});if(!p)return;
+  var t=planHourTargets(p),e=p.entries||{},details=t.map(function(v,i){var entry=e[i]||{};return {hour_index:i,rework_qty:0,shortage_remark:overlay.querySelector('[data-shortage="'+i+'"]')?.value.trim()||''};});
+  for(var i=0;i<details.length;i++){var entry=e[i]||{},actual=isHourlyEntrySaved(entry)?(Number(entry.actual)||0):0,shortage=Math.max(0,t[i]-actual);if(shortage&&!details[i].shortage_remark){var field=overlay.querySelector('[data-shortage="'+i+'"]');if(field){field.focus();field.style.borderColor='#dc2626';}return toast('Add a remark for each hour with a shortage before closing.');}}
+  var btn=overlay.querySelector('[data-confirm]');btn.disabled=true;btn.textContent='Closing…';
   try{
-    const result=await pmRequireDb().rpc('pm_close_plan',{p_plan_id:id});
-    if(result.error)throw result.error;
-    const execution=document.getElementById('execution');
-    if(execution)execution.classList.add('hidden');
-    await pmReloadProductionData();
-    toast('Shift closed in Supabase');
-  }catch(error){toast('Could not close shift: '+error.message);}
+    var allocation=await pmRequireDb().from('pm_target_serials').select('id,scanned_at').eq('production_plan_id',id);if(allocation.error)throw allocation.error;
+    var allocated=(allocation.data||[]).length,scanned=(allocation.data||[]).filter(function(x){return x.scanned_at;}).length;
+    if(allocated&&!confirm('Close shift? '+scanned+' scanned serials remain recorded; '+(allocated-scanned)+' unscanned serials return to Target Plan.')){btn.disabled=false;btn.textContent='Close Shift';return;}
+    var result=await pmRequireDb().rpc('pm_close_plan_with_review',{p_plan_id:id,p_hour_details:details,p_closing_remark:null});if(result.error)throw result.error;
+    overlay.remove();document.getElementById('execution')?.classList.add('hidden');await pmReloadProductionData();toast('Shift closed. Hourly shortage remarks saved.');
+  }catch(err){toast('Could not close shift: '+err.message);btn.disabled=false;btn.textContent='Close Shift';}
 }
 function clearReworkDate(){const field=window.document.querySelector('#reworkDate');if(field)field.value='';renderRework();}
 function normalizeReworkItems(entry){
