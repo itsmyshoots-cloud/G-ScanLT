@@ -2262,7 +2262,7 @@ html,body{max-width:100%;overflow-x:hidden}
 <select class="select" id="reworkModel" onchange="renderRework()"><option value="all">All models</option></select>
 <select class="select" id="reworkShift" onchange="renderRework()"><option value="all">All shifts</option></select>
 <select class="select" id="reworkResolutionStatus" onchange="renderRework()"><option value="all">All resolution statuses</option><option value="Pending">Pending</option><option value="Completed">Reworked / Completed</option><option value="Finally Rejected">Finally Rejected</option></select>
-</div></div><div class="cards" id="reworkKpis"></div><div class="panel"><div class="paneltitle"><h3>Production plans with rejection</h3><span id="reworkCount"></span></div><div class="report-table-scroll"><table id="reworkTable"><thead></thead><tbody></tbody></table></div></div></section>
+</div></div><div class="panel" id="reworkEntryPanel"><div class="paneltitle"><h3>Hourly Rejection Entry</h3><span>Record rejected units separately from Operator production</span></div><div class="filters"><label class="sub" for="reworkEntryPlan">Published production plan</label><select class="select" id="reworkEntryPlan" onchange="renderReworkEntry()"><option value="">Select an active production plan</option></select><button class="btn primary" type="button" onclick="saveStandaloneRework()">Save rejected quantities</button></div><div id="reworkEntryHours" class="report-table-scroll"><div class="sub">Select a published plan to view its scheduled hours.</div></div></div><div class="cards" id="reworkKpis"></div><div class="panel"><div class="paneltitle"><h3>Production plans with rejection</h3><span id="reworkCount"></span></div><div class="report-table-scroll"><table id="reworkTable"><thead></thead><tbody></tbody></table></div></div></section>
 </div></main></div>
 <div id="modal" class="modalback hidden"><div class="modal"><h2>Create Production Plan</h2><div class="formgrid"><div class="field"><label>Production Date</label><input id="pdate" type="date" value=""/></div><div class="field"><label>Shift</label><select id="pshift"><option>Shift 1</option><option>Shift 2</option><option>Shift 3</option></select></div><div class="field"><label>Production Line</label><select id="pline"><option>Line 1</option><option>Line 2</option><option>Line 3</option></select></div><div class="field"><label>Brand</label><select id="pbrand" onchange="updatePlanProducts()"><option value="">Select brand</option><option>Gerat</option><option>Cuisino</option><option>Kabel</option></select></div><div class="field"><label>Product</label><select id="pproduct"><option value="">Select product</option></select></div><div class="field"><label>Model Number</label><input id="pmodel" placeholder="Model / SKU" value="${p?.model||''}"/></div><div class="field"><label>Planned Quantity</label><input id="pqty" type="number" min="1" placeholder="Quantity"/></div><div class="field"><label>Start Time</label><input id="pstart" type="time" value="09:00"/></div><div class="field"><label>End Time</label><input id="pend" type="time" value="17:00"/></div><div class="field"><label>Supervisor</label><input id="psuper" placeholder="Supervisor name"/></div></div><div class="modalactions"><button class="btn" onclick="closePlanModal()">Cancel</button><button class="btn primary" onclick="savePlan()">Save plan</button></div></div></div><div class="toast" id="toast"></div>
 <script>
@@ -2314,10 +2314,7 @@ async function pmLoadProductionData(client){
   ]):[{data:[],error:null},{data:[],error:null}];
   const targets=pmThrowDbError(targetResult,'Loading hourly targets')||[];
   const hourly=pmThrowDbError(hourResult,'Loading hourly production')||[];
-  const hourlyIds=hourly.map(h=>h.id);
-  const reworkResult=hourlyIds.length
-    ?await db.from('pm_rework_units').select('*').in('hourly_production_id',hourlyIds).order('unit_number')
-    :{data:[],error:null};
+  const reworkResult=await db.from('pm_rework_units').select('*').order('unit_number');
   const rework=pmThrowDbError(reworkResult,'Loading rework records')||[];
 
   const brandById=new Map(brands.map(b=>[b.id,b]));
@@ -2336,9 +2333,16 @@ async function pmLoadProductionData(client){
     targetsByPlan.get(t.plan_id)[Number(t.hour_index)]=t;
   });
   const reworkByHour=new Map();
+  const standaloneReworkByPlan=new Map();
   rework.forEach(unit=>{
-    if(!reworkByHour.has(unit.hourly_production_id))reworkByHour.set(unit.hourly_production_id,[]);
-    reworkByHour.get(unit.hourly_production_id).push(unit);
+    if(unit.hourly_production_id){
+      if(!reworkByHour.has(unit.hourly_production_id))reworkByHour.set(unit.hourly_production_id,[]);
+      reworkByHour.get(unit.hourly_production_id).push(unit);
+    }else if(unit.plan_id!=null&&unit.hour_index!=null){
+      const key=String(unit.plan_id)+'|'+Number(unit.hour_index);
+      if(!standaloneReworkByPlan.has(key))standaloneReworkByPlan.set(key,[]);
+      standaloneReworkByPlan.get(key).push(unit);
+    }
   });
   const entriesByPlan=new Map();
   hourly.forEach(record=>{
@@ -2399,6 +2403,18 @@ async function pmLoadProductionData(client){
       hourTargets:hourTargets,
       hourLabels:hourLabels,
       entries:entriesByPlan.get(row.id)||{},
+      standaloneReworkByHour:(()=>{
+        const result={};
+        targetRows.forEach(t=>{
+          const key=String(row.id)+'|'+Number(t.hour_index);
+          result[Number(t.hour_index)]=(standaloneReworkByPlan.get(key)||[]).map(unit=>({
+            dbId:unit.id,unitNumber:unit.unit_number,serial:unit.serial_number||'',
+            reason:unit.original_reason||'',status:unit.status==='completed'?'Completed':unit.status==='finally_rejected'?'Finally Rejected':'Pending',
+            remark:unit.resolution_remark||'',resolvedAt:unit.resolved_at||null,resolvedBy:unit.resolved_by||null
+          }));
+        });
+        return result;
+      })(),
       actual:0,
       rejection:0,
       createdBy:row.created_by,
@@ -2440,7 +2456,7 @@ function showPage(page){
   if(page==='targetPlans'&&window.pmRefreshTargetPlanCatalog){window.pmRefreshTargetPlanCatalog('').catch(function(error){console.error('Target Plans refresh failed',error);});}
   if(page==='reports')renderReports();
   if(page==='operator')renderOperator();
-  if(page==='rework')renderRework();
+  if(page==='rework'){renderRework();renderReworkEntry();}
   if(page==='overview'){requestAnimationFrame(renderOverviewChart);setTimeout(renderOverviewChart,80);}
   if(window.pmProductionDataLoaded&&window.pmReloadProductionData){
     window.pmReloadProductionData().catch(function(error){toast('Could not refresh shared data: '+error.message);});
@@ -3270,14 +3286,13 @@ function planReworkUnits(plan){
     var entry=plan.entries[hourIndex];
     if(!entry||!(Number(entry.rejected)>0))return;
     normalizeReworkItems(entry).forEach(function(unit,unitIndex){
-      result.push({
-        planId:plan.id,
-        hourIndex:hourIndex,
-        hour:(plan.hourLabels||hours)[hourIndex]||hours[hourIndex]||('Hour '+(hourIndex+1)),
-        entry:entry,
-        unit:unit,
-        unitIndex:unitIndex
-      });
+      result.push({planId:plan.id,hourIndex:hourIndex,hour:(plan.hourLabels||hours)[hourIndex]||hours[hourIndex]||('Hour '+(hourIndex+1)),entry:entry,unit:unit,unitIndex:unitIndex,source:'hourly'});
+    });
+  });
+  Object.keys(plan.standaloneReworkByHour||{}).map(Number).sort(function(a,b){return a-b;}).forEach(function(hourIndex){
+    var units=plan.standaloneReworkByHour[hourIndex]||[];
+    units.forEach(function(unit,unitIndex){
+      result.push({planId:plan.id,hourIndex:hourIndex,hour:(plan.hourLabels||hours)[hourIndex]||hours[hourIndex]||('Hour '+(hourIndex+1)),entry:{reason:unit.reason||'Standalone Rework entry'},unit:unit,unitIndex:unitIndex,source:'standalone'});
     });
   });
   return result;
@@ -3379,8 +3394,9 @@ function openReworkPlan(id){
 async function saveReworkUnit(id,h,unitIndex){
   var p=plans.find(function(x){return String(x.id)===String(id);});
   var entry=p&&p.entries&&p.entries[h];
-  if(!p||!entry)return toast('Production plan or hourly entry not found');
-  var items=normalizeReworkItems(entry),unit=items[unitIndex];
+  if(!p)return toast('Production plan not found');
+  var items=entry?normalizeReworkItems(entry):(p.standaloneReworkByHour&&p.standaloneReworkByHour[h])||[];
+  var unit=items[unitIndex];
   if(!unit)return toast('Rejected unit not found');
   if((unit.status||'Pending')!=='Pending')return toast('This rejection is already resolved and locked');
   var prefix='#rw-'+p.id+'-'+h+'-'+unitIndex;
