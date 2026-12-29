@@ -2442,7 +2442,18 @@ async function pmLoadProductionData(client){
       status:unit.status==='completed'?'Completed':unit.status==='finally_rejected'?'Finally Rejected':'Pending',
       remark:unit.resolution_remark||'',
       resolvedAt:unit.resolved_at||null,
-      resolvedBy:unit.resolved_by||null
+      resolvedBy:unit.resolved_by||null,
+      problemType:unit.problem_type||'',
+      reworkDetails:unit.rework_details||'',
+      materialChanged:Array.isArray(unit.material_changed)?unit.material_changed:[],
+      reworkType:unit.rework_type||'',
+      operatorProfileId:unit.operator_profile_id||'',
+      operatorName:unit.operator_name||'',
+      reworkSavedAt:unit.rework_saved_at||null,
+      correctionNote:unit.correction_note||'',
+      correctedAt:unit.corrected_at||null,
+      correctedBy:unit.corrected_by||null,
+      createdAt:unit.created_at||null
     }));
     const entry={
       dbId:record.id,
