@@ -2133,6 +2133,22 @@ html,body{max-width:100%;overflow-x:hidden}
   #reports.page{padding:0!important}
 }
 
+</style><style>
+.target-detail-backdrop{display:none;position:fixed;inset:0;z-index:12000;background:rgba(15,23,42,.58);padding:18px;align-items:center;justify-content:center}
+.target-detail-backdrop.open{display:flex}
+.target-detail-modal{width:min(1050px,100%);max-height:92vh;background:#fff;border-radius:16px;padding:22px;display:flex;flex-direction:column;box-shadow:0 24px 70px rgba(15,23,42,.28)}
+.target-detail-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;border-bottom:1px solid var(--line);padding-bottom:16px}
+.target-detail-head h2{margin:0 0 6px;font-size:20px}
+.target-detail-stats{display:flex;gap:9px;flex-wrap:wrap;padding:14px 0}
+.target-detail-stats span{background:var(--blue-soft);color:#245bb6;border-radius:8px;padding:8px 11px;font-size:12px;font-weight:650}
+.target-detail-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:10px}
+.target-detail-tools input{min-width:220px}
+.target-detail-tablewrap{overflow:auto;border:1px solid var(--line);border-radius:10px}
+.target-detail-table{width:100%;border-collapse:collapse;font-size:12px}
+.target-detail-table th{position:sticky;top:0;background:#f5f7fb;text-align:left;padding:11px;border-bottom:1px solid var(--line)}
+.target-detail-table td{padding:9px 11px;border-bottom:1px solid var(--line)}
+.target-detail-table tr:last-child td{border-bottom:0}
+@media(max-width:600px){.target-detail-backdrop{padding:8px}.target-detail-modal{max-height:96vh;padding:14px}.target-detail-head{align-items:flex-start}.target-detail-stats{gap:6px}.target-detail-tools{align-items:stretch;flex-direction:column}.target-detail-tools input{width:100%}}
 </style></head><body>
 <div class="app"><aside class="sidebar"><div class="brand">Production Management<small>OPERATIONS CONTROL</small></div><div class="navlabel">WORKSPACE</div><nav class="nav" aria-label="Main navigation"><button class="active" data-page="overview"><span class="ico">▦</span><span>Overview</span></button><button data-page="plans"><span class="ico">▤</span><span>Production Plans</span></button><button data-page="targetPlans"><span class="ico">▣</span><span>Target Plans</span></button><button data-page="operator"><span class="ico">◉</span><span>Operator</span></button><button data-page="reports"><span class="ico">▧</span><span>Reports</span></button><button data-page="rework"><span class="ico">↻</span><span>Rework</span></button></nav><div class="sidebottom">Production Control · V6 update</div></aside>
 <main class="main"><header class="topbar"><div class="crumb" id="crumb">Overview</div><div class="user"><div class="avatar">SP</div><div><strong style="color:#263449">Supervisor</strong><br/>Production Control</div></div></header><div class="content">
@@ -4213,14 +4229,15 @@ let targetPlans=[],targetSerials=[];
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  async function load(){
   try{
-   const [p,s]=await Promise.all([db().from('pm_target_plans').select('*').order('created_at',{ascending:false}),db().from('pm_target_serials').select('id,target_plan_id,serial_number,production_plan_id,scanned_at').order('created_at',{ascending:false})]);
-   if(p.error)throw p.error;if(s.error)throw s.error;targetPlans=p.data||[];targetSerials=s.data||[];render();
+   const p=await db().from('pm_target_plans').select('*').order('created_at',{ascending:false});
+   if(p.error)throw p.error;const allSerials=[];for(let from=0;;from+=500){const page=await db().from('pm_target_serials').select('id,target_plan_id,serial_number,production_plan_id,scanned_at,created_at').order('created_at',{ascending:false}).range(from,from+499);if(page.error)throw page.error;allSerials.push(...(page.data||[]));if(!page.data||page.data.length<500)break;}
+   targetPlans=p.data||[];targetSerials=allSerials;render();
   }catch(e){if($('targetPlanImportStatus'))$('targetPlanImportStatus').textContent='Target Plan data unavailable: '+e.message;}
  }
  function render(){
   const catalog=targetPlans.map(p=>{const rows=targetSerials.filter(x=>x.target_plan_id===p.id),allocated=rows.filter(x=>x.production_plan_id),scanned=rows.filter(x=>x.scanned_at).length;return {...p,total_serials:rows.length,allocated_serials:allocated.length,scanned_serials:scanned,available_serials:rows.length-allocated.length};});
   window.pmTargetPlanCatalog=catalog;const count=$('targetPlanCount');if(count)count.textContent=catalog.length+' plans';
-  const host=$('targetPlanList');if(host)host.innerHTML=catalog.map(p=>'<div class="plan" style="margin-top:10px"><h3>'+esc(p.name)+'</h3><div class="planmeta">'+esc(p.brand_name||'—')+' · '+esc(p.product_name||'—')+' · '+esc(p.model_number||'—')+'<br>'+p.total_serials+' serials · '+p.available_serials+' available · '+p.allocated_serials+' allocated · '+p.scanned_serials+' scanned<br>'+esc(p.source_filename||'Manual import')+'</div></div>').join('')||'<div class="sub" style="padding:14px 0">No Target Plans created yet.</div>';
+  const host=$('targetPlanList');if(host)host.innerHTML=catalog.map(p=>'<div class="plan target-plan-card" role="button" tabindex="0" onclick="pmOpenTargetPlanDetail(\''+p.id+'\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();pmOpenTargetPlanDetail(\''+p.id+'\')}" style="margin-top:10px;cursor:pointer"><h3>'+esc(p.name)+'</h3><div class="planmeta">'+esc(p.brand_name||'—')+' · '+esc(p.product_name||'—')+' · '+esc(p.model_number||'—')+'<br>'+p.total_serials+' serials · '+p.available_serials+' available · '+p.allocated_serials+' allocated · '+p.scanned_serials+' scanned<br>'+esc(p.source_filename||'Manual import')+'</div><div class="sub" style="margin-top:8px;color:var(--blue)">Click to view serial register →</div></div>').join('')||'<div class="sub" style="padding:14px 0">No Target Plans created yet.</div>';
   document.querySelectorAll('#modal #ptargetplan').forEach(()=>window.pmPopulateProductionTargetPlans());
 
   const select=$('operatorQrPlan');if(select){const keep=select.value;select.innerHTML='<option value="">Select published daily plan</option>'+plans.filter(p=>p.status==='Published'&&p.date===todayLocalDate()).map(p=>'<option value="'+esc(p.id)+'">'+esc(p.line)+' · '+esc(p.model||p.product)+' · '+esc(p.shift)+'</option>').join('');if([...select.options].some(o=>o.value===keep))select.value=keep;}
@@ -4256,6 +4273,18 @@ let targetPlans=[],targetSerials=[];
    status.textContent='Imported '+clean.length+' unique serials. '+dupes.length+' duplicates skipped.'+(dupes.length?' Duplicate examples: '+dupes.slice(0,5).join(', '):'');await load();
   }catch(e){status.textContent='Import failed: '+e.message;}finally{btn.disabled=false;}
  };
+ window.pmOpenTargetPlanDetail=function(id){
+  const plan=targetPlans.find(p=>p.id===id);if(!plan)return;
+  const rows=targetSerials.filter(x=>x.target_plan_id===id).sort((a,b)=>String(a.serial_number).localeCompare(String(b.serial_number),undefined,{numeric:true}));
+  let overlay=document.getElementById('targetPlanDetailOverlay');
+  if(!overlay){overlay=document.createElement('div');overlay.id='targetPlanDetailOverlay';overlay.className='target-detail-backdrop';overlay.innerHTML='<div class="target-detail-modal" role="dialog" aria-modal="true" aria-labelledby="targetDetailTitle"><div class="target-detail-head"><div><h2 id="targetDetailTitle"></h2><div id="targetDetailMeta" class="sub"></div></div><button class="btn" type="button" onclick="pmCloseTargetPlanDetail()">Close ✕</button></div><div class="target-detail-stats" id="targetDetailStats"></div><div class="target-detail-tools"><input class="input" id="targetDetailSearch" placeholder="Search serial number..." oninput="pmFilterTargetPlanRows()"/><span class="sub" id="targetDetailCount"></span></div><div class="target-detail-tablewrap"><table class="target-detail-table"><thead><tr><th>#</th><th>Serial Number</th><th>Status</th><th>Production Plan</th></tr></thead><tbody id="targetDetailRows"></tbody></table></div></div>';
+   document.body.appendChild(overlay);overlay.addEventListener('click',e=>{if(e.target===overlay)pmCloseTargetPlanDetail();});}
+  overlay.dataset.planId=id;document.getElementById('targetDetailTitle').textContent=plan.name;document.getElementById('targetDetailMeta').textContent=[plan.brand_name,plan.product_name,plan.model_number,plan.source_filename].filter(Boolean).join(' · ');
+  document.getElementById('targetDetailStats').innerHTML='<span>'+rows.length+' total serials</span><span>'+rows.filter(x=>!x.production_plan_id).length+' available</span><span>'+rows.filter(x=>x.production_plan_id).length+' allocated</span><span>'+rows.filter(x=>x.scanned_at).length+' scanned</span>';
+  window.pmTargetDetailRows=rows;document.getElementById('targetDetailSearch').value='';pmFilterTargetPlanRows();overlay.classList.add('open');document.body.style.overflow='hidden';
+ };
+ window.pmFilterTargetPlanRows=function(){const q=(document.getElementById('targetDetailSearch')?.value||'').trim().toLowerCase(),rows=(window.pmTargetDetailRows||[]).filter(x=>String(x.serial_number).toLowerCase().includes(q)),host=document.getElementById('targetDetailRows');if(!host)return;host.innerHTML=rows.map((x,i)=>{const p=plans.find(z=>z.id===x.production_plan_id);return '<tr><td>'+(i+1)+'</td><td><strong>'+esc(x.serial_number)+'</strong></td><td><span class="pill">'+(x.scanned_at?'Scanned':x.production_plan_id?'Allocated':'Available')+'</span></td><td>'+esc(p?(p.line+' · '+(p.model||p.product)+' · '+p.date):'—')+'</td></tr>';}).join('')||'<tr><td colspan="4" class="sub">No matching serials.</td></tr>';document.getElementById('targetDetailCount').textContent=rows.length+' shown';};
+ window.pmCloseTargetPlanDetail=function(){document.getElementById('targetPlanDetailOverlay')?.classList.remove('open');document.body.style.overflow='';};
  window.pmAllocateTargetPlan=async function(id){const planId=$('alloc_'+id)?.value;if(!planId)return alert('Select a published Daily Production Plan.');try{const res=await db().from('pm_target_serials').update({production_plan_id:planId}).eq('target_plan_id',id).is('production_plan_id',null).select('id');if(res.error)throw res.error;await load();alert('Allocated '+(res.data||[]).length+' serials to the selected Daily Production Plan.');}catch(e){alert('Allocation failed: '+e.message);}};
  window.pmSubmitTargetScan=async function(){const planId=$('operatorQrPlan')?.value,sn=$('operatorQrSerial')?.value.trim(),feedback=$('operatorQrFeedback');if(!planId||!sn){feedback.textContent='Select a daily plan and scan a serial number.';return;}try{const res=await db().rpc('pm_scan_target_serial',{p_serial_number:sn,p_production_plan_id:planId});if(res.error)throw res.error;feedback.textContent='✓ Accepted · '+res.data.serial_number;feedback.style.color='var(--green,#16865d)';$('operatorQrSerial').value='';await load();}catch(e){feedback.textContent='✕ '+e.message;feedback.style.color='var(--danger,#c33)';}};
  load();$('operatorQrSerial')?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();window.pmSubmitTargetScan();}});$('operatorQrPlan')?.addEventListener('change',render);
