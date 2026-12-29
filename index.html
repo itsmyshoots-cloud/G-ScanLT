@@ -3495,13 +3495,22 @@ function renderOverviewChart(){
     var breakText=(p.breakTimes||[]).map(function(x){
       return formatTime12(x.start_time||x.start)+'–'+formatTime12(x.end_time||x.end);
     }).join(', ');
-    return '<article class="plan-hour-chart-card"><div class="plan-hour-chart-heading"><div><strong>'+escapeHtml(p.line)+' · '+escapeHtml(p.shift)+'</strong><small>'+escapeHtml(p.brand)+' · '+escapeHtml(p.product)+' · '+escapeHtml(p.model)+'</small></div><span>'+escapeHtml(getPlanStatusLabel(p))+'</span></div>'+
+    return '<article class="plan-hour-chart-card" role="button" tabindex="0" title="Click to enlarge hourly chart" style="cursor:pointer" onclick="pmOpenPlanGraphDetail(\''+String(p.id).replace(/'/g,'')+'\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();pmOpenPlanGraphDetail(\''+String(p.id).replace(/'/g,'')+'\')}"><div class="plan-hour-chart-heading"><div><strong>'+escapeHtml(p.line)+' · '+escapeHtml(p.shift)+'</strong><small>'+escapeHtml(p.brand)+' · '+escapeHtml(p.product)+' · '+escapeHtml(p.model)+'</small></div><span>'+escapeHtml(getPlanStatusLabel(p))+'</span></div>'+
       '<div class="plan-hour-chart-meta"><span>Planned <b>'+p.qty+'</b></span><span>Actual <b>'+p.actual+'</b></span><span>'+pct+'% complete</span></div>'+
       (breakText?'<div class="plan-break-visible plan-chart-breaks">Breaks: '+escapeHtml(breakText)+'</div>':'')+
       '<div class="plan-hour-chart-svg">'+svg.join('')+'</div></article>';
   }
   host.innerHTML='<div class="plan-hour-chart-list">'+filtered.map(renderPlanGraph).join('')+'</div>';
   updateOverviewKpis();
+}
+function pmOpenPlanGraphDetail(planId){
+  var p=plans.find(function(x){return String(x.id)===String(planId);});if(!p)return;
+  var overlay=document.getElementById('planGraphDetailOverlay');
+  if(!overlay){overlay=document.createElement('div');overlay.id='planGraphDetailOverlay';overlay.style.cssText='position:fixed;inset:0;z-index:10030;background:rgba(15,23,42,.62);display:flex;align-items:center;justify-content:center;padding:18px';document.body.appendChild(overlay);}
+  overlay.innerHTML='<div role="dialog" aria-modal="true" style="background:#fff;border-radius:16px;width:min(1400px,97vw);max-height:94vh;overflow:auto;padding:24px;box-shadow:0 20px 60px #0005"><div class="paneltitle"><div><h2 style="margin:0">Hourly Plan vs Actual</h2><div class="sub">'+escapeHtml(p.line+' · '+p.brand+' · '+p.product+' · '+p.model+' · '+p.date+' · '+p.shift)+'</div></div><button class="btn" type="button" onclick="document.getElementById(\'planGraphDetailOverlay\').remove()">Close ✕</button></div><div class="detailgrid"><div class="detailbox"><div class="klabel">Planned quantity</div><div class="num">'+p.qty+'</div></div><div class="detailbox"><div class="klabel">Actual quantity</div><div class="num">'+p.actual+'</div></div><div class="detailbox"><div class="klabel">Achievement</div><div class="num">'+(p.qty?Math.round(p.actual/p.qty*100):0)+'%</div></div></div><div class="plan-hour-chart-list" style="grid-template-columns:1fr">'+renderPlanGraph(p)+'</div></div>';
+  var chart=overlay.querySelector('.plan-hour-chart-svg svg');if(chart){chart.setAttribute('height','430');chart.style.height='min(52vh,430px)';}
+  overlay.onclick=function(event){if(event.target===overlay)overlay.remove();};
+  if(!window.pmPlanGraphEscapeBound){window.pmPlanGraphEscapeBound=true;window.addEventListener('keydown',function(event){if(event.key==='Escape'){var active=document.getElementById('planGraphDetailOverlay');if(active)active.remove();}});}
 }
 function renderOverviewChartPlanDetails(){
   var host=document.getElementById('overviewChartPlanDetails');
