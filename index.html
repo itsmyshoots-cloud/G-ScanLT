@@ -2159,12 +2159,16 @@ html,body{max-width:100%;overflow-x:hidden}
 .operator-scan-input{width:min(560px,100%);height:54px;text-align:center;font-size:18px;font-weight:650;letter-spacing:.4px}
 .operator-scan-feedback{margin:13px auto 0;max-width:560px;padding:10px;border-radius:8px;background:#edf2f7;color:#526174;font-size:13px;font-weight:650}
 .operator-scan-feedback.good{background:#e8f7ef;color:#16865d}.operator-scan-feedback.bad{background:#fff0f0;color:#b42318}
-.operator-live-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:18px}
+.operator-live-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.5fr) minmax(0,1fr);gap:10px;margin-top:18px}
+.operator-live-stats .operator-last-scan strong{overflow-wrap:anywhere}.operator-last-scan small{font-size:11px;color:#718096}
+.operator-scan-zone[data-state=good]{background:#16a34a;border-color:#15803d;border-style:solid}.operator-scan-zone[data-state=bad]{background:#dc2626;border-color:#b91c1c;border-style:solid}
+.operator-scan-zone[data-state=good] :is(h2,p,.operator-scan-icon,.operator-scan-hint),.operator-scan-zone[data-state=bad] :is(h2,p,.operator-scan-icon,.operator-scan-hint){color:#fff}
+.operator-scan-zone[data-state=good] .operator-scan-feedback,.operator-scan-zone[data-state=bad] .operator-scan-feedback{background:#fff;font-size:16px;overflow-wrap:anywhere}
 .operator-live-stats>div{padding:13px;border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;gap:6px}
 .operator-live-stats span{font-size:11px;color:#718096}.operator-live-stats strong{font-size:23px;color:#1d2b3f}
 .operator-progress-track{height:10px;background:#e8edf4;border-radius:10px;overflow:hidden;margin-top:12px}.operator-progress-track i{display:block;height:100%;width:0;background:#3978f6;border-radius:10px;transition:width .2s}
 .operator-recent-wrap{max-height:360px;overflow:auto}.operator-recent-table{width:100%;border-collapse:collapse;font-size:12px}.operator-recent-table th,.operator-recent-table td{padding:11px;border-bottom:1px solid var(--line);text-align:left}.operator-recent-table th{background:#f5f7fb;position:sticky;top:0}
-@media(max-width:650px){.operator-live-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.operator-scan-panel{padding:14px}.operator-scan-zone{padding:20px 10px}}
+@media(max-width:650px){.operator-live-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.operator-live-stats .operator-last-scan{grid-column:1/-1}.operator-scan-panel{padding:14px}.operator-scan-zone{padding:20px 10px}}
 </style><style>
 .target-serial-scanned td{background:#e7f7ed!important;color:#176b45}
 .target-serial-scanned td:first-child{border-left:4px solid #20a464}
@@ -2325,8 +2329,8 @@ html,body{max-width:100%;overflow-x:hidden}
 </section>
 <section id="operator" class="page hidden"><div class="pagehead"><div><h1>Live Production Scanner</h1><div class="sub">Scan each finished product QR using the USB handheld scanner.</div></div><span class="pill" style="background:#e8f7ef;color:#16865d">USB scanner ready</span></div>
 <div class="panel operator-scan-panel"><div class="paneltitle"><div><h3>Active Production Plan</h3><span>Choose the published plan currently running on this line.</span></div></div><select class="select" id="operatorQrPlan"></select><div id="operatorLivePlanMeta" class="operator-live-meta">Select a production plan to begin scanning.</div>
-<div class="operator-scan-zone"><div class="operator-scan-icon">⌗</div><h2>Scan Product QR Code</h2><p>Keep the USB scanner connected. Scan serials directly into the input below.</p><input class="input operator-scan-input" id="operatorQrSerial" placeholder="Scanner input — ready to scan" autocomplete="off" autocapitalize="off" spellcheck="false"/><div class="operator-scan-hint">Scanner should send Enter after each QR scan.</div><div id="operatorQrFeedback" class="operator-scan-feedback">Waiting for first scan…</div></div>
-<div class="operator-live-stats"><div><span>Planned quantity</span><strong id="operatorPlanQty">0</strong></div><div><span>Scanned quantity</span><strong id="operatorScannedQty">0</strong></div><div><span>Remaining</span><strong id="operatorRemainingQty">0</strong></div><div><span>Progress</span><strong id="operatorProgressPct">0%</strong></div></div><div class="operator-progress-track"><i id="operatorProgressBar"></i></div>
+<div class="operator-scan-zone" id="operatorScanZone"><div class="operator-scan-icon" id="operatorScanIcon">⌗</div><h2>Scan Product QR Code</h2><p>Keep the USB scanner connected. Scan serials directly into the input below.</p><input class="input operator-scan-input" id="operatorQrSerial" placeholder="Scanner input — ready to scan" autocomplete="off" autocapitalize="off" spellcheck="false"/><div class="operator-scan-hint">Scanner should send Enter after each QR scan.</div><div id="operatorQrFeedback" class="operator-scan-feedback" role="status" aria-live="assertive">Waiting for first scan…</div></div>
+<div class="operator-live-stats"><div><span>Planned quantity</span><strong id="operatorPlanQty">0</strong></div><div><span>Scanned quantity</span><strong id="operatorScannedQty">0</strong></div><div><span>Remaining</span><strong id="operatorRemainingQty">0</strong></div><div class="operator-last-scan"><span>Last scanned serial</span><strong id="operatorLastSerial">—</strong><small id="operatorLastSerialTime">No scans yet</small></div><div><span>Progress</span><strong id="operatorProgressPct">0%</strong></div></div><div class="operator-progress-track"><i id="operatorProgressBar"></i></div>
 <div class="operator-shift-close" style="margin-top:18px;padding:16px;border:1px solid var(--line);border-radius:10px;background:#fbfcff">
  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
   <div><h3 style="margin:0 0 5px;font-size:14px">Shift Closing</h3><div id="operatorShiftCloseInfo" class="sub">Select a published production plan to review and close the shift at any time.</div></div>
@@ -2721,6 +2725,9 @@ function pmRenderOperatorLive(){
   var rows=(window.pmTargetSerialRows||[]).filter(function(x){return x.production_plan_id===id&&x.scanned_at;}).sort(function(a,b){return new Date(a.scanned_at)-new Date(b.scanned_at);});
   var scanned=rows.length,qty=p?Number(p.qty)||0:0,remaining=Math.max(0,qty-scanned),pct=qty?Math.min(100,Math.round(scanned/qty*100)):0;
   [['operatorPlanQty',qty],['operatorScannedQty',scanned],['operatorRemainingQty',remaining],['operatorProgressPct',pct+'%']].forEach(function(pair){var el=document.getElementById(pair[0]);if(el)el.textContent=pair[1];});
+  var last=rows[rows.length-1],lastEl=document.getElementById('operatorLastSerial'),lastTime=document.getElementById('operatorLastSerialTime');
+  if(lastEl)lastEl.textContent=last?last.serial_number:'—';
+  if(lastTime)lastTime.textContent=last?new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true}).format(new Date(last.scanned_at)):'No scans yet';
   var bar=document.getElementById('operatorProgressBar');if(bar)bar.style.width=pct+'%';
   var closeBtn=document.getElementById('operatorCloseShiftBtn'),closeInfo=document.getElementById('operatorShiftCloseInfo');
   if(closeBtn)closeBtn.disabled=!(p&&p.status==='Published');
@@ -5270,8 +5277,44 @@ window.pmLoadReworkLookups=pmLoadReworkLookups;
  window.pmAdminDeleteTargetPlan=async function(id){if(!window.pmIsSuperAdmin)return;if(!confirm('Delete this Target Plan? Only plans with no allocated or scanned serials can be deleted.'))return;try{const r=await db().rpc('pm_admin_delete_target_plan',{p_id:id});if(r.error)throw r.error;await load();alert('Target Plan deleted.');}catch(e){alert('Delete failed: '+e.message);}};
  window.pmAdminDeleteProductionPlan=async function(id){if(!window.pmIsSuperAdmin)return;if(!confirm('Delete this Production Plan? Scanned production history is protected.'))return;try{const r=await db().rpc('pm_admin_delete_production_plan',{p_id:id});if(r.error)throw r.error;await pmReloadProductionData();await load();alert('Production Plan deleted. Unscanned serials were returned to their Target Plan.');}catch(e){alert('Delete failed: '+e.message);}};
  window.pmAllocateTargetPlan=async function(id){const planId=$('alloc_'+id)?.value;if(!planId)return alert('Select a published Daily Production Plan.');try{const res=await db().from('pm_target_serials').update({production_plan_id:planId}).eq('target_plan_id',id).is('production_plan_id',null).select('id');if(res.error)throw res.error;await load();alert('Allocated '+(res.data||[]).length+' serials to the selected Daily Production Plan.');}catch(e){alert('Allocation failed: '+e.message);}};
- window.pmSubmitTargetScan=async function(){const planId=$('operatorQrPlan')?.value,input=$('operatorQrSerial'),raw=input?.value.trim()||'',sn=raw.split(/[\\/|,;\\r\\n]+/).map(x=>x.trim()).filter(Boolean)[0]||'',feedback=$('operatorQrFeedback');if(!planId||!sn){if(feedback){feedback.textContent='Select a daily production plan first.';feedback.className='operator-scan-feedback bad';}return;}if(window.pmOperatorScanBusy)return;window.pmOperatorScanBusy=true;try{const res=await db().rpc('pm_scan_target_serial',{p_serial_number:sn,p_production_plan_id:planId});if(res.error)throw res.error;const data=res.data||{};window.pmOperatorScanRows=window.pmOperatorScanRows||[];const scannedAt=data.scanned_at||new Date().toISOString();window.pmOperatorScanRows.push({planId,serial:data.serial_number||sn,time:new Date(scannedAt).toLocaleTimeString()});window.pmTargetSerialRows=window.pmTargetSerialRows||[];window.pmTargetSerialRows.push({production_plan_id:planId,serial_number:data.serial_number||sn,scanned_at:scannedAt});const livePlan=plans.find(function(p){return p.id===planId;});let liveHour=Number(data.hour_index);if(livePlan){livePlan.scans=livePlan.scans||[];livePlan.scans.push({serial:data.serial_number||sn,at:scannedAt});pmApplyScanCounts(livePlan);liveHour=pmScanHourIndex(livePlan,scannedAt);recalcPlan(livePlan);}if(feedback){feedback.textContent='✓ Accepted · '+(data.serial_number||sn)+' · Hour '+(liveHour+1)+' updated';feedback.className='operator-scan-feedback good';}input.value='';pmRenderOperatorLive();}catch(e){if(feedback){feedback.textContent='✕ '+e.message;feedback.className='operator-scan-feedback bad';}input.value='';}finally{window.pmOperatorScanBusy=false;input?.focus();}};
- load();$('operatorQrSerial')?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();window.pmSubmitTargetScan();}});$('operatorQrPlan')?.addEventListener('change',()=>{pmRenderOperatorLive();$('operatorQrSerial')?.focus();});
+ // Colours only the scan block: green = accepted, red = duplicate or refused, neutral = ready or checking.
+ function pmSetScanState(state,message){
+  const zone=$('operatorScanZone'),feedback=$('operatorQrFeedback'),icon=$('operatorScanIcon');
+  if(zone)zone.dataset.state=state;
+  if(icon)icon.textContent=state==='good'?'✓':state==='bad'?'✕':'⌗';
+  if(feedback){feedback.textContent=message;feedback.className='operator-scan-feedback'+(state==='good'||state==='bad'?' '+state:'');}
+ }
+ const pmScanQueue=[];
+ window.pmSubmitTargetScan=async function(){
+  const planId=$('operatorQrPlan')?.value,input=$('operatorQrSerial'),raw=input?.value.trim()||'',sn=raw.split(/[\\\/|,;\r\n]+/).map(x=>x.trim()).filter(Boolean)[0]||'';
+  if(!sn){input?.focus();return;}
+  if(!planId){pmSetScanState('bad','✕ Select a production plan first, then scan again.');if(input)input.value='';return;}
+  // Clear straight away and queue, so a quick second scan is never lost or joined to the first.
+  input.value='';input.focus();pmScanQueue.push({planId,sn});
+  if(window.pmOperatorScanBusy)return;
+  window.pmOperatorScanBusy=true;
+  try{while(pmScanQueue.length)await pmProcessScan(pmScanQueue.shift());}finally{window.pmOperatorScanBusy=false;input?.focus();}
+ };
+ async function pmProcessScan({planId,sn}){
+  const find=()=>(window.pmTargetSerialRows||[]).find(x=>String(x.serial_number).toUpperCase()===sn.toUpperCase());
+  pmSetScanState('checking','Checking '+sn+'…');
+  try{
+   const res=await db().rpc('pm_scan_target_serial',{p_serial_number:sn,p_production_plan_id:planId});if(res.error)throw res.error;
+   const data=res.data||{},serial=data.serial_number||sn,scannedAt=data.scanned_at||new Date().toISOString();
+   window.pmTargetSerialRows=window.pmTargetSerialRows||[];
+   const row=find();if(row)Object.assign(row,{production_plan_id:planId,scanned_at:scannedAt});else window.pmTargetSerialRows.push({production_plan_id:planId,serial_number:serial,scanned_at:scannedAt});
+   const livePlan=plans.find(function(p){return p.id===planId;});let liveHour=Number(data.hour_index);
+   if(livePlan){livePlan.scans=livePlan.scans||[];livePlan.scans.push({serial,at:scannedAt});pmApplyScanCounts(livePlan);liveHour=pmScanHourIndex(livePlan,scannedAt);recalcPlan(livePlan);}
+   if($('operatorQrPlan')?.value===planId){pmSetScanState('good','✓ Scan completed · '+serial+(Number.isFinite(liveHour)?' · Hour '+(liveHour+1):''));pmRenderOperatorLive();}
+  }catch(e){
+   const row=find(),message=String(e.message||'Scan failed');
+   if(row?.scanned_at||/duplicate|already (been )?(recorded|scanned)/i.test(message)){
+    const when=row?.scanned_at?' at '+new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true}).format(new Date(row.scanned_at)):'';
+    pmSetScanState('bad','✕ Already scanned · '+sn+when+' · Not counted again');
+   }else pmSetScanState('bad','✕ Not counted · '+sn+' · '+message);
+  }
+ }
+ load();$('operatorQrSerial')?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();window.pmSubmitTargetScan();}});$('operatorQrPlan')?.addEventListener('change',()=>{pmSetScanState('ready','Waiting for scan…');pmRenderOperatorLive();$('operatorQrSerial')?.focus();});
  const original=window.pmReloadProductionData;if(original)window.pmReloadProductionData=async function(){const v=await original.apply(this,arguments);await load();return v;};
 })();
 
