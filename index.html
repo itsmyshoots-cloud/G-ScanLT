@@ -2149,6 +2149,22 @@ html,body{max-width:100%;overflow-x:hidden}
 .target-detail-table td{padding:9px 11px;border-bottom:1px solid var(--line)}
 .target-detail-table tr:last-child td{border-bottom:0}
 @media(max-width:600px){.target-detail-backdrop{padding:8px}.target-detail-modal{max-height:96vh;padding:14px}.target-detail-head{align-items:flex-start}.target-detail-stats{gap:6px}.target-detail-tools{align-items:stretch;flex-direction:column}.target-detail-tools input{width:100%}}
+</style><style>
+.operator-scan-panel{padding:22px}
+.operator-live-meta{margin:12px 0 18px;padding:11px 13px;border-radius:9px;background:#f4f7fb;color:#506176;font-size:12px}
+.operator-scan-zone{border:1px dashed #8ca8cf;background:#f7faff;border-radius:14px;padding:26px 18px;text-align:center}
+.operator-scan-icon{font-size:42px;color:#3978f6;line-height:1.2}
+.operator-scan-zone h2{margin:8px 0;font-size:20px}
+.operator-scan-zone p,.operator-scan-hint{color:#718096;font-size:12px;margin:6px 0 12px}
+.operator-scan-input{width:min(560px,100%);height:54px;text-align:center;font-size:18px;font-weight:650;letter-spacing:.4px}
+.operator-scan-feedback{margin:13px auto 0;max-width:560px;padding:10px;border-radius:8px;background:#edf2f7;color:#526174;font-size:13px;font-weight:650}
+.operator-scan-feedback.good{background:#e8f7ef;color:#16865d}.operator-scan-feedback.bad{background:#fff0f0;color:#b42318}
+.operator-live-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:18px}
+.operator-live-stats>div{padding:13px;border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;gap:6px}
+.operator-live-stats span{font-size:11px;color:#718096}.operator-live-stats strong{font-size:23px;color:#1d2b3f}
+.operator-progress-track{height:10px;background:#e8edf4;border-radius:10px;overflow:hidden;margin-top:12px}.operator-progress-track i{display:block;height:100%;width:0;background:#3978f6;border-radius:10px;transition:width .2s}
+.operator-recent-wrap{max-height:360px;overflow:auto}.operator-recent-table{width:100%;border-collapse:collapse;font-size:12px}.operator-recent-table th,.operator-recent-table td{padding:11px;border-bottom:1px solid var(--line);text-align:left}.operator-recent-table th{background:#f5f7fb;position:sticky;top:0}
+@media(max-width:650px){.operator-live-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.operator-scan-panel{padding:14px}.operator-scan-zone{padding:20px 10px}}
 </style></head><body>
 <div class="app"><aside class="sidebar"><div class="brand">Production Management<small>OPERATIONS CONTROL</small></div><div class="navlabel">WORKSPACE</div><nav class="nav" aria-label="Main navigation"><button class="active" data-page="overview"><span class="ico">▦</span><span>Overview</span></button><button data-page="plans"><span class="ico">▤</span><span>Production Plans</span></button><button data-page="targetPlans"><span class="ico">▣</span><span>Target Plans</span></button><button data-page="operator"><span class="ico">◉</span><span>Operator</span></button><button data-page="reports"><span class="ico">▧</span><span>Reports</span></button><button data-page="rework"><span class="ico">↻</span><span>Rework</span></button></nav><div class="sidebottom">Production Control · V6 update</div></aside>
 <main class="main"><header class="topbar"><div class="crumb" id="crumb">Overview</div><div class="user"><div class="avatar">SP</div><div><strong style="color:#263449">Supervisor</strong><br/>Production Control</div></div></header><div class="content">
@@ -2185,7 +2201,11 @@ html,body{max-width:100%;overflow-x:hidden}
  <div id="targetPlanImportStatus" class="sub" style="margin-top:10px">Choose product details and a PDF containing QR serials.</div></div>
  <div class="panel"><div class="paneltitle"><div><h3>Available Target Plans</h3><span>Select one when creating a Production Plan.</span></div><span id="targetPlanCount" class="pill">0 plans</span></div><div id="targetPlanList"></div></div>
 </section>
-<section id="operator" class="page hidden"><div class="pagehead"><div><h1>Operator Workspace</h1><div class="sub">Select an active plan to record hourly production</div></div></div><div class="planlist" id="operatorplans"></div><div class="panel" id="operatorQrPanel" style="margin-top:16px"><div class="paneltitle"><h3>Target Plan QR Scan</h3><span>Only serials allocated to the selected published plan are accepted.</span></div><div class="filters"><select class="select" id="operatorQrPlan"></select><input class="input" id="operatorQrSerial" placeholder="Scan / enter serial number" autocomplete="off"/><button class="btn primary" type="button" onclick="pmSubmitTargetScan()">Validate &amp; record</button></div><div id="operatorQrFeedback" class="sub" style="margin-top:10px"></div><div id="operatorQrProgress" class="sub"></div></div><div id="execution" class="hidden" style="margin-top:18px"></div></section>
+<section id="operator" class="page hidden"><div class="pagehead"><div><h1>Live Production Scanner</h1><div class="sub">Scan each finished product QR using the USB handheld scanner.</div></div><span class="pill" style="background:#e8f7ef;color:#16865d">USB scanner ready</span></div>
+<div class="panel operator-scan-panel"><div class="paneltitle"><div><h3>Active Production Plan</h3><span>Choose the published plan currently running on this line.</span></div></div><select class="select" id="operatorQrPlan"></select><div id="operatorLivePlanMeta" class="operator-live-meta">Select a production plan to begin scanning.</div>
+<div class="operator-scan-zone"><div class="operator-scan-icon">⌗</div><h2>Scan Product QR Code</h2><p>Keep the USB scanner connected. Scan serials directly into the input below.</p><input class="input operator-scan-input" id="operatorQrSerial" placeholder="Scanner input — ready to scan" autocomplete="off" autocapitalize="off" spellcheck="false"/><div class="operator-scan-hint">Scanner should send Enter after each QR scan.</div><div id="operatorQrFeedback" class="operator-scan-feedback">Waiting for first scan…</div></div>
+<div class="operator-live-stats"><div><span>Planned quantity</span><strong id="operatorPlanQty">0</strong></div><div><span>Scanned quantity</span><strong id="operatorScannedQty">0</strong></div><div><span>Remaining</span><strong id="operatorRemainingQty">0</strong></div><div><span>Progress</span><strong id="operatorProgressPct">0%</strong></div></div><div class="operator-progress-track"><i id="operatorProgressBar"></i></div></div>
+<div class="panel" style="margin-top:16px"><div class="paneltitle"><div><h3>Recent Scans</h3><span>Latest accepted serial numbers for this production plan.</span></div><span class="pill" id="operatorRecentCount">0 scans</span></div><div class="operator-recent-wrap"><table class="operator-recent-table"><thead><tr><th>Serial Number</th><th>Scan Time</th><th>Status</th></tr></thead><tbody id="operatorRecentRows"><tr><td colspan="3" class="sub">No scans yet.</td></tr></tbody></table></div></div></section>
 <section id="reports" class="page hidden">
 <div class="pagehead report-pagehead">
   <div><h1>Production Reports</h1><div class="sub">Production performance, model output, line comparisons and rejection analysis</div></div>
@@ -2460,21 +2480,24 @@ function renderPlans(){
   }).join('')||'<div class="panel"><div class="sub">No production plans have been created yet.</div></div>';
 }
 function renderOperator(){
-  var el=document.getElementById('operatorplans');if(!el)return;
-  var today=todayLocalDate();
-  var visible=plans.filter(function(p){return p.status==='Published'&&p.date===today;});
-  el.innerHTML=visible.map(function(p){
-    var percentage=Math.round(p.qty?p.actual/p.qty*100:0);
-    var breakText=(p.breakTimes||[]).map(function(x){
-      return formatTime12(x.start_time||x.start)+'–'+formatTime12(x.end_time||x.end);
-    }).join(', ');
-    return '<div class="plan"><h3>'+escapeHtml(p.line)+' · '+escapeHtml(p.brand||'Unbranded')+' · '+escapeHtml(p.product)+' · '+escapeHtml(p.model||p.product)+'</h3>'+
-      '<div class="planmeta">'+escapeHtml(p.date)+' · '+escapeHtml(p.shift)+'<br>Target: '+p.qty+' units · '+escapeHtml(formatTime12(p.start))+'–'+escapeHtml(formatTime12(p.end))+
-      (breakText?'<br><span class="plan-break-visible">Breaks: '+escapeHtml(breakText)+'</span>':'')+'</div>'+
-      '<div class="progress"><i style="width:'+Math.min(100,percentage)+'%"></i></div>'+
-      '<div class="linemeta"><span>'+p.actual+' / '+p.qty+' units · Rejected '+p.rejection+'</span><span>'+percentage+'%</span></div>'+
-      '<div class="planbottom"><span class="pill">Published</span><button class="btn primary" onclick="openExecution(\''+p.id+'\')">Open plan</button></div></div>';
-  }).join('')||'<div class="panel"><div class="sub">No published production plans are scheduled for today ('+today+').</div></div>';
+  var select=document.getElementById('operatorQrPlan');if(!select)return;
+  var current=select.value;
+  var active=plans.filter(function(p){return p.status==='Published'&&p.date===todayLocalDate();});
+  select.innerHTML='<option value="">Select published daily plan</option>'+active.map(function(p){return '<option value="'+escapeHtml(p.id)+'">'+escapeHtml(p.line)+' · '+escapeHtml(p.brand||'')+' · '+escapeHtml(p.model||p.product)+' · '+escapeHtml(p.shift)+'</option>';}).join('');
+  if(active.some(function(p){return p.id===current;}))select.value=current;
+  if(!select.value&&active.length===1)select.value=active[0].id;
+  pmRenderOperatorLive();
+}
+function pmRenderOperatorLive(){
+  var select=document.getElementById('operatorQrPlan'),id=select&&select.value,p=plans.find(function(x){return x.id===id;});
+  var meta=document.getElementById('operatorLivePlanMeta');if(meta)meta.textContent=p?p.line+' · '+p.brand+' · '+p.product+' · '+p.model+' · '+p.date+' · '+p.shift+' · '+formatTime12(p.start)+'–'+formatTime12(p.end):'Select a production plan to begin scanning.';
+  var rows=(window.pmOperatorScanRows||[]).filter(function(x){return x.planId===id;});
+  var scanned=p?Number(p.actual)||0:0,qty=p?Number(p.qty)||0:0,remaining=Math.max(0,qty-scanned),pct=qty?Math.min(100,Math.round(scanned/qty*100)):0;
+  [['operatorPlanQty',qty],['operatorScannedQty',scanned],['operatorRemainingQty',remaining],['operatorProgressPct',pct+'%']].forEach(function(pair){var el=document.getElementById(pair[0]);if(el)el.textContent=pair[1];});
+  var bar=document.getElementById('operatorProgressBar');if(bar)bar.style.width=pct+'%';
+  var host=document.getElementById('operatorRecentRows');if(host)host.innerHTML=rows.slice(-20).reverse().map(function(x){return '<tr><td><strong>'+escapeHtml(x.serial)+'</strong></td><td>'+escapeHtml(x.time)+'</td><td><span class="pill" style="background:#e8f7ef;color:#16865d">Accepted</span></td></tr>';}).join('')||'<tr><td colspan="3" class="sub">No scans yet.</td></tr>';
+  var count=document.getElementById('operatorRecentCount');if(count)count.textContent=rows.length+' scans';
+  var input=document.getElementById('operatorQrSerial');if(input&&document.getElementById('operator').classList.contains('hidden')===false)setTimeout(function(){input.focus();},30);
 }
 
 function isHourlyEntrySaved(entry){
@@ -4293,8 +4316,8 @@ let targetPlans=[],targetSerials=[];
  window.pmFilterTargetPlanRows=function(){const q=(document.getElementById('targetDetailSearch')?.value||'').trim().toLowerCase(),rows=(window.pmTargetDetailRows||[]).filter(x=>String(x.serial_number).toLowerCase().includes(q)),host=document.getElementById('targetDetailRows');if(!host)return;host.innerHTML=rows.map((x,i)=>{const p=plans.find(z=>z.id===x.production_plan_id);return '<tr><td>'+(i+1)+'</td><td><strong>'+esc(x.serial_number)+'</strong></td><td><span class="pill">'+(x.scanned_at?'Scanned':x.production_plan_id?'Allocated':'Available')+'</span></td><td>'+esc(p?(p.line+' · '+(p.model||p.product)+' · '+p.date):'—')+'</td></tr>';}).join('')||'<tr><td colspan="4" class="sub">No matching serials.</td></tr>';document.getElementById('targetDetailCount').textContent=rows.length+' shown';};
  window.pmCloseTargetPlanDetail=function(){document.getElementById('targetPlanDetailOverlay')?.classList.remove('open');document.body.style.overflow='';};
  window.pmAllocateTargetPlan=async function(id){const planId=$('alloc_'+id)?.value;if(!planId)return alert('Select a published Daily Production Plan.');try{const res=await db().from('pm_target_serials').update({production_plan_id:planId}).eq('target_plan_id',id).is('production_plan_id',null).select('id');if(res.error)throw res.error;await load();alert('Allocated '+(res.data||[]).length+' serials to the selected Daily Production Plan.');}catch(e){alert('Allocation failed: '+e.message);}};
- window.pmSubmitTargetScan=async function(){const planId=$('operatorQrPlan')?.value,sn=$('operatorQrSerial')?.value.trim(),feedback=$('operatorQrFeedback');if(!planId||!sn){feedback.textContent='Select a daily plan and scan a serial number.';return;}try{const res=await db().rpc('pm_scan_target_serial',{p_serial_number:sn,p_production_plan_id:planId});if(res.error)throw res.error;feedback.textContent='✓ Accepted · '+res.data.serial_number;feedback.style.color='var(--green,#16865d)';$('operatorQrSerial').value='';await load();}catch(e){feedback.textContent='✕ '+e.message;feedback.style.color='var(--danger,#c33)';}};
- load();$('operatorQrSerial')?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();window.pmSubmitTargetScan();}});$('operatorQrPlan')?.addEventListener('change',render);
+ window.pmSubmitTargetScan=async function(){const planId=$('operatorQrPlan')?.value,input=$('operatorQrSerial'),sn=input?.value.trim(),feedback=$('operatorQrFeedback');if(!planId||!sn){if(feedback){feedback.textContent='Select a daily production plan first.';feedback.className='operator-scan-feedback bad';}return;}if(window.pmOperatorScanBusy)return;window.pmOperatorScanBusy=true;try{const res=await db().rpc('pm_scan_target_serial',{p_serial_number:sn,p_production_plan_id:planId});if(res.error)throw res.error;const data=res.data||{};window.pmOperatorScanRows=window.pmOperatorScanRows||[];window.pmOperatorScanRows.push({planId,serial:data.serial_number||sn,time:new Date(data.scanned_at||Date.now()).toLocaleTimeString()});if(feedback){feedback.textContent='✓ Accepted · '+(data.serial_number||sn)+' · Hour '+(Number(data.hour_index)+1)+' updated';feedback.className='operator-scan-feedback good';}input.value='';await pmReloadProductionData();pmRenderOperatorLive();}catch(e){if(feedback){feedback.textContent='✕ '+e.message;feedback.className='operator-scan-feedback bad';}input.value='';}finally{window.pmOperatorScanBusy=false;input?.focus();}};
+ load();$('operatorQrSerial')?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();window.pmSubmitTargetScan();}});$('operatorQrPlan')?.addEventListener('change',()=>{pmRenderOperatorLive();$('operatorQrSerial')?.focus();});
  const original=window.pmReloadProductionData;if(original)window.pmReloadProductionData=async function(){const v=await original.apply(this,arguments);await load();return v;};
 })();
 </script>
