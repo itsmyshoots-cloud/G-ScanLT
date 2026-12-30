@@ -450,7 +450,7 @@ function renderPlans(){
     }).join(', '),pct=p.qty?Math.min(100,Math.round(p.actual/p.qty*100)):0,draft=p.status==='Draft';
     return '<div class="plan"><div class="plan-main"><h3>'+escapeHtml(p.line)+' <span class="pill '+p.status.toLowerCase()+'">'+escapeHtml(p.status)+'</span></h3>'+
       '<strong>'+escapeHtml(p.brand||'Unbranded')+' '+escapeHtml(p.product)+'</strong><span class="sub">'+escapeHtml(p.model||p.product)+'</span></div>'+
-      '<div class="planmeta"><b>'+escapeHtml(p.date)+', '+escapeHtml(p.shift)+'</b><span>'+escapeHtml(formatTime12(p.start))+'–'+escapeHtml(formatTime12(p.end))+'</span><span>'+escapeHtml(p.supervisor||'No supervisor')+(breakText?' · Break '+escapeHtml(breakText):'')+'</span>'+(planOvertime(p)?'<span class="ot-note">'+escapeHtml(overtimeText(p))+'</span>':'')+'</div>'+
+      '<div class="planmeta"><b>'+escapeHtml(p.date)+', '+escapeHtml(p.shift)+'</b><span>'+escapeHtml(formatTime12(p.start))+'–'+escapeHtml(formatTime12(p.end))+'</span><span>'+escapeHtml(p.supervisor||'No supervisor')+(p.manpowerCount?' · '+p.manpowerCount+' people':'')+(breakText?' · Break '+escapeHtml(breakText):'')+'</span>'+(planOvertime(p)?'<span class="ot-note">'+escapeHtml(overtimeText(p))+'</span>':'')+'</div>'+
       '<div class="plan-progress"><div><b>'+p.actual+'</b> of '+p.qty+' units<span>'+pct+'%</span></div><div class="plan-status-track"><i style="width:'+pct+'%"></i></div><small>'+p.rejection+' rejected</small></div>'+
       '<div class="planbottom">'+
       '<button class="btn" onclick="viewPlan(\''+p.id+'\')">View</button>'+
@@ -1127,6 +1127,7 @@ function planForm(p=null){
       '<div class="field"><label>Start time</label>'+timePickerMarkup('pstart',start24,'rebuildHourlyPlan()')+'</div>'+
       '<div class="field"><label>End time</label>'+timePickerMarkup('pend',end24,'rebuildHourlyPlan()')+'</div>'+
       '<div class="field"><label for="psuper">Supervisor</label><input id="psuper" value="'+escapeHtml(p?.supervisor||'')+'" placeholder="Supervisor name"/></div>'+
+      '<div class="field"><label for="pmanpower">Manpower count</label><input id="pmanpower" class="input" type="number" min="1" step="1" inputmode="numeric" value="'+escapeHtml(p?.manpowerCount||'')+'" placeholder="Number of people on this shift" required/></div>'+
     '</div>'+overtimePanel(p)+
     '<div class="panel plan-break-panel"><div class="paneltitle"><div><h3>Break timings</h3><small>Breaks are excluded from hourly production targets.</small></div><button class="btn plan-break-add" type="button" onclick="addPlanBreak()">Add break</button></div>'+
       '<div id="planBreakRows">'+breaks.map(function(br,i){return '<div class="plan-break-row" data-break-index="'+i+'"><div class="plan-break-title"><strong>Break '+(i+1)+'</strong><button class="btn plan-break-remove" type="button" onclick="removePlanBreak('+i+')">Remove</button></div><div class="plan-break-fields"><div class="field"><label>Break starts</label>'+timePickerMarkup('planBreak'+i+'Start',br.start_time||br.start,'rebuildHourlyPlan()')+'</div><div class="field"><label>Break ends</label>'+timePickerMarkup('planBreak'+i+'End',br.end_time||br.end,'rebuildHourlyPlan()')+'</div></div></div>';}).join('')+'</div>'+
@@ -1202,7 +1203,7 @@ async function savePlan(){
     var start=parseTime24(getTimePickerValue('pstart'));
     var end=parseTime24(getTimePickerValue('pend'));
     var breaks=readPlanBreakTimes();
-    var supervisor=document.getElementById('psuper').value.trim();
+    var supervisor=document.getElementById('psuper').value.trim(),manpower=Number(document.getElementById('pmanpower').value)||0;
     var targets=Array.from(document.querySelectorAll('.targetqty')).map(function(x){return Math.max(0,Number(x.value)||0);});
     var slots=start&&end?timeSlots(start,end,breaks):[];
     var qty=targets.reduce(function(a,b){return a+b;},0);
@@ -1211,14 +1212,14 @@ async function savePlan(){
     if(existing){
       var same=function(a,b){return JSON.stringify(a)===JSON.stringify(b);},plainBreaks=function(list){return (list||[]).map(function(x){return [String(x.start_time||x.start).slice(0,5),String(x.end_time||x.end).slice(0,5)];});};
       var regularCount=timeSlots(existing.start,existing.end,existing.breakTimes).length,currentTarget=window.pmPlanTargets?.get(existing.id)||'',saved=planOvertime(existing);
-      shiftChanged=!same([date,shift,line,start,end,supervisor,targets,plainBreaks(breaks)],[existing.date,existing.shift,existing.line,existing.start,existing.end,existing.supervisor,existing.hourTargets.slice(0,regularCount),plainBreaks(existing.breakTimes)]);
+      shiftChanged=!same([date,shift,line,start,end,supervisor,manpower,targets,plainBreaks(breaks)],[existing.date,existing.shift,existing.line,existing.start,existing.end,existing.supervisor,Number(existing.manpowerCount)||0,existing.hourTargets.slice(0,regularCount),plainBreaks(existing.breakTimes)]);
       var targetChanged=!!targetPlanId&&targetPlanId!==currentTarget,sameProduct=same([brand,product,model].map(countKey),[existing.brand,existing.product,existing.model].map(countKey));
       // Attaching QR serials to an existing plan of the same product leaves the plan itself untouched.
       var onlyAttach=targetChanged&&!shiftChanged&&sameProduct;if(targetChanged)shiftChanged=true;
       if(document.getElementById('planOtEnabled')&&!overtimeStarted(existing)){
         ot=readOvertimeForm();
         otChanged=!same(ot&&[ot.start,ot.end,ot.manpower,plainBreaks(ot.breaks)],saved&&[saved.start,saved.end,saved.retainedManpower,plainBreaks(saved.breakTimes)]);
-        if(ot){var otError=overtimeProblem(ot,existing,end||existing.end);if(otError){toast(otError);return;}}
+        if(ot){var otError=overtimeProblem(ot,{manpowerCount:manpower},end||existing.end);if(otError){toast(otError);return;}}
       }
       if(!shiftChanged&&!otChanged){editingPlanId=null;closePlanModal();toast('No changes to save.');return;}
       if(shiftChanged&&saved&&(slots.length!==regularCount||overtimeStarted(existing))){toast(overtimeStarted(existing)?'Overtime has started, so this plan can no longer be changed.':'Remove the overtime and save first. Then change the shift hours and add the overtime again.');return;}
@@ -1239,11 +1240,12 @@ async function savePlan(){
       toast('Hourly target fields must match the working intervals after breaks (1–24).');return;
     }
     if(targets.some(function(x){return !Number.isInteger(x)||x<0;})){toast('Hourly planned quantities must be non-negative whole numbers.');return;}
+    if(!onlyAttach&&(!Number.isInteger(manpower)||manpower<1)){toast('Enter the manpower count (at least 1 person).');document.getElementById('pmanpower').focus();return;}
     const db=pmRequireDb();
     const result=onlyAttach?{data:existing.id}:await db.rpc('pm_save_production_plan_v2',{
       p_plan_id:editingPlanId||null,p_plan_date:date,p_shift:shift,p_line:line,
       p_brand_name:brand,p_product_name:product,p_model_number:model,p_planned_qty:qty,
-      p_start_time:start,p_end_time:end,p_supervisor_name:supervisor||null,
+      p_start_time:start,p_end_time:end,p_supervisor_name:supervisor||null,p_manpower_count:manpower,
       p_hour_targets:slots.map(function(label,i){return {hour_label:label,planned_qty:targets[i]};}),
       p_break_times:breaks
     });
@@ -1286,7 +1288,7 @@ function viewPlan(id){
   modal.innerHTML='<div class="modal modal-wide">'+
     '<div class="paneltitle"><h2>Production plan</h2><span class="pill '+p.status.toLowerCase()+'">'+escapeHtml(p.status)+'</span></div>'+
     '<h3>'+escapeHtml(p.line)+' · '+escapeHtml(p.brand)+' · '+escapeHtml(p.product)+' · '+escapeHtml(p.model||'—')+'</h3>'+
-    '<div class="sub">'+escapeHtml(p.date)+' · '+escapeHtml(p.shift)+' · '+escapeHtml(formatTime12(p.start))+'–'+escapeHtml(formatTime12(p.end))+' · '+escapeHtml(p.supervisor||'Unassigned')+
+    '<div class="sub">'+escapeHtml(p.date)+' · '+escapeHtml(p.shift)+' · '+escapeHtml(formatTime12(p.start))+'–'+escapeHtml(formatTime12(p.end))+' · '+escapeHtml(p.supervisor||'Unassigned')+(p.manpowerCount?' · Manpower '+p.manpowerCount:'')+
     (breakText?' · Breaks: '+escapeHtml(breakText):'')+(planOvertime(p)?' · '+escapeHtml(overtimeText(p)):'')+'</div>'+
     '<div class="detailgrid"><div class="detailbox"><div class="klabel">Planned</div><div class="num">'+p.qty+'</div></div><div class="detailbox"><div class="klabel">'+(scanPlan?'Actual (QR scanned)':'Actual')+'</div><div class="num">'+p.actual+'</div></div>'+
     (scanPlan?'<div class="detailbox"><div class="klabel">Rework marked · Completed</div><div class="num">'+reworkUnits.length+' · '+sumRework(p,'Completed')+'</div><small class="sub">Tracked separately. Does not change actual.</small></div></div>':'<div class="detailbox"><div class="klabel">Rejected · Accepted</div><div class="num">'+p.rejection+' · '+accepted+'</div></div></div>')+
