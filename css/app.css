@@ -227,6 +227,9 @@ label.check{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-w
 .target-filters{margin-bottom:10px}.target-filters .input{flex:1 1 220px;max-width:320px}
 dialog.ask p{white-space:pre-line}
 dialog.ask .field{margin-top:14px;gap:4px;font-size:12.5px;font-weight:600}dialog.ask .field .input{margin:0}
+dialog.sheet-ask{width:min(560px,calc(100vw - 24px));max-width:none}.sheet-file{overflow-wrap:anywhere}.sheet-fields{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.sheet-fields [data-sheet-field]{grid-column:1/-1}.sheet-fields [hidden]{display:none}
+.sheet-preview{margin:14px 0 10px;overflow-x:auto}.sheet-preview table{width:100%}.sheet-preview th,.sheet-preview td{padding:6px 9px;font-size:12.5px;text-align:left}
+@media (max-width:520px){.sheet-fields{grid-template-columns:1fr}}
 .ask-error{min-height:18px;margin-top:6px;color:var(--bad);font-size:12.5px}
 .pm-busy,.pm-busy *{cursor:progress!important}
 .pm-busy::after{content:"Loading serial numbers…";position:fixed;z-index:200;left:50%;bottom:86px;translate:-50% 0;padding:9px 16px;border-radius:9px;background:var(--navy);color:#fff;font-size:13px;font-weight:600}

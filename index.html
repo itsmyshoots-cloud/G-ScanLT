@@ -47,12 +47,12 @@
  <div class="sub" id="targetPackingNote" hidden></div>
  <div class="formgrid">
  <div class="field" id="targetUnitsField" hidden><label for="targetUnitsPerCarton">Products in each master carton</label><input class="input" id="targetUnitsPerCarton" type="number" min="2" max="500" step="1" inputmode="numeric" placeholder="For example 6"/></div>
- <div class="field"><label for="targetPlanPdf">Product QR serial PDF</label><input class="input" id="targetPlanPdf" type="file" accept="application/pdf"/></div>
- <div class="field" id="targetMasterField" hidden><label for="targetMasterPdf">Master carton QR serial PDF</label><input class="input" id="targetMasterPdf" type="file" accept="application/pdf"/></div>
+ <div class="field"><label for="targetPlanPdf">QR serial file (PDF or Excel)</label><input class="input" id="targetPlanPdf" type="file" accept=".pdf,.xlsx,.xls,.csv"/></div>
+ <div class="field" id="targetMasterField" hidden><label for="targetMasterPdf">Master carton serial file (PDF or Excel)</label><input class="input" id="targetMasterPdf" type="file" accept=".pdf,.xlsx,.xls,.csv"/></div>
  </div>
  <div class="pm-target-pdf-check" id="targetCartonCheck" role="status" hidden></div>
  <div class="modalactions"><button class="btn" type="button" onclick="pmToggleTargetForm(false)">Cancel</button><button class="btn primary" id="targetPlanImportBtn" type="button" onclick="pmImportTargetPdf()">Create plan and import QR</button></div>
- <div id="targetPlanImportStatus" class="sub status-line" role="status">Choose product details and a PDF containing QR serials.</div></div>
+ <div id="targetPlanImportStatus" class="sub status-line" role="status">Choose product details and the PDF or Excel file with the serial numbers.</div></div>
  <div class="panel"><div class="paneltitle"><div><h3>Available target plans</h3><span>Choose one when you create a production plan</span></div><span id="targetPlanCount" class="pill">0 plans</span></div>
  <div class="filters plan-filters target-filters"><input class="input" id="targetFilterText" type="search" placeholder="Search batch, model or file" aria-label="Search target plans" oninput="pmRenderTargetPlans()"/><select class="select" id="targetFilterBrand" aria-label="Brand" onchange="pmRenderTargetPlans()"><option value="">All brands</option></select><select class="select" id="targetFilterProduct" aria-label="Product" onchange="pmRenderTargetPlans()"><option value="">All products</option></select><select class="select" id="targetFilterState" aria-label="Status" onchange="pmRenderTargetPlans()"><option value="">Any status</option><option value="available">Serials available</option><option value="allocated">All allocated</option><option value="finished">All scanned</option><option value="expired">Outdated</option></select></div>
  <div id="targetPlanList"><div class="sub empty">Loading target plans…</div></div></div>
@@ -161,7 +161,7 @@ function pmLoadPdfTools(){
 // the unique key in the database. People see the SN. Until an SN is known, the GM number is shown.
 const pmSnNames=new Map();
 function pmSn(gm){return gm?pmSnNames.get(String(gm).toUpperCase())||String(gm):'';}
-function pmSnFromLabel(text){const m=String(text||'').match(/SN\s*(\d+)(?:\s*(?:to+|-)\s*(\d+))?/i);return m?'SN'+m[1]+(m[2]&&m[2]!==m[1]?'-'+m[2]:''):'';}
+function pmSnFromLabel(text){const m=String(text||'').match(/SN\s*(\d+)(?:\s*(?:to+|-)\s*(\d+))?(?![A-Z0-9])/i);return m?'SN'+m[1]+(m[2]&&m[2]!==m[1]?'-'+m[2]:''):'';}
 // Reads one QR label: returns its GM number and remembers its SN.
 function pmReadLabel(text){const gm=String(text||'').trim().split('/')[0].replace(/\s+/g,''),sn=pmSnFromLabel(String(text||'').split('/').slice(1).join('/'));if(gm&&sn)pmSnNames.set(gm.toUpperCase(),sn);return gm;}
 function pmLearnSn(rows){(rows||[]).forEach(x=>{if(x.sn)pmSnNames.set(String(x.serial_number).toUpperCase(),x.sn);});}
@@ -2650,6 +2650,7 @@ let targetPlans=[],targetSerials=[];
  // Master carton labels can be laid out differently from product labels, so the first page is
  // searched in several grids and the simplest grid that finds every code is used for the rest.
  async function pmReadAnyLayout(file,progress){
+  if(pmIsSheet(file))return pmReadSheetSerials(file);
   await pmLoadPdfTools();
   pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
   const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise,found=new Map(),grids=[[1,1],[2,1],[1,2],[4,1],[2,2],[3,2],[2,3],[4,2],[2,4],[3,3],[2,5],[3,4],[4,3],[4,4],[3,5],[3,6],[4,5],[4,6],[5,5],[5,6],[5,8]];
@@ -2697,7 +2698,7 @@ let targetPlans=[],targetSerials=[];
   if(radio)radio.disabled=window.pmCartonsReady===false;
   if(note){note.hidden=window.pmCartonsReady!==false;note.textContent='Master carton packing needs a database update first.';}
   [['targetUnitsField',carton],['targetMasterField',carton]].forEach(([id,on])=>{const el=$(id);if(el)el.hidden=!on;});
-  const label=document.querySelector('label[for=targetPlanPdf]');if(label)label.textContent=carton?'Product QR serial PDF':'QR serial PDF';
+  const label=document.querySelector('label[for=targetPlanPdf]');if(label)label.textContent=carton?'Product serial file (PDF or Excel)':'QR serial file (PDF or Excel)';
   if(!carton&&$('targetCartonCheck'))$('targetCartonCheck').hidden=true;
  }
  async function readCartonDraft(kind){
@@ -2708,7 +2709,7 @@ let targetPlans=[],targetSerials=[];
   const alive=()=>cartonDraft&&cartonDraft[kind+'Run']===token&&packingMode()==='carton';
   try{
    const onPage=(n,total,count)=>{if(!alive())return false;cartonDraft[kind+'Busy']='page '+n+' of '+total+', '+count+' found';showCartonDraft();};
-   cartonDraft[kind+'Busy']='opening PDF';showCartonDraft();
+   cartonDraft[kind+'Busy']='opening file';showCartonDraft();
    let list=kind==='products'?await pmReadPdfSerials(file,onPage):await pmReadAnyLayout(file,onPage);
    if(alive()&&kind==='products'&&!list?.length)list=await pmReadAnyLayout(file,onPage);
    if(!alive()||!list)return;
@@ -2720,16 +2721,16 @@ let targetPlans=[],targetSerials=[];
  }
  function cartonDraftState(){
   const d=cartonDraft||{},units=Number($('targetUnitsPerCarton')?.value),lines=[];let ok=true,kind='info';
-  [['products','Product PDF'],['cartons','Master carton PDF']].forEach(([k,title])=>{
+  [['products','Product file'],['cartons','Master carton file']].forEach(([k,title])=>{
    if(d[k+'Busy']){lines.push('<b>'+title+':</b> reading '+esc(d[k+'Busy']));ok=false;return;}
    const x=d[k];if(!x){ok=false;return;}
    if(x.error){lines.push('<b>'+title+':</b> '+esc(x.error));ok=false;kind='bad';return;}
-   if(x.known.size){const dupes=x.list.filter(v=>x.known.has(v.toUpperCase()));lines.push('<b>'+title+':</b> '+plural(dupes.length,'serial')+' already added in '+esc([...new Set(x.known.values())].join(', '))+' ('+sample(dupes)+'). Choose the correct PDF.');ok=false;kind='bad';return;}
+   if(x.known.size){const dupes=x.list.filter(v=>x.known.has(v.toUpperCase()));lines.push('<b>'+title+':</b> '+plural(dupes.length,'serial')+' already added in '+esc([...new Set(x.known.values())].join(', '))+' ('+sample(dupes)+'). Choose the correct file.');ok=false;kind='bad';return;}
    lines.push('<b>'+title+':</b> '+plural(x.list.length,'serial')+' ('+sample(x.list)+')');
   });
   if(d.products?.list.length&&d.cartons?.list.length&&kind!=='bad'){
    const set=new Set(d.products.list.map(v=>v.toUpperCase())),both=d.cartons.list.filter(v=>set.has(v.toUpperCase()));
-   if(both.length){lines.unshift('<b>Both PDFs contain the same serials</b> ('+sample(both)+'). Choose the product PDF and the master carton PDF.');ok=false;kind='bad';}
+   if(both.length){lines.unshift('<b>Both files contain the same serials</b> ('+sample(both)+'). Choose the product file and the master carton file.');ok=false;kind='bad';}
    else if(!Number.isInteger(units)||units<2||units>500){lines.unshift('Enter how many products go in each master carton.');ok=false;kind='warn';}
    else{const fit=cartonFit(d.products.list.length,d.cartons.list.length,units);lines.unshift(fit.text);kind=fit.kind;ok=ok&&fit.ok;}
   }
@@ -2739,9 +2740,9 @@ let targetPlans=[],targetSerials=[];
  async function pmImportCartonPlan(){
   const name=$('targetPlanName')?.value.trim(),brand=$('targetPlanBrand')?.value,product=$('targetPlanProduct')?.value,model=$('targetPlanModel')?.value,status=$('targetPlanImportStatus'),btn=$('targetPlanImportBtn');
   if(!brand||!product||!model)return toast('Select the brand, product and model number.');
-  if(!$('targetPlanPdf')?.files?.[0])return toast('Choose the product QR PDF.');
-  if(!$('targetMasterPdf')?.files?.[0])return toast('Choose the master carton QR PDF.');
-  const st=cartonDraftState();if(!st.ok)return toast(cartonDraft?.productsBusy||cartonDraft?.cartonsBusy?'No plan created yet: the PDFs are still being read.':'Complete the points shown above before creating the plan.');
+  if(!$('targetPlanPdf')?.files?.[0])return toast('Choose the product serial file.');
+  if(!$('targetMasterPdf')?.files?.[0])return toast('Choose the master carton serial file.');
+  const st=cartonDraftState();if(!st.ok)return toast(cartonDraft?.productsBusy||cartonDraft?.cartonsBusy?'No plan created yet: the files are still being read.':'Complete the points shown above before creating the plan.');
   const d=cartonDraft;btn.disabled=true;status.textContent='Creating the target plan…';
   try{
    const r=await db().rpc(window.pmSnReady?'pm_create_carton_plan_with_sn':'pm_create_carton_target_plan',{p_name:name,p_brand:brand,p_product:product,p_model:model,p_units:st.units,p_product_file:d.products.file.name,p_carton_file:d.cartons.file.name,p_products:d.products.list,p_cartons:d.cartons.list,...(window.pmSnReady?{p_product_sns:d.products.list.map(pmSnOrNull),p_carton_sns:d.cartons.list.map(pmSnOrNull)}:{})});
@@ -2751,18 +2752,26 @@ let targetPlans=[],targetSerials=[];
   }catch(e){status.textContent='Import failed: '+e.message;toast('Could not create the target plan: '+e.message);}finally{btn.disabled=false;}
  }
  document.querySelectorAll('input[name=targetPacking]').forEach(r=>r.addEventListener('change',()=>{setPackingUi();cartonDraft=null;if(packingMode()==='carton'){readCartonDraft('products');readCartonDraft('cartons');}showCartonDraft();}));
- $('targetPlanPdf')?.addEventListener('change',()=>readCartonDraft('products'));
+ $('targetPlanPdf')?.addEventListener('change',async()=>{
+  if(packingMode()==='carton')return readCartonDraft('products');
+  const input=$('targetPlanPdf'),file=input.files?.[0],status=$('targetPlanImportStatus');if(!file||!pmIsSheet(file))return;
+  status.textContent='Reading the Excel file…';
+  try{const list=await pmReadSheetSerials(file);if(input.files?.[0]===file)status.textContent=plural(list.length,'serial number')+' ready ('+pmSn(list[0])+' to '+pmSn(list[list.length-1])+'). Press Create plan to add them.';}
+  catch(e){if(input.files?.[0]===file){input.value='';status.textContent=e.message;}}
+ });
  $('targetMasterPdf')?.addEventListener('change',()=>readCartonDraft('cartons'));
  $('targetUnitsPerCarton')?.addEventListener('input',showCartonDraft);
  window.pmSetPackingUi=setPackingUi;
  window.pmImportTargetPdf=async function(){
   if(packingMode()==='carton')return pmImportCartonPlan();
-  const file=$('targetPlanPdf')?.files?.[0],name=$('targetPlanName')?.value.trim()||file?.name||'';if(!file)return toast('Choose a PDF file first.');if(!name)return toast('Enter a Target Plan name.');
-  const btn=$('targetPlanImportBtn'),status=$('targetPlanImportStatus');btn.disabled=true;status.textContent='Reading PDF and extracting QR codes…';
+  const file=$('targetPlanPdf')?.files?.[0],name=$('targetPlanName')?.value.trim()||file?.name||'';if(!file)return toast('Choose a PDF or Excel file first.');if(!name)return toast('Enter a Target Plan name.');
+  const btn=$('targetPlanImportBtn'),status=$('targetPlanImportStatus');btn.disabled=true;status.textContent=pmIsSheet(file)?'Reading the Excel file…':'Reading PDF and extracting QR codes…';
   try{
+   const found=new Set();
+   if(pmIsSheet(file))(await pmReadSheetSerials(file)).forEach(x=>found.add(x));else{
    await pmLoadPdfTools();
    pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-   const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise,found=new Set();
+   const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;
    // Supplier PDF layout: four tall QR labels horizontally on each short landscape page.
    // Render sharply and decode each complete label separately rather than cutting symbols with square tiles.
    for(let n=1;n<=pdf.numPages;n++){
@@ -2777,6 +2786,7 @@ let targetPlans=[],targetSerials=[];
      }
     }
     status.textContent='Scanned PDF page '+n+' / '+pdf.numPages+' · '+found.size+' serials found';
+   }
    }
    const serials=[...found].map(x=>x.replace(/\\s+/g,'').trim()).filter(Boolean);
    const brand=$('targetPlanBrand')?.value||'',product=$('targetPlanProduct')?.value||'',model=$('targetPlanModel')?.value||'';if(!brand||!product||!model)throw new Error('Select Brand, Product and Model Number before importing.');
@@ -2822,6 +2832,7 @@ let targetPlans=[],targetSerials=[];
   return {from:list[i].key,at:list[0].ms,count:rows.length,used:rows.filter(r=>r.production_plan_id||r.scanned_at).length,only:rows.length===planRows.length};
  }
  async function pmReadPdfSerials(file,progress){
+  if(pmIsSheet(file))return pmReadSheetSerials(file);
   await pmLoadPdfTools();
   pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
   const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise,found=new Map();
@@ -2840,28 +2851,130 @@ let targetPlans=[],targetSerials=[];
   }
   return [...found.values()];
  }
+ // ---- Excel and CSV files ----
+ // A row can hold two codes for one product, for example Item Code M2612150110440000 and Serial Number
+ // 37NDW0097072. The second code is the unique key (like GM) and people see the serial number (like SN).
+ // The scanner accepts either one.
+ const pmIsSheet=file=>/\.(xlsx|xls|csv)$/i.test(file?.name||'');
+ const pmSheetLists=new WeakMap();let pmSheetTool=null;
+ function pmLoadSheetTool(){
+  if(window.XLSX)return Promise.resolve();
+  return pmSheetTool=pmSheetTool||new Promise((resolve,reject)=>{const el=document.createElement('script');el.src='https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';el.onload=resolve;el.onerror=()=>{pmSheetTool=null;reject(new Error('The Excel reader did not load. Check the internet connection and try again.'));};document.head.appendChild(el);});
+ }
+ function pmSheetTable(sheet){
+  if(!sheet?.['!ref'])return null;
+  const area=XLSX.utils.decode_range(sheet['!ref']),rows=[];let lost=0;
+  for(let r=area.s.r;r<=area.e.r;r++){const row=[];for(let c=area.s.c;c<=area.e.c;c++){
+   const cell=sheet[XLSX.utils.encode_cell({r,c})];let v='';
+   if(cell&&cell.t==='n'){const shown=String(cell.w||'').trim();v=/^\d+$/.test(shown)?shown:String(cell.v);if(Math.abs(cell.v)>=1e15){lost++;row.lost=(row.lost||new Set()).add(c-area.s.c);}}
+   else if(cell&&cell.t!=='e'&&cell.v!=null)v=String(cell.v);
+   row.push(v.replace(/[\u200b\ufeff]/g,'').trim());}
+   if(row.some(Boolean))rows.push(row);}
+  if(!rows.length)return null;
+  const words=/serial|barcode|bar code|qr|item ?code|imei|^s\/?n$|^sr/i,digits=x=>/\d/.test(x);
+  let head=rows.slice(0,20).findIndex(r=>r.some(x=>words.test(x)&&!/\d{4}/.test(x)));
+  if(head<0)head=rows.length>1&&!rows[0].some(digits)&&rows[1].some(digits)?0:-1;
+  const data=rows.slice(head+1),cols=rows.reduce((n,r)=>Math.max(n,r.length),0),columns=[];
+  for(let c=0;c<cols;c++){
+   const values=data.map(r=>r[c]||'').filter(Boolean);if(!values.length)continue;
+   const title=(head>=0&&rows[head][c])||'Column '+XLSX.utils.encode_col(area.s.c+c),unique=new Set(values.map(x=>x.toUpperCase())).size;
+   const counter=values.length>1&&values.every((x,i)=>/^\d{1,6}$/.test(x)&&Number(x)===Number(values[0])+i)&&Number(values[0])<=1;
+   const code=!counter&&unique>=values.length*.98&&values.filter(x=>x.length>=4&&digits(x)).length>=values.length*.98;
+   columns.push({c,title,code,score:(code?10:0)+(/serial|^s\/?n$|imei/i.test(title)?5:/barcode|bar code|qr/i.test(title)?3:0)});
+  }
+  return {data,columns,lost};
+ }
+ function pmSheetPick(table,main,second){
+  const list=[],bad=[],seen=new Map(),names=new Map();let blank=0,repeat=0;
+  table.data.forEach(r=>{
+   const a=(r[main]||'').replace(/\s+/g,''),b=second<0?'':(r[second]||'').replace(/\s+/g,'');
+   if(!a||(second>=0&&!b)){blank++;return;}
+   const key=(second<0?a:b),K=key.toUpperCase(),A=a.toUpperCase();
+   if(seen.has(K)||names.has(A)){if(seen.get(K)===A)repeat++;else bad.push(a);return;}
+   seen.set(K,A);names.set(A,K);list.push({key,name:a});
+  });
+  const lost=table.data.some(r=>r.lost&&(r.lost.has(main)||r.lost.has(second)));
+  return {list,blank,repeat,bad,lost};
+ }
+ async function pmSheetAlreadyUsed(list){
+  // Finds the same number saved earlier under its other code. Repeated keys are handled by each form.
+  if(!window.pmSnReady)return [];
+  const keyOf=new Map();list.forEach(x=>{keyOf.set(x.name,x.key);keyOf.set(x.key,x.key);});
+  const codes=[...keyOf.keys()].filter(x=>!/^SN\d+/i.test(x)),found=[];
+  for(const table of ['pm_target_serials','pm_master_cartons'])for(let i=0;i<codes.length;i+=200){
+   const part=codes.slice(i,i+200),q=await db().from(table).select('serial_number,sn,target_plan_id').in('sn',part);if(q.error)throw q.error;
+   (q.data||[]).forEach(x=>{if(keyOf.get(x.sn)!==x.serial_number)found.push({name:x.sn,plan:targetPlans.find(t=>t.id===x.target_plan_id)?.name||'another target plan'});});
+   if(list.some(x=>x.key!==x.name)){const n=await db().from(table).select('serial_number,target_plan_id').in('serial_number',part);if(n.error)throw n.error;
+    (n.data||[]).forEach(x=>{if(keyOf.get(x.serial_number)!==x.serial_number)found.push({name:x.serial_number,plan:targetPlans.find(t=>t.id===x.target_plan_id)?.name||'another target plan'});});}
+  }
+  return found;
+ }
+ // Opens a check window once per chosen file and returns the unique keys in file order.
+ async function pmReadSheetSerials(file){
+  if(pmSheetLists.has(file))return pmSheetLists.get(file);
+  await pmLoadSheetTool();
+  let book;try{book=XLSX.read(await file.arrayBuffer(),{type:'array',raw:true});}catch(e){throw new Error('This Excel file could not be opened. Save it again as .xlsx and choose it once more.');}
+  const sheets=book.SheetNames.map(name=>({name,table:pmSheetTable(book.Sheets[name])})).filter(x=>x.table&&x.table.columns.length);
+  if(!sheets.length)throw new Error('This Excel file has no data.');
+  sheets.sort((a,b)=>Math.max(...b.table.columns.map(x=>x.score))-Math.max(...a.table.columns.map(x=>x.score)));
+  const list=await new Promise(resolve=>{
+   const box=document.createElement('dialog');box.className='ask sheet-ask';
+   box.innerHTML='<form><h2>Check the Excel file</h2><p class="sheet-file"></p><div class="sheet-fields"><label class="field" data-sheet-field><span>Sheet</span><select class="select" data-sheet></select></label><label class="field"><span>Serial number to show</span><select class="select" data-main></select></label><label class="field"><span>Second code on the label</span><select class="select" data-second></select></label></div><div class="sheet-preview"></div><div class="pm-target-pdf-check" role="status"></div><div class="modalactions"><button class="btn" type="button" data-no>Cancel</button><button class="btn primary" type="submit"></button></div></form>';
+   const pick=x=>box.querySelector(x),sheet=pick('[data-sheet]'),main=pick('[data-main]'),second=pick('[data-second]'),state=pick('.pm-target-pdf-check'),go=pick('[type=submit]');let result=null,done=null;
+   pick('.sheet-file').textContent=file.name;sheet.innerHTML=sheets.map((x,i)=>'<option value="'+i+'">'+esc(x.name)+'</option>').join('');pick('[data-sheet-field]').hidden=sheets.length<2;
+   const table=()=>sheets[Number(sheet.value)].table;
+   const show=()=>{
+    const t=table(),m=Number(main.value),n=second.value===main.value?-1:Number(second.value);result=pmSheetPick(t,m,n);
+    const {list,blank,repeat,bad,lost}=result,title=c=>esc(t.columns.find(x=>x.c===c)?.title||''),line=x=>'<tr><td>'+esc(x.name)+'</td>'+(n<0?'':'<td>'+esc(x.key)+'</td>')+'</tr>';
+    pick('.sheet-preview').innerHTML=list.length?'<table><thead><tr><th>'+title(m)+'</th>'+(n<0?'':'<th>'+title(n)+'</th>')+'</tr></thead><tbody>'+list.slice(0,3).map(line).join('')+(list.length>4?'<tr><td colspan="2">…</td></tr>':'')+(list.length>3?line(list[list.length-1]):'')+'</tbody></table>':'';
+    const stop=lost?'<b>Some long numbers are not complete.</b> Excel keeps only 15 digits of a number. Ask for the file with this column saved as text.':bad.length?'<b>'+plural(bad.length,'number')+' repeated with a different code</b> ('+esc(bad.slice(0,3).join(', '))+'). Choose another column or correct the file.':!list.length?'No numbers were found in this column.':'';
+    const notes=[blank?plural(blank,'row')+' without a number will be skipped.':'',repeat?plural(repeat,'repeated row')+' will be added once.':'',t.columns.find(x=>x.c===m)?.code===false?'This column does not look like serial numbers. Please check it.':'',n<0?'':'The scanner will accept either number.'].filter(Boolean).join(' ');
+    state.dataset.kind=stop?'bad':blank||repeat||t.columns.find(x=>x.c===m)?.code===false?'warn':'ok';state.innerHTML=stop||'<b>'+plural(list.length,'serial number')+' found.</b> '+notes;
+    go.disabled=!!stop;go.textContent=stop?'Use these numbers':'Use '+plural(list.length,'number');
+   };
+   const fill=()=>{
+    const c=table().columns,best=[...c].sort((a,b)=>b.score-a.score)[0],other=c.find(x=>x.code&&x.c!==best.c);
+    main.innerHTML=c.map(x=>'<option value="'+x.c+'">'+esc(x.title)+'</option>').join('');second.innerHTML='<option value="-1">None</option>'+main.innerHTML;
+    main.value=best.c;second.value=window.pmSnReady&&other?other.c:-1;second.disabled=!window.pmSnReady;show();
+   };
+   sheet.onchange=fill;main.onchange=second.onchange=show;pick('[data-no]').onclick=()=>box.close();
+   box.addEventListener('close',()=>{box.remove();resolve(done);});
+   pick('form').addEventListener('submit',async e=>{
+    e.preventDefault();if(go.disabled)return;const chosen=result;go.disabled=true;go.textContent='Checking…';
+    try{
+     const used=await pmSheetAlreadyUsed(chosen.list);if(chosen!==result)return;
+     if(used.length){state.dataset.kind='bad';state.innerHTML='<b>'+plural(used.length,'number')+' already added</b> in '+esc([...new Set(used.map(x=>x.plan))].join(', '))+' ('+esc(used.slice(0,3).map(x=>x.name).join(', '))+'). Choose the correct file.';go.textContent='Use these numbers';return;}
+     done=chosen.list;box.close();
+    }catch(x){state.dataset.kind='bad';state.textContent='Could not check these numbers: '+x.message;go.disabled=false;go.textContent='Try again';}
+   });
+   fill();document.body.appendChild(box);box.showModal();
+  });
+  if(!list)throw new Error('No Excel numbers chosen. Choose the file again to continue.');
+  list.forEach(x=>{if(x.key!==x.name)pmSnNames.set(x.key.toUpperCase(),x.name);});
+  const keys=list.map(x=>x.key);pmSheetLists.set(file,keys);return keys;
+ }
  window.pmEditTargetPlan=id=>pmWithSerials('target',id,()=>openTargetEdit(id));
  function openTargetEdit(id){
   const p=targetPlans.find(x=>x.id===id);if(!p||!window.pmIsSuperAdmin)return;
   document.getElementById('pmTargetEditOverlay')?.remove();
   const planRows=targetSerials.filter(x=>x.target_plan_id===id),scannedCount=planRows.filter(x=>x.scanned_at).length,allocatedCount=planRows.filter(x=>x.production_plan_id&&!x.scanned_at).length;
   const batch=pmLastSerialBatch(planRows),files=String(p.source_filename||'').split(';').map(x=>x.trim()).filter(Boolean),lastFile=files[files.length-1]||'Last upload';
-  const batchBlock=!batch?'':batch.only?'This is the only PDF in this plan. To remove it, delete the Target Plan.':batch.used?batch.used.toLocaleString()+' of these serials are already allocated or scanned, so this PDF cannot be deleted.':'';
+  const batchBlock=!batch?'':batch.only?'This is the only file in this plan. To remove it, delete the Target Plan.':batch.used?batch.used.toLocaleString()+' of these serials are already allocated or scanned, so this file cannot be deleted.':'';
   const overlay=document.createElement('div');overlay.id='pmTargetEditOverlay';overlay.className='pm-target-edit-overlay';
   const myCartons=p.units_per_carton?cartonsOf(id):[],cartonBatch=myCartons.length?pmLastSerialBatch(myCartons.map(c=>({...c,scanned_at:c.packed_at}))):null,cartonFiles=String(p.master_source_filename||'').split(';').map(x=>x.trim()).filter(Boolean),cartonFile=cartonFiles[cartonFiles.length-1]||'Last upload';
   overlay.innerHTML='<div class="pm-target-edit-dialog" role="dialog" aria-modal="true" aria-labelledby="pmTargetEditTitle">'+
-   '<div class="pm-target-edit-head"><div><h2 id="pmTargetEditTitle">Edit target plan</h2><p>Update batch details or add another QR serial PDF.</p></div><button type="button" class="btn" data-close>Close</button></div>'+
+   '<div class="pm-target-edit-head"><div><h2 id="pmTargetEditTitle">Edit target plan</h2><p>Update batch details or add another PDF or Excel file with serial numbers.</p></div><button type="button" class="btn" data-close>Close</button></div>'+
    '<div class="pm-target-edit-grid">'+
    '<label>Target Plan Batch Number<input id="pmTargetEditName" class="input" value="'+esc(p.name||'')+'"></label>'+
    '<label>Brand<input id="pmTargetEditBrand" class="input" value="'+esc(p.brand_name||'')+'"></label>'+
    '<label>Product<input id="pmTargetEditProduct" class="input" value="'+esc(p.product_name||'')+'"></label>'+
    '<label>Model Number<input id="pmTargetEditModel" class="input" value="'+esc(p.model_number||'')+'"></label>'+
-   '<label class="pm-target-edit-file">Add QR serial PDF (optional)<input id="pmTargetEditPdf" class="input" type="file" accept="application/pdf"><small>The PDF is checked first. Only serials that are not already added will be saved.</small></label>'+
+   '<label class="pm-target-edit-file">Add serial numbers, PDF or Excel (optional)<input id="pmTargetEditPdf" class="input" type="file" accept=".pdf,.xlsx,.xls,.csv"><small>The file is checked first. Only serials that are not already added will be saved.</small></label>'+
    '<div class="pm-target-pdf-check" id="pmTargetPdfCheck" role="status" hidden></div>'+
-   (p.units_per_carton?'<label class="pm-target-edit-file">Add master carton QR PDF (optional)<input id="pmTargetEditCartonPdf" class="input" type="file" accept="application/pdf"><small>This plan has '+p.units_per_carton+' products in each carton.</small></label><div class="pm-target-pdf-check" id="pmTargetCartonCheck" role="status" hidden></div>':'')+
+   (p.units_per_carton?'<label class="pm-target-edit-file">Add master cartons, PDF or Excel (optional)<input id="pmTargetEditCartonPdf" class="input" type="file" accept=".pdf,.xlsx,.xls,.csv"><small>This plan has '+p.units_per_carton+' products in each carton.</small></label><div class="pm-target-pdf-check" id="pmTargetCartonCheck" role="status" hidden></div>':'')+
    '</div><div class="pm-target-edit-summary"><b>Current total:</b> '+planRows.length.toLocaleString()+' serials <span>·</span> <b>Allocated:</b> '+allocatedCount.toLocaleString()+' <span>·</span> <b>Scanned:</b> '+scannedCount.toLocaleString()+(p.units_per_carton?' <span>·</span> <b>Cartons packed:</b> '+myCartons.filter(c=>c.packed_at).length+' of '+myCartons.length:'')+'</div>'+
-   (batch?'<div class="pm-target-last-batch"><div><b>Last PDF added</b><span>'+esc(lastFile)+'</span><small>'+batch.count.toLocaleString()+' serials · '+esc(new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true}).format(new Date(batch.at)))+(batchBlock?'<br>'+esc(batchBlock):'')+'</small></div><button type="button" class="btn danger" id="pmTargetDeleteBatch" '+(batchBlock?'disabled':'')+'>Delete last PDF</button></div>':'')+
-   (cartonBatch?'<div class="pm-target-last-batch"><div><b>Last master carton PDF</b><span>'+esc(cartonFile)+'</span><small>'+plural(cartonBatch.count,'carton')+(cartonBatch.used?'<br>'+plural(cartonBatch.used,'carton')+' already packed, so this PDF cannot be deleted.':'')+'</small></div><button type="button" class="btn danger" id="pmTargetDeleteCartons" '+(cartonBatch.used?'disabled':'')+'>Delete carton PDF</button></div>':'')+
+   (batch?'<div class="pm-target-last-batch"><div><b>Last file added</b><span>'+esc(lastFile)+'</span><small>'+batch.count.toLocaleString()+' serials · '+esc(new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true}).format(new Date(batch.at)))+(batchBlock?'<br>'+esc(batchBlock):'')+'</small></div><button type="button" class="btn danger" id="pmTargetDeleteBatch" '+(batchBlock?'disabled':'')+'>Delete last file</button></div>':'')+
+   (cartonBatch?'<div class="pm-target-last-batch"><div><b>Last master carton file</b><span>'+esc(cartonFile)+'</span><small>'+plural(cartonBatch.count,'carton')+(cartonBatch.used?'<br>'+plural(cartonBatch.used,'carton')+' already packed, so this file cannot be deleted.':'')+'</small></div><button type="button" class="btn danger" id="pmTargetDeleteCartons" '+(cartonBatch.used?'disabled':'')+'>Delete carton file</button></div>':'')+
    '<div class="pm-target-edit-error" id="pmTargetEditError" role="alert" hidden></div>'+
    '<div class="pm-target-edit-actions"><button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn primary" id="pmTargetEditSave">Save Changes</button></div></div>';
   document.body.appendChild(overlay);document.body.style.overflow='hidden';
@@ -2877,14 +2990,14 @@ let targetPlans=[],targetSerials=[];
   pdfInput.addEventListener('change',async()=>{
    const run=++checkRun,file=pdfInput.files?.[0];checked=null;error.hidden=true;label();
    if(!file){check.hidden=true;save.disabled=false;return;}
-   save.disabled=true;showCheck('info','Checking PDF…');
+   save.disabled=true;showCheck('info','Checking file…');
    const current=()=>run===checkRun&&overlay.isConnected;
    try{
     const expiresAt=new Date(p.created_at);expiresAt.setUTCMonth(expiresAt.getUTCMonth()+2);
-    if(Date.now()>=expiresAt.getTime())throw new Error('This Target Plan is more than two months old, so new serials would be outdated immediately. Create a new Target Plan for this PDF.');
+    if(Date.now()>=expiresAt.getTime())throw new Error('This Target Plan is more than two months old, so new serials would be outdated immediately. Create a new Target Plan for this file.');
     const serials=await pmReadPdfSerials(file,(n,total,count)=>{if(!current())return false;showCheck('info','Checking page '+n+' of '+total+' · '+count.toLocaleString()+' serials found');});
     if(!current()||!serials)return;
-    if(!serials.length)throw new Error('No QR serials were found in this PDF.');
+    if(!serials.length)throw new Error('No QR serials were found in this file.');
     const known=new Map();
     for(let i=0;i<serials.length;i+=300){const q=await db().from('pm_target_serials').select('serial_number,target_plan_id').in('serial_number',serials.slice(i,i+300));if(q.error)throw q.error;(q.data||[]).forEach(x=>known.set(String(x.serial_number).toUpperCase(),x.target_plan_id));}
     if(!current())return;
@@ -2892,11 +3005,11 @@ let targetPlans=[],targetSerials=[];
     const where=[...new Set(known.values())].map(k=>targetPlans.find(t=>t.id===k)?.name||'another Target Plan').join(', ');
     const examples=dupes.length?'<small>Already added: '+dupes.slice(0,5).map(x=>esc(pmSn(x))).join(', ')+(dupes.length>5?' and '+(dupes.length-5).toLocaleString()+' more':'')+'</small>':'';
     const code=x=>String(x||'').match(/^\d{4,}(?=_)/)?.[0],planCode=code(files[0]),fileCode=code(file.name);
-    const mismatch=clean.length&&planCode&&fileCode&&planCode!==fileCode?'<strong class="pm-target-pdf-warn">Check this is the right PDF: its file name starts with '+esc(fileCode)+', but this plan’s first PDF starts with '+esc(planCode)+'.</strong>':'';
+    const mismatch=clean.length&&planCode&&fileCode&&planCode!==fileCode?'<strong class="pm-target-pdf-warn">Check this is the right file: its file name starts with '+esc(fileCode)+', but this plan’s first file starts with '+esc(planCode)+'.</strong>':'';
     checked={file,clean,dupes};
-    if(!clean.length)showCheck('warn','<b>Already added.</b> All '+serials.length.toLocaleString()+' serials in this PDF are already in '+esc(where)+'. Nothing will be added.'+examples);
+    if(!clean.length)showCheck('warn','<b>Already added.</b> All '+serials.length.toLocaleString()+' serials in this file are already in '+esc(where)+'. Nothing will be added.'+examples);
     else showCheck(dupes.length||mismatch?'warn':'ok','<b>'+clean.length.toLocaleString()+' new serials</b> ready to add.'+(dupes.length?' '+dupes.length.toLocaleString()+' are already in '+esc(where)+' and will be skipped.':' None are already added.')+examples+mismatch);
-   }catch(e){if(!current())return;showCheck('bad',esc(e.message)+' Nothing will be added from this PDF.');}
+   }catch(e){if(!current())return;showCheck('bad',esc(e.message)+' Nothing will be added from this file.');}
    save.disabled=false;label();
   });
   let newCartons=null,cartonCheckRun=0;
@@ -2904,14 +3017,14 @@ let targetPlans=[],targetSerials=[];
   cartonInput?.addEventListener('change',async()=>{
    const run=++cartonCheckRun,file=cartonInput.files?.[0],show=(kind,html)=>{cartonBox.hidden=false;cartonBox.dataset.kind=kind;cartonBox.innerHTML=html;},live=()=>run===cartonCheckRun&&overlay.isConnected;
    newCartons=null;if(!file){cartonBox.hidden=true;save.disabled=false;return;}
-   save.disabled=true;show('info','Checking PDF…');
+   save.disabled=true;show('info','Checking file…');
    try{
     const list=await pmReadAnyLayout(file,(n,total,count)=>{if(!live())return false;show('info','Checking page '+n+' of '+total+', '+count+' found');});
-    if(!live()||!list)return;if(!list.length)throw new Error('No QR serials were found in this PDF.');
+    if(!live()||!list)return;if(!list.length)throw new Error('No QR serials were found in this file.');
     const known=await pmKnownSerials(list);if(!live())return;const clean=list.filter(v=>!known.has(v.toUpperCase()));
     if(!clean.length)show('warn','<b>Already added.</b> All '+plural(list.length,'serial')+' are already in '+esc([...new Set(known.values())].join(', '))+'.');
     else{newCartons={file,list:clean};show(known.size?'warn':'ok','<b>'+plural(clean.length,'new master carton')+'</b> ready to add ('+sample(clean)+').'+(known.size?' '+known.size+' already added will be skipped.':''));}
-   }catch(e){if(!live())return;show('bad',esc(e.message)+' Nothing will be added from this PDF.');}
+   }catch(e){if(!live())return;show('bad',esc(e.message)+' Nothing will be added from this file.');}
    save.disabled=false;
   });
   overlay.querySelector('#pmTargetDeleteCartons')?.addEventListener('click',async e=>{
@@ -2926,8 +3039,8 @@ let targetPlans=[],targetSerials=[];
    try{
     const r=await db().rpc('pm_admin_delete_last_serial_batch',{p_target_plan_id:id,p_created_from:batch.from,p_expected_count:batch.count});
     if(r.error)throw r.error.code==='PGRST202'?new Error('The database update for this option has not been installed yet.'):r.error;
-    await load();busy=false;close();toast('Deleted '+Number(r.data||0).toLocaleString()+' serials from the last PDF.');
-   }catch(e){busy=false;removeBtn.disabled=false;save.disabled=false;removeBtn.textContent='Delete last PDF';error.hidden=false;error.textContent='Delete failed: '+e.message;}
+    await load();busy=false;close();toast('Deleted '+Number(r.data||0).toLocaleString()+' serials from the last file.');
+   }catch(e){busy=false;removeBtn.disabled=false;save.disabled=false;removeBtn.textContent='Delete last file';error.hidden=false;error.textContent='Delete failed: '+e.message;}
   });
   save.addEventListener('click',async()=>{
    if(busy)return;
@@ -2943,7 +3056,7 @@ let targetPlans=[],targetSerials=[];
     const update=await db().from('pm_target_plans').update({name,brand_name:brand,product_name:product,model_number:model,updated_at:new Date().toISOString()}).eq('id',id).select('id');if(update.error)throw update.error;
     if(!update.data?.length)throw new Error('Your account does not have permission to edit this Target Plan. Nothing was saved.');
     if(clean.length){
-     for(let i=0;i<clean.length;i+=300){const q=await db().from('pm_target_serials').insert(clean.slice(i,i+300).map(gm=>pmSerialRow(id,gm,{created_at:uploadedAt})));if(q.error)throw new Error((i?i+' serials were added before this error; choose the same PDF again to add the rest. ':'')+q.error.message);}
+     for(let i=0;i<clean.length;i+=300){const q=await db().from('pm_target_serials').insert(clean.slice(i,i+300).map(gm=>pmSerialRow(id,gm,{created_at:uploadedAt})));if(q.error)throw new Error((i?i+' serials were added before this error; choose the same file again to add the rest. ':'')+q.error.message);}
      const total=await db().from('pm_target_plans').update({source_filename:(p.source_filename?p.source_filename+'; ':'')+file.name.replace(/;/g,','),total_serials:planRows.length+clean.length}).eq('id',id);if(total.error)console.warn('Target Plan total was not updated',total.error);
     }
     if(newCartons){
@@ -2955,7 +3068,7 @@ let targetPlans=[],targetSerials=[];
      const fit=cartonFit(planRows.length+clean.length,myCartons.length+(newCartons?.list.length||0),p.units_per_carton);
      await load();busy=false;close();return toast((clean.length||newCartons?'Added '+[clean.length?plural(clean.length,'product'):'',newCartons?plural(newCartons.list.length,'master carton'):''].filter(Boolean).join(' and ')+'.':'Target plan updated.')+(fit.ok?'':' Add more master cartons: there are not enough for all products.'));
     }
-    await load();busy=false;close();toast(clean.length?'Added '+clean.length.toLocaleString()+' new serials.':file?'No serials added: this PDF was already added. Details saved.':'Target Plan details updated.');
+    await load();busy=false;close();toast(clean.length?'Added '+clean.length.toLocaleString()+' new serials.':file?'No serials added: this file was already added. Details saved.':'Target Plan details updated.');
    }catch(e){
     error.hidden=false;error.textContent='Update failed: '+e.message;
     }finally{busy=false;save.disabled=false;label();}
@@ -3580,6 +3693,15 @@ window.pmLoadReworkLookups=pmLoadReworkLookups;
    if(/^(SN|P-|M-)?\s*\d+(-\d+)?$/i.test(sn)&&!find()){
     const wanted='SN'+sn.replace(/^(SN|P-|M-)\s*/i,''),batch=window.pmPlanTargets.get(planId),same=x=>x.target_plan_id===batch&&pmSn(x.serial_number)===wanted;
     const row=(window.pmMasterCartons||[]).find(same)||(window.pmTargetSerialRows||[]).find(same);if(row)sn=row.serial_number;
+   }
+   // A label from an Excel brand can hold either of its two codes, alone or inside a longer text.
+   if(!find()&&!(window.pmMasterCartons||[]).some(x=>String(x.serial_number).toUpperCase()===sn.toUpperCase())){
+    const parts=new Set([sn,raw,...raw.split(/[^A-Za-z0-9-]+/)].map(x=>x.trim().toUpperCase()).filter(x=>x.length>=5&&!/^SN\d+(-\d+)?$/.test(x))),batch=window.pmPlanTargets.get(planId);
+    const same=x=>x.target_plan_id===batch&&(parts.has(String(x.serial_number).toUpperCase())||parts.has(pmSn(x.serial_number).toUpperCase()));
+    const hits=[...(window.pmMasterCartons||[]).filter(same),...(window.pmTargetSerialRows||[]).filter(same)];
+    if(hits.length===1)sn=hits[0].serial_number;
+    else if(hits.length>1)throw new Error('This label matches more than one product. Scan one label only.');
+    else if(window.pmSnReady&&!raw.includes('/')&&parts.size){const q=await db().from('pm_target_serials').select('serial_number,sn').in('sn',[...parts]).limit(2);if(!q.error&&q.data?.length===1){pmLearnSn(q.data);sn=q.data[0].serial_number;}}
    }
    name=pmSn(sn);
    // A repeat is known from this screen's own list, so it turns red without waiting for the network.
