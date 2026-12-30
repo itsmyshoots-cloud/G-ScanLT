@@ -32,21 +32,32 @@
 </section>
 <section id="targetPlans" class="page hidden">
  <div class="pagehead"><div><h1>Target plans</h1><div class="sub">Batches of QR serial numbers, ready to be used in production plans</div></div><button class="btn primary" type="button" id="createTargetPlanBtn">Create target plan</button></div>
- <div class="panel hidden" id="targetPlanCreatePanel"><div class="paneltitle"><h3>New target plan</h3><span>Product details and QR serial PDF</span></div>
+ <div class="panel hidden" id="targetPlanCreatePanel"><div class="paneltitle"><h3>New target plan</h3><span>Product details, packing and QR serials</span></div>
  <div class="formgrid">
  <div class="field"><label>Target Plan Batch Number</label><input class="input" id="targetPlanName" readonly/></div>
  <div class="field"><label>Brand</label><div class="select-action-wrap"><select class="select" id="targetPlanBrand"><option value="">Select brand</option></select><button class="select-add" type="button" onclick="pmShowTargetCatalogAdd('brand')" title="Add brand">＋</button></div><div class="target-catalog-add hidden" id="targetAddBrand"><input class="input" id="targetAddBrandInput" placeholder="Enter brand name"/><button class="btn primary" type="button" onclick="pmAddTargetCatalog('brand')">Add</button><button class="btn" type="button" onclick="pmHideTargetCatalogAdd('brand')">Cancel</button></div></div>
  <div class="field"><label>Product</label><div class="select-action-wrap"><select class="select" id="targetPlanProduct"><option value="">Select product</option></select><button class="select-add" type="button" onclick="pmShowTargetCatalogAdd('product')" title="Add product">＋</button></div><div class="target-catalog-add hidden" id="targetAddProduct"><input class="input" id="targetAddProductInput" placeholder="Enter product name"/><button class="btn primary" type="button" onclick="pmAddTargetCatalog('product')">Add</button><button class="btn" type="button" onclick="pmHideTargetCatalogAdd('product')">Cancel</button></div></div>
  <div class="field"><label>Model Number</label><div class="select-action-wrap"><select class="select" id="targetPlanModel"><option value="">Select model number</option></select><button class="select-add" type="button" onclick="pmShowTargetCatalogAdd('model')" title="Add model number">＋</button></div><div class="target-catalog-add hidden" id="targetAddModel"><input class="input" id="targetAddModelInput" placeholder="Enter model number"/><button class="btn primary" type="button" onclick="pmAddTargetCatalog('model')">Add</button><button class="btn" type="button" onclick="pmHideTargetCatalogAdd('model')">Cancel</button></div></div>
- <div class="field"><label>QR serial PDF</label><input class="input" id="targetPlanPdf" type="file" accept="application/pdf"/></div></div>
+ </div>
+ <fieldset class="packing-choice" id="targetPacking"><legend>How is it packed?</legend>
+  <label><input type="radio" name="targetPacking" value="single" checked><span><b>Single pack</b><small>Each product has its own QR</small></span></label>
+  <label><input type="radio" name="targetPacking" value="carton"><span><b>Master carton</b><small>Several products in a carton that has its own QR</small></span></label>
+ </fieldset>
+ <div class="sub" id="targetPackingNote" hidden></div>
+ <div class="formgrid">
+ <div class="field" id="targetUnitsField" hidden><label for="targetUnitsPerCarton">Products in each master carton</label><input class="input" id="targetUnitsPerCarton" type="number" min="2" max="500" step="1" inputmode="numeric" placeholder="For example 6"/></div>
+ <div class="field"><label for="targetPlanPdf">Product QR serial PDF</label><input class="input" id="targetPlanPdf" type="file" accept="application/pdf"/></div>
+ <div class="field" id="targetMasterField" hidden><label for="targetMasterPdf">Master carton QR serial PDF</label><input class="input" id="targetMasterPdf" type="file" accept="application/pdf"/></div>
+ </div>
+ <div class="pm-target-pdf-check" id="targetCartonCheck" role="status" hidden></div>
  <div class="modalactions"><button class="btn" type="button" onclick="pmToggleTargetForm(false)">Cancel</button><button class="btn primary" id="targetPlanImportBtn" type="button" onclick="pmImportTargetPdf()">Create plan and import QR</button></div>
  <div id="targetPlanImportStatus" class="sub status-line" role="status">Choose product details and a PDF containing QR serials.</div></div>
  <div class="panel"><div class="paneltitle"><div><h3>Available target plans</h3><span>Choose one when you create a production plan</span></div><span id="targetPlanCount" class="pill">0 plans</span></div><div id="targetPlanList"></div></div>
 </section>
 <section id="operator" class="page hidden"><div class="pagehead"><div><h1>Operator</h1><div class="sub">Scan the QR code of each finished product</div></div></div>
 <div class="panel operator-scan-panel"><div class="operator-plan-pick"><label for="operatorQrPlan">Plan running on this line</label><select class="select" id="operatorQrPlan"></select></div><div id="operatorLivePlanMeta" class="operator-live-meta">Select a production plan to begin scanning.</div>
-<div class="operator-scan-zone" id="operatorScanZone"><div class="operator-scan-icon" id="operatorScanIcon">⌗</div><h2>Scan product QR code</h2><input class="input operator-scan-input" id="operatorQrSerial" placeholder="Ready to scan" aria-label="Scanner input" autocomplete="off" autocapitalize="off" spellcheck="false"/><div id="operatorQrFeedback" class="operator-scan-feedback" role="status" aria-live="assertive">Waiting for first scan…</div></div>
-<div class="operator-live-stats"><div><span>Planned quantity</span><strong id="operatorPlanQty">0</strong></div><div><span>Scanned quantity</span><strong id="operatorScannedQty">0</strong></div><div><span>Remaining</span><strong id="operatorRemainingQty">0</strong></div><div class="operator-last-scan"><span>Last scanned serial</span><strong id="operatorLastSerial">—</strong><small id="operatorLastSerialTime">No scans yet</small></div><div><span>Progress</span><strong id="operatorProgressPct">0%</strong></div></div><div class="operator-progress-track"><i id="operatorProgressBar"></i></div>
+<div class="operator-scan-zone" id="operatorScanZone"><div class="operator-scan-icon" id="operatorScanIcon">⌗</div><h2 id="operatorScanTitle">Scan product QR code</h2><div class="carton-slots" id="operatorCartonSlots" hidden></div><input class="input operator-scan-input" id="operatorQrSerial" placeholder="Ready to scan" aria-label="Scanner input" autocomplete="off" autocapitalize="off" spellcheck="false"/><div id="operatorQrFeedback" class="operator-scan-feedback" role="status" aria-live="assertive">Waiting for first scan…</div></div>
+<div class="operator-live-stats"><div><span>Planned quantity</span><strong id="operatorPlanQty">0</strong></div><div><span>Scanned quantity</span><strong id="operatorScannedQty">0</strong></div><div><span>Remaining</span><strong id="operatorRemainingQty">0</strong></div><div class="operator-last-scan"><span>Last scanned serial</span><strong id="operatorLastSerial">—</strong><small id="operatorLastSerialTime">No scans yet</small></div><div><span>Progress</span><strong id="operatorProgressPct">0%</strong></div><div class="operator-carton-stat" id="operatorCartonStat" hidden><span>Master cartons packed</span><strong id="operatorCartonsPacked">0</strong><small id="operatorCartonLast"></small></div></div><div class="operator-progress-track"><i id="operatorProgressBar"></i></div>
 <div class="operator-shift-close">
  <div class="operator-shift-row">
   <div><h3>Close the shift</h3><div id="operatorShiftCloseInfo" class="sub">Select a published production plan to review and close the shift at any time.</div></div>
@@ -442,6 +453,26 @@ function renderOperator(){
   if(!select.value&&active.length===1)select.value=active[0].id;
   pmRenderOperatorLive();
 }
+// Packing state of the selected plan. Null for single-pack products.
+// Open products belong to the target plan and the line, so the next shift continues the same carton.
+function pmCartonState(planId){
+  var rows=window.pmTargetSerialRows||[],row=window.pmCartonsReady&&planId?rows.find(function(x){return x.production_plan_id===planId;}):null;
+  var target=row&&(window.pmTargetPlanCatalog||[]).find(function(x){return x.id===row.target_plan_id;}),p=plans.find(function(x){return x.id===planId;});
+  if(!p||!target||!target.units_per_carton)return null;
+  var key=target.id+'|'+p.line,open=(window.pmOpenCartons||{})[key];
+  if(!open)open=rows.filter(function(x){if(x.target_plan_id!==target.id||!x.scanned_at||x.master_carton_id)return false;var q=plans.find(function(z){return z.id===x.production_plan_id;});return q&&q.line===p.line;}).sort(function(a,b){return new Date(a.scanned_at)-new Date(b.scanned_at);}).map(function(x){return x.serial_number;});
+  var cartons=(window.pmMasterCartons||[]).filter(function(c){return c.target_plan_id===target.id;}),packed=cartons.filter(function(c){return c.packed_at&&c.production_plan_id===planId;}).sort(function(a,b){return new Date(b.packed_at)-new Date(a.packed_at);});
+  var allScanned=!rows.some(function(x){return x.target_plan_id===target.id&&!x.scanned_at;});
+  return {key:key,units:target.units_per_carton,open:open,packed:packed,planned:Math.ceil((Number(p.qty)||0)/target.units_per_carton),needsCarton:open.length>=target.units_per_carton||(allScanned&&open.length>0)};
+}
+function pmRenderCartonProgress(planId){
+  var st=pmCartonState(planId),slots=document.getElementById('operatorCartonSlots'),title=document.getElementById('operatorScanTitle'),stat=document.getElementById('operatorCartonStat'),zone=document.getElementById('operatorScanZone');
+  if(slots){slots.hidden=!st;if(st)slots.innerHTML='<div class="carton-row" aria-hidden="true">'+(st.units<=12?Array.from({length:st.units},function(_,i){return '<i class="'+(i<st.open.length?'on':'')+'">'+(i+1)+'</i>';}).join(''):'<span class="carton-bar"><b style="width:'+Math.min(100,st.open.length/st.units*100)+'%"></b></span>')+'</div><strong>'+st.open.length+' of '+st.units+' in this carton</strong>';}
+  if(title)title.textContent=st&&st.needsCarton?'Now scan the master carton QR':'Scan product QR code';
+  if(zone)zone.classList.toggle('needs-carton',!!(st&&st.needsCarton));
+  if(stat){stat.hidden=!st;if(st){document.getElementById('operatorCartonsPacked').textContent=st.packed.length+' of '+st.planned;document.getElementById('operatorCartonLast').textContent=st.packed[0]?'Last: '+st.packed[0].serial_number:'None packed yet';}}
+  return st;
+}
 function pmRenderOperatorLive(){
   var select=document.getElementById('operatorQrPlan'),id=select&&select.value,p=plans.find(function(x){return x.id===id;});
   var meta=document.getElementById('operatorLivePlanMeta');if(meta)meta.textContent=p?p.line+' · '+p.brand+' · '+p.product+' · '+p.model+' · '+p.date+' · '+p.shift+' · '+formatTime12(p.start)+'–'+formatTime12(p.end):'Select a production plan to begin scanning.';
@@ -452,10 +483,11 @@ function pmRenderOperatorLive(){
   if(lastEl)lastEl.textContent=last?last.serial_number:'—';
   if(lastTime)lastTime.textContent=last?new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true}).format(new Date(last.scanned_at)):'No scans yet';
   var bar=document.getElementById('operatorProgressBar');if(bar)bar.style.width=pct+'%';
+  var cartonState=pmRenderCartonProgress(id),cartonName=function(x){return ((window.pmMasterCartons||[]).find(function(c){return c.id===x.master_carton_id;})||{}).serial_number;};
   var closeBtn=document.getElementById('operatorCloseShiftBtn'),closeInfo=document.getElementById('operatorShiftCloseInfo');
   if(closeBtn)closeBtn.disabled=!(p&&p.status==='Published');
-  if(closeInfo)closeInfo.textContent=p?(p.status==='Published'?'Review planned vs actual quantities, add remarks only for shortages, then close this plan at any time.':'This production plan is already closed.'):'Select a published production plan to review and close the shift.';
-  var host=document.getElementById('operatorRecentRows');if(host)host.innerHTML=rows.slice(-20).reverse().map(function(x){return '<tr><td><strong>'+escapeHtml(x.serial_number)+'</strong></td><td>'+escapeHtml(new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true}).format(new Date(x.scanned_at))+' IST')+'</td><td><span class="pill published">Accepted</span></td></tr>';}).join('')||'<tr><td colspan="3" class="sub">No scans yet.</td></tr>';
+  if(closeInfo)closeInfo.textContent=p?(p.status==='Published'?'Review planned vs actual quantities, add remarks only for shortages, then close this plan at any time.'+(cartonState&&cartonState.open.length?' '+cartonState.open.length+' scanned products are waiting for a carton. The next shift on this line can finish it.':''):'This production plan is already closed.'):'Select a published production plan to review and close the shift.';
+  var host=document.getElementById('operatorRecentRows');if(host)host.innerHTML=rows.slice(-20).reverse().map(function(x){return '<tr><td><strong>'+escapeHtml(x.serial_number)+'</strong></td><td>'+escapeHtml(new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true}).format(new Date(x.scanned_at))+' IST')+'</td><td>'+(!cartonState?'<span class="pill published">Accepted</span>':x.master_carton_id?'<span class="pill published">'+escapeHtml(cartonName(x)||'In carton')+'</span>':'<span class="pill draft">Waiting for carton</span>')+'</td></tr>';}).join('')||'<tr><td colspan="3" class="sub">No scans yet.</td></tr>';
   var count=document.getElementById('operatorRecentCount');if(count)count.textContent=rows.length+' scans';
   var input=document.getElementById('operatorQrSerial');if(input&&document.getElementById('operator').classList.contains('hidden')===false)setTimeout(function(){input.focus();},30);
 }
@@ -1119,8 +1151,8 @@ function pmDownloadTargetPlanCSV(){
   if(!id||!rows.length){toast('No target serial data to download.');return;}
   const escCsv=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
   const fmt=v=>{if(!v)return '';const d=new Date(v);return Number.isNaN(d.getTime())?'':new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'medium'}).format(d)+' IST';};
-  const header=['Target Plan Batch','Brand','Product','Model Number','Serial Number','Status','Production Plan','Scanned Date & Time (IST)'];
-  const data=rows.map(x=>{const p=plans.find(z=>String(z.id)===String(x.production_plan_id));const expires=new Date(plan.created_at||Date.now());expires.setUTCMonth(expires.getUTCMonth()+2);const status=x.scanned_at?'Scanned':Date.now()>=expires?'Outdated':x.production_plan_id?'Allocated':'Available';return [plan.name,plan.brand_name,plan.product_name,plan.model_number,x.serial_number,status,p?[p.line,p.date,p.shift].join(' · '):'',fmt(x.scanned_at)];});
+  const header=['Target Plan Batch','Brand','Product','Model Number','Serial Number','Status','Production Plan','Scanned Date & Time (IST)'].concat(plan.units_per_carton?['Master Carton']:[]);
+  const data=rows.map(x=>{const p=plans.find(z=>String(z.id)===String(x.production_plan_id));const expires=new Date(plan.created_at||Date.now());expires.setUTCMonth(expires.getUTCMonth()+2);const status=x.scanned_at?'Scanned':Date.now()>=expires?'Outdated':x.production_plan_id?'Allocated':'Available';return [plan.name,plan.brand_name,plan.product_name,plan.model_number,x.serial_number,status,p?[p.line,p.date,p.shift].join(' · '):'',fmt(x.scanned_at)].concat(plan.units_per_carton?[(window.pmMasterCartons||[]).find(c=>c.id===x.master_carton_id)?.serial_number||'']:[]);});
   const csv=[header,...data].map(row=>row.map(escCsv).join(',')).join('\r\n');
   const blob=new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');
   a.href=url;a.download=(String(plan.name||'target-plan').replace(/[^a-z0-9_-]+/gi,'_'))+'_serial_register.csv';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
@@ -2258,6 +2290,20 @@ initializeTodayDateFilters();syncAll();requestAnimationFrame(()=>{renderOverview
 let targetPlans=[],targetSerials=[];
  const db=()=>pmRequireDb();
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ // Master cartons need a database update. Until it is installed the app works as single pack only.
+ let targetCartons=[];
+ async function loadCartons(){
+  const rows=[];
+  for(let offset=0;;offset+=500){
+   const page=await db().from('pm_master_cartons').select('id,target_plan_id,serial_number,production_plan_id,packed_at,created_at').order('created_at',{ascending:false}).order('id').range(offset,offset+499);
+   if(page.error){
+    if(!/PGRST205|42P01/.test(page.error.code||''))throw new Error('Loading master cartons: '+page.error.message);
+    window.pmCartonsReady=false;targetCartons=[];window.pmMasterCartons=[];return;
+   }
+   rows.push(...(page.data||[]));if((page.data||[]).length<500)break;
+  }
+  window.pmCartonsReady=true;targetCartons=rows;window.pmMasterCartons=rows;window.pmOpenCartons={};
+ }
  async function load(){
   try{
    const p=await db().from('pm_target_plans').select('*').order('created_at',{ascending:false});
@@ -2266,15 +2312,16 @@ let targetPlans=[],targetSerials=[];
    const host=$('targetPlanList');if(host&&!targetPlans.length){host.innerHTML='<div class="sub empty">No Target Plans created yet.</div>';}
    // Read serials in fixed-size pages until the database returns a short page.
    // Do not rely on pm_target_plans.total_serials: older/imported batches can have a stale count.
+   await loadCartons();
    const allSerials=[];
    for(let offset=0; ; offset+=500){
-    const page=await db().from('pm_target_serials').select('id,target_plan_id,serial_number,production_plan_id,scanned_at,created_at').order('created_at',{ascending:false}).order('id').range(offset,offset+499);
+    const page=await db().from('pm_target_serials').select('id,target_plan_id,serial_number,production_plan_id,scanned_at,created_at'+(window.pmCartonsReady?',master_carton_id':'')).order('created_at',{ascending:false}).order('id').range(offset,offset+499);
     if(page.error)throw page.error;
     const rows=page.data||[];
     allSerials.push(...rows);
     if(rows.length<500)break;
    }
-   targetSerials=allSerials;window.pmTargetSerialRows=allSerials;render();
+   targetSerials=allSerials;window.pmTargetSerialRows=allSerials;render();window.pmSetPackingUi?.();
    const status=$('targetPlanImportStatus');
    if(status&&status.textContent.startsWith('Target Plan data unavailable:'))status.textContent='Target Plan data loaded · '+targetPlans.length+' plans · '+allSerials.length+' serials.';
   }catch(e){
@@ -2285,11 +2332,12 @@ let targetPlans=[],targetSerials=[];
    throw e;
   }
  }
+ const cartonsOf=id=>targetCartons.filter(c=>c.target_plan_id===id);
  function render(){
   const now=Date.now();
   const catalog=targetPlans.map(p=>{const rows=targetSerials.filter(x=>x.target_plan_id===p.id),expiresAt=new Date(p.created_at);expiresAt.setUTCMonth(expiresAt.getUTCMonth()+2);const expired=now>=expiresAt.getTime(),allocated=rows.filter(x=>x.production_plan_id&&!x.scanned_at&&!expired),scanned=rows.filter(x=>x.scanned_at).length,outdated=expired?rows.filter(x=>!x.scanned_at).length:0;return {...p,total_serials:rows.length,allocated_serials:allocated.length,scanned_serials:scanned,outdated_serials:outdated,expires_at:expiresAt.toISOString(),is_expired:expired,available_serials:expired?0:rows.filter(x=>!x.production_plan_id&&!x.scanned_at).length};});
   window.pmTargetPlanCatalog=catalog;const count=$('targetPlanCount');if(count)count.textContent=catalog.length+' plans';
-  const host=$('targetPlanList');if(host)host.innerHTML=catalog.map(p=>'<div class="plan target-plan-card" role="button" tabindex="0" onclick="pmOpenTargetPlanDetail(\''+p.id+'\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();pmOpenTargetPlanDetail(\''+p.id+'\')}"><div class="target-plan-name"><strong>'+esc(p.name)+'</strong><span class="sub">'+esc(p.source_filename||'Manual import')+'</span></div><div><span class="target-plan-label">Product</span><strong>'+esc(p.brand_name||'—')+' · '+esc(p.product_name||'—')+' · '+esc(p.model_number||'—')+'</strong></div><div><span class="target-plan-label">Total serials</span><strong>'+p.total_serials+'</strong></div><div><span class="target-plan-label">Available</span><strong>'+p.available_serials+'</strong></div><div><span class="target-plan-label">Allocated / Scanned</span><strong>'+p.allocated_serials+' / '+p.scanned_serials+'</strong></div>'+(window.pmIsSuperAdmin?'<div class="target-admin-actions"><button class="btn" type="button" onclick="event.stopPropagation();pmEditTargetPlan(\''+p.id+'\')">Edit or add PDF</button><button class="btn danger" type="button" onclick="event.stopPropagation();pmAdminDeleteTargetPlan(\''+p.id+'\')">Delete</button></div>':'')+'</div>').join('')||'<div class="sub empty">No Target Plans created yet.</div>';
+  const host=$('targetPlanList');if(host)host.innerHTML=catalog.map(p=>'<div class="plan target-plan-card" role="button" tabindex="0" onclick="pmOpenTargetPlanDetail(\''+p.id+'\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();pmOpenTargetPlanDetail(\''+p.id+'\')}"><div class="target-plan-name"><strong>'+esc(p.name)+'</strong><span class="sub">'+esc(p.source_filename||'Manual import')+'</span>'+(p.units_per_carton?'<span class="carton-tag">'+p.units_per_carton+' per carton, '+cartonsOf(p.id).filter(c=>c.packed_at).length+' of '+cartonsOf(p.id).length+' packed</span>':'')+'</div><div><span class="target-plan-label">Product</span><strong>'+esc(p.brand_name||'—')+' · '+esc(p.product_name||'—')+' · '+esc(p.model_number||'—')+'</strong></div><div><span class="target-plan-label">Total serials</span><strong>'+p.total_serials+'</strong></div><div><span class="target-plan-label">Available</span><strong>'+p.available_serials+'</strong></div><div><span class="target-plan-label">Allocated / Scanned</span><strong>'+p.allocated_serials+' / '+p.scanned_serials+'</strong></div>'+(window.pmIsSuperAdmin?'<div class="target-admin-actions"><button class="btn" type="button" onclick="event.stopPropagation();pmEditTargetPlan(\''+p.id+'\')">Edit or add PDF</button><button class="btn danger" type="button" onclick="event.stopPropagation();pmAdminDeleteTargetPlan(\''+p.id+'\')">Delete</button></div>':'')+'</div>').join('')||'<div class="sub empty">No Target Plans created yet.</div>';
   document.querySelectorAll('#modal #ptargetplan').forEach(()=>window.pmPopulateProductionTargetPlans());
 
   const select=$('operatorQrPlan');if(select){const keep=select.value;select.innerHTML='<option value="">Select published daily plan</option>'+plans.filter(p=>p.status==='Published'&&p.date===todayLocalDate()).map(p=>'<option value="'+esc(p.id)+'">'+esc(p.line)+' · '+esc(p.model||p.product)+' · '+esc(p.shift)+'</option>').join('');if([...select.options].some(o=>o.value===keep))select.value=keep;}
@@ -2307,7 +2355,118 @@ let targetPlans=[],targetSerials=[];
    if(status)status.textContent='Target Plan data unavailable: '+error.message;
   });
  }
+ const packingMode=()=>document.querySelector('input[name=targetPacking]:checked')?.value||'single';
+ let cartonDraft=null,cartonRun=0;
+ // Master carton labels can be laid out differently from product labels, so the first page is
+ // searched in several grids and the simplest grid that finds every code is used for the rest.
+ async function pmReadAnyLayout(file,progress){
+  if(!window.pdfjsLib||!window.jsQR)throw new Error('PDF / QR libraries did not load. Refresh and retry.');
+  pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise,found=new Map(),grids=[[1,1],[2,1],[1,2],[4,1],[2,2],[3,2],[2,3],[4,2],[2,4],[3,3],[2,5],[3,4],[4,3],[4,4],[3,5],[3,6],[4,5],[4,6],[5,5],[5,6],[5,8]];
+  const decode=(ctx,W,H,grid)=>{
+   const out=new Map(),[cols,rows]=grid,w=W/cols,h=H/rows,pad=grid[0]*grid[1]>1?.06:0;
+   for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+    const x=Math.max(0,Math.floor((c-pad)*w)),y=Math.max(0,Math.floor((r-pad)*h)),x2=Math.min(W,Math.ceil((c+1+pad)*w)),y2=Math.min(H,Math.ceil((r+1+pad)*h));
+    const part=ctx.getImageData(x,y,x2-x,y2-y),qr=jsQR(part.data,part.width,part.height,{inversionAttempts:'dontInvert'}),serial=qr?.data?.trim().split('/')[0].trim();
+    if(serial)out.set(serial.toUpperCase(),serial);
+   }
+   return out;
+  };
+  let grid=null,expected=0;
+  for(let n=1;n<=pdf.numPages;n++){
+   const page=await pdf.getPage(n),base=page.getViewport({scale:1}),viewport=page.getViewport({scale:Math.min(6,2000/Math.max(base.width,base.height))}),canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});
+   canvas.width=Math.round(viewport.width);canvas.height=Math.round(viewport.height);await page.render({canvasContext:ctx,viewport}).promise;
+   let codes=grid?decode(ctx,canvas.width,canvas.height,grid):new Map();
+   if(!grid||codes.size<expected){
+    const each=[];for(const g of grids){const got=decode(ctx,canvas.width,canvas.height,g);each.push([g,got.size]);got.forEach((v,k)=>codes.set(k,v));await new Promise(r=>setTimeout(r));if(progress(n,pdf.numPages,found.size+codes.size)===false)return null;}
+    if(!grid&&codes.size){const best=each.find(x=>x[1]===codes.size);if(best){grid=best[0];expected=codes.size;}}
+   }
+   codes.forEach((v,k)=>found.set(k,v));
+   if(progress(n,pdf.numPages,found.size)===false)return null;
+  }
+  return [...found.values()].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+ }
+ async function pmKnownSerials(serials){
+  const known=new Map(),name=id=>targetPlans.find(t=>t.id===id)?.name||'another target plan';
+  for(const table of ['pm_target_serials','pm_master_cartons'])for(let i=0;i<serials.length;i+=300){
+   const q=await db().from(table).select('serial_number,target_plan_id').in('serial_number',serials.slice(i,i+300));if(q.error)throw q.error;
+   (q.data||[]).forEach(x=>known.set(String(x.serial_number).toUpperCase(),name(x.target_plan_id)));
+  }
+  return known;
+ }
+ const plural=(n,word)=>n.toLocaleString()+' '+word+(n===1?'':'s');
+ const sample=list=>esc(list.slice(0,3).join(', '))+(list.length>3?' …':'');
+ function cartonFit(products,cartons,units){
+  const need=Math.ceil(products/units),rest=products%units;
+  if(cartons<need)return {ok:false,kind:'bad',text:'<b>The numbers do not match.</b> '+plural(products,'product')+' with '+units+' per carton need '+plural(need,'master carton')+', but there '+(cartons===1?'is':'are')+' only '+cartons+'.'};
+  if(cartons>need||rest)return {ok:true,kind:'warn',text:'<b>'+plural(products,'product')+' and '+plural(cartons,'master carton')+'.</b>'+(cartons>need?' Only '+need+' cartons are needed, so '+(cartons-need)+' will stay unused.':'')+(rest?' The last carton will hold '+plural(rest,'product')+' instead of '+units+'.':'')};
+  return {ok:true,kind:'ok',text:'<b>The numbers match.</b> '+plural(products,'product')+' in '+plural(cartons,'carton')+' of '+units+'.'};
+ }
+ function setPackingUi(){
+  const carton=packingMode()==='carton',note=$('targetPackingNote'),radio=document.querySelector('input[name=targetPacking][value=carton]');
+  if(radio)radio.disabled=window.pmCartonsReady===false;
+  if(note){note.hidden=window.pmCartonsReady!==false;note.textContent='Master carton packing needs a database update first.';}
+  [['targetUnitsField',carton],['targetMasterField',carton]].forEach(([id,on])=>{const el=$(id);if(el)el.hidden=!on;});
+  const label=document.querySelector('label[for=targetPlanPdf]');if(label)label.textContent=carton?'Product QR serial PDF':'QR serial PDF';
+  if(!carton&&$('targetCartonCheck'))$('targetCartonCheck').hidden=true;
+ }
+ async function readCartonDraft(kind){
+  const input=$(kind==='products'?'targetPlanPdf':'targetMasterPdf'),file=input?.files?.[0];
+  if(packingMode()!=='carton')return;
+  cartonDraft=cartonDraft||{};const run=++cartonRun,token=cartonDraft[kind+'Run']=run;delete cartonDraft[kind];
+  if(!file)return showCartonDraft();
+  const alive=()=>cartonDraft&&cartonDraft[kind+'Run']===token&&packingMode()==='carton';
+  try{
+   const onPage=(n,total,count)=>{if(!alive())return false;cartonDraft[kind+'Busy']='page '+n+' of '+total+', '+count+' found';showCartonDraft();};
+   cartonDraft[kind+'Busy']='opening PDF';showCartonDraft();
+   let list=kind==='products'?await pmReadPdfSerials(file,onPage):await pmReadAnyLayout(file,onPage);
+   if(alive()&&kind==='products'&&!list?.length)list=await pmReadAnyLayout(file,onPage);
+   if(!alive()||!list)return;
+   if(!list.length)throw new Error('No QR serials were found.');
+   const known=await pmKnownSerials(list);if(!alive())return;
+   cartonDraft[kind]={file,list,known};
+  }catch(e){if(!alive())return;cartonDraft[kind]={file,list:[],known:new Map(),error:e.message};}
+  delete cartonDraft[kind+'Busy'];showCartonDraft();
+ }
+ function cartonDraftState(){
+  const d=cartonDraft||{},units=Number($('targetUnitsPerCarton')?.value),lines=[];let ok=true,kind='info';
+  [['products','Product PDF'],['cartons','Master carton PDF']].forEach(([k,title])=>{
+   if(d[k+'Busy']){lines.push('<b>'+title+':</b> reading '+esc(d[k+'Busy']));ok=false;return;}
+   const x=d[k];if(!x){ok=false;return;}
+   if(x.error){lines.push('<b>'+title+':</b> '+esc(x.error));ok=false;kind='bad';return;}
+   if(x.known.size){const dupes=x.list.filter(v=>x.known.has(v.toUpperCase()));lines.push('<b>'+title+':</b> '+plural(dupes.length,'serial')+' already added in '+esc([...new Set(x.known.values())].join(', '))+' ('+sample(dupes)+'). Choose the correct PDF.');ok=false;kind='bad';return;}
+   lines.push('<b>'+title+':</b> '+plural(x.list.length,'serial')+' ('+sample(x.list)+')');
+  });
+  if(d.products?.list.length&&d.cartons?.list.length&&kind!=='bad'){
+   const set=new Set(d.products.list.map(v=>v.toUpperCase())),both=d.cartons.list.filter(v=>set.has(v.toUpperCase()));
+   if(both.length){lines.unshift('<b>Both PDFs contain the same serials</b> ('+sample(both)+'). Choose the product PDF and the master carton PDF.');ok=false;kind='bad';}
+   else if(!Number.isInteger(units)||units<2||units>500){lines.unshift('Enter how many products go in each master carton.');ok=false;kind='warn';}
+   else{const fit=cartonFit(d.products.list.length,d.cartons.list.length,units);lines.unshift(fit.text);kind=fit.kind;ok=ok&&fit.ok;}
+  }
+  return {ok,kind,html:lines.join('<br>'),units};
+ }
+ function showCartonDraft(){const box=$('targetCartonCheck');if(!box)return;const st=cartonDraftState();box.hidden=packingMode()!=='carton'||!st.html;box.dataset.kind=st.kind;box.innerHTML=st.html;}
+ async function pmImportCartonPlan(){
+  const name=$('targetPlanName')?.value.trim(),brand=$('targetPlanBrand')?.value,product=$('targetPlanProduct')?.value,model=$('targetPlanModel')?.value,status=$('targetPlanImportStatus'),btn=$('targetPlanImportBtn');
+  if(!brand||!product||!model)return toast('Select the brand, product and model number.');
+  if(!$('targetPlanPdf')?.files?.[0])return toast('Choose the product QR PDF.');
+  if(!$('targetMasterPdf')?.files?.[0])return toast('Choose the master carton QR PDF.');
+  const st=cartonDraftState();if(!st.ok)return toast(cartonDraft?.productsBusy||cartonDraft?.cartonsBusy?'No plan created yet: the PDFs are still being read.':'Complete the points shown above before creating the plan.');
+  const d=cartonDraft;btn.disabled=true;status.textContent='Creating the target plan…';
+  try{
+   const r=await db().rpc('pm_create_carton_target_plan',{p_name:name,p_brand:brand,p_product:product,p_model:model,p_units:st.units,p_product_file:d.products.file.name,p_carton_file:d.cartons.file.name,p_products:d.products.list,p_cartons:d.cartons.list});
+   if(r.error)throw r.error;
+   const done=plural(d.products.list.length,'product')+' and '+plural(d.cartons.list.length,'master carton')+' added.';
+   cartonDraft=null;['targetPlanPdf','targetMasterPdf','targetUnitsPerCarton'].forEach(id=>{$(id).value='';});showCartonDraft();status.textContent=done;await load();toast('Target plan created. '+done);pmMakeTargetBatchNumber();
+  }catch(e){status.textContent='Import failed: '+e.message;toast('Could not create the target plan: '+e.message);}finally{btn.disabled=false;}
+ }
+ document.querySelectorAll('input[name=targetPacking]').forEach(r=>r.addEventListener('change',()=>{setPackingUi();cartonDraft=null;if(packingMode()==='carton'){readCartonDraft('products');readCartonDraft('cartons');}showCartonDraft();}));
+ $('targetPlanPdf')?.addEventListener('change',()=>readCartonDraft('products'));
+ $('targetMasterPdf')?.addEventListener('change',()=>readCartonDraft('cartons'));
+ $('targetUnitsPerCarton')?.addEventListener('input',showCartonDraft);
+ window.pmSetPackingUi=setPackingUi;
  window.pmImportTargetPdf=async function(){
+  if(packingMode()==='carton')return pmImportCartonPlan();
   const file=$('targetPlanPdf')?.files?.[0],name=$('targetPlanName')?.value.trim()||file?.name||'';if(!file)return toast('Choose a PDF file first.');if(!name)return toast('Enter a Target Plan name.');
   const btn=$('targetPlanImportBtn'),status=$('targetPlanImportStatus');btn.disabled=true;status.textContent='Reading PDF and extracting QR codes…';
   try{
@@ -2348,16 +2507,17 @@ let targetPlans=[],targetSerials=[];
   const plan=targetPlans.find(p=>p.id===id);if(!plan)return;
   const rows=targetSerials.filter(x=>x.target_plan_id===id).sort((a,b)=>String(a.serial_number).localeCompare(String(b.serial_number),undefined,{numeric:true}));
   let overlay=document.getElementById('targetPlanDetailOverlay');
-  if(!overlay){overlay=document.createElement('div');overlay.id='targetPlanDetailOverlay';overlay.className='target-detail-backdrop';overlay.innerHTML='<div class="target-detail-modal" role="dialog" aria-modal="true" aria-labelledby="targetDetailTitle"><div class="target-detail-head"><div><h2 id="targetDetailTitle"></h2><div id="targetDetailMeta" class="sub"></div></div><div class="filters"><button class="btn" type="button" onclick="pmDownloadTargetPlanCSV()">Download CSV</button><button class="btn" type="button" onclick="pmCloseTargetPlanDetail()">Close</button></div></div><div class="target-detail-stats" id="targetDetailStats"></div><div class="target-detail-tools"><input class="input" id="targetDetailSearch" placeholder="Search serial number..." oninput="pmFilterTargetPlanRows()"/><span class="sub" id="targetDetailCount"></span></div><div class="target-detail-tablewrap"><table class="target-detail-table"><thead><tr><th>#</th><th>Serial Number</th><th>Status</th><th>Scanned Date &amp; Time (IST)</th><th>Production Plan</th></tr></thead><tbody id="targetDetailRows"></tbody></table></div></div>';
+  if(!overlay){overlay=document.createElement('div');overlay.id='targetPlanDetailOverlay';overlay.className='target-detail-backdrop';overlay.innerHTML='<div class="target-detail-modal" role="dialog" aria-modal="true" aria-labelledby="targetDetailTitle"><div class="target-detail-head"><div><h2 id="targetDetailTitle"></h2><div id="targetDetailMeta" class="sub"></div></div><div class="filters"><button class="btn" type="button" onclick="pmDownloadTargetPlanCSV()">Download CSV</button><button class="btn" type="button" onclick="pmCloseTargetPlanDetail()">Close</button></div></div><div class="target-detail-stats" id="targetDetailStats"></div><div class="target-detail-tools"><input class="input" id="targetDetailSearch" placeholder="Search product or carton serial" oninput="pmFilterTargetPlanRows()"/><span class="sub" id="targetDetailCount"></span></div><div class="target-detail-tablewrap"><table class="target-detail-table"><thead><tr><th>#</th><th>Serial Number</th><th>Status</th><th>Scanned Date &amp; Time (IST)</th><th>Production Plan</th><th data-carton-col>Master Carton</th></tr></thead><tbody id="targetDetailRows"></tbody></table></div></div>';
    document.body.appendChild(overlay);overlay.addEventListener('click',e=>{if(e.target===overlay)pmCloseTargetPlanDetail();});}
-  overlay.dataset.planId=id;document.getElementById('targetDetailTitle').textContent=plan.name;document.getElementById('targetDetailMeta').textContent=[plan.brand_name,plan.product_name,plan.model_number,plan.source_filename].filter(Boolean).join(' · ');
+  overlay.dataset.planId=id;document.getElementById('targetDetailTitle').textContent=plan.name;document.getElementById('targetDetailMeta').textContent=[plan.brand_name,plan.product_name,plan.model_number,plan.source_filename].filter(Boolean).join(' · ')+(plan.units_per_carton?' · '+plan.units_per_carton+' per carton, '+cartonsOf(id).filter(c=>c.packed_at).length+' of '+cartonsOf(id).length+' cartons packed':'');
+  overlay.classList.toggle('no-cartons',!plan.units_per_carton);window.pmCartonNames=new Map(cartonsOf(id).map(c=>[c.id,c.serial_number]));
   const expiresAt=new Date(plan.created_at);expiresAt.setUTCMonth(expiresAt.getUTCMonth()+2);const outdated=Date.now()>=expiresAt.getTime()?rows.filter(x=>!x.scanned_at).length:0;
   const available=Date.now()>=expiresAt.getTime()?0:rows.filter(x=>!x.production_plan_id&&!x.scanned_at).length,allocated=Date.now()>=expiresAt.getTime()?0:rows.filter(x=>x.production_plan_id&&!x.scanned_at).length,scanned=rows.filter(x=>x.scanned_at).length;
   document.getElementById('targetDetailStats').innerHTML='<button type="button" class="target-detail-filter active" data-status="All" onclick="pmSetTargetPlanStatusFilter(\'All\')">'+rows.length+' total serials</button><button type="button" class="target-detail-filter" data-status="Available" onclick="pmSetTargetPlanStatusFilter(\'Available\')">'+available+' available</button><button type="button" class="target-detail-filter" data-status="Allocated" onclick="pmSetTargetPlanStatusFilter(\'Allocated\')">'+allocated+' allocated</button><button type="button" class="target-detail-filter" data-status="Scanned" onclick="pmSetTargetPlanStatusFilter(\'Scanned\')">'+scanned+' scanned</button><button type="button" class="target-detail-filter" data-status="Outdated" onclick="pmSetTargetPlanStatusFilter(\'Outdated\')">'+outdated+' outdated</button>';
   window.pmTargetDetailRows=rows;window.pmTargetDetailStatusFilter='All';document.getElementById('targetDetailSearch').value='';pmFilterTargetPlanRows();overlay.classList.add('open');document.body.style.overflow='hidden';
  };
  window.pmSetTargetPlanStatusFilter=function(status){window.pmTargetDetailStatusFilter=status;document.querySelectorAll('#targetDetailStats [data-status]').forEach(b=>b.classList.toggle('active',b.dataset.status===status));pmFilterTargetPlanRows();};
- window.pmFilterTargetPlanRows=function(){const q=(document.getElementById('targetDetailSearch')?.value||'').trim().toLowerCase(),host=document.getElementById('targetDetailRows');if(!host)return;const rows=(window.pmTargetDetailRows||[]).filter(x=>{const parent=targetPlans.find(z=>z.id===x.target_plan_id),expiry=parent?new Date(parent.created_at):new Date(8640000000000000);expiry.setUTCMonth(expiry.getUTCMonth()+2);const state=x.scanned_at?'Scanned':Date.now()>=expiry.getTime()?'Outdated':x.production_plan_id?'Allocated':'Available';return String(x.serial_number).toLowerCase().includes(q)&&(window.pmTargetDetailStatusFilter==='All'||state===window.pmTargetDetailStatusFilter);});host.innerHTML=rows.map((x,i)=>{const p=plans.find(z=>z.id===x.production_plan_id),parent=targetPlans.find(z=>z.id===x.target_plan_id),expiresAt=parent?new Date(parent.created_at).setUTCMonth(new Date(parent.created_at).getUTCMonth()+2):Infinity,isOutdated=!x.scanned_at&&Date.now()>=expiresAt,state=x.scanned_at?'Scanned':isOutdated?'Outdated':x.production_plan_id?'Allocated':'Available';let scanTime='—';if(x.scanned_at){const d=new Date(x.scanned_at);scanTime=Number.isNaN(d.getTime())?'—':new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true}).format(d)+' IST';}return '<tr class="'+(x.scanned_at?'target-serial-scanned':isOutdated?'target-serial-outdated':x.production_plan_id?'target-serial-allocated':'target-serial-available')+'"><td>'+(i+1)+'</td><td><strong>'+esc(x.serial_number)+'</strong></td><td><span class="pill '+(x.scanned_at?'target-pill-scanned':isOutdated?'target-pill-outdated':x.production_plan_id?'target-pill-allocated':'target-pill-available')+'">'+state+'</span></td><td>'+esc(scanTime)+'</td><td>'+esc(p?(p.line+' · '+(p.model||p.product)+' · '+p.date):'—')+'</td></tr>';}).join('')||'<tr><td colspan="5" class="sub">No matching serials.</td></tr>';document.getElementById('targetDetailCount').textContent=rows.length+' shown';};
+ window.pmFilterTargetPlanRows=function(){const q=(document.getElementById('targetDetailSearch')?.value||'').trim().toLowerCase(),host=document.getElementById('targetDetailRows');if(!host)return;const rows=(window.pmTargetDetailRows||[]).filter(x=>{const parent=targetPlans.find(z=>z.id===x.target_plan_id),expiry=parent?new Date(parent.created_at):new Date(8640000000000000);expiry.setUTCMonth(expiry.getUTCMonth()+2);const state=x.scanned_at?'Scanned':Date.now()>=expiry.getTime()?'Outdated':x.production_plan_id?'Allocated':'Available';return (String(x.serial_number).toLowerCase().includes(q)||String(window.pmCartonNames?.get(x.master_carton_id)||'').toLowerCase().includes(q))&&(window.pmTargetDetailStatusFilter==='All'||state===window.pmTargetDetailStatusFilter);});host.innerHTML=rows.map((x,i)=>{const p=plans.find(z=>z.id===x.production_plan_id),parent=targetPlans.find(z=>z.id===x.target_plan_id),expiresAt=parent?new Date(parent.created_at).setUTCMonth(new Date(parent.created_at).getUTCMonth()+2):Infinity,isOutdated=!x.scanned_at&&Date.now()>=expiresAt,state=x.scanned_at?'Scanned':isOutdated?'Outdated':x.production_plan_id?'Allocated':'Available';let scanTime='—';if(x.scanned_at){const d=new Date(x.scanned_at);scanTime=Number.isNaN(d.getTime())?'—':new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true}).format(d)+' IST';}return '<tr class="'+(x.scanned_at?'target-serial-scanned':isOutdated?'target-serial-outdated':x.production_plan_id?'target-serial-allocated':'target-serial-available')+'"><td>'+(i+1)+'</td><td><strong>'+esc(x.serial_number)+'</strong></td><td><span class="pill '+(x.scanned_at?'target-pill-scanned':isOutdated?'target-pill-outdated':x.production_plan_id?'target-pill-allocated':'target-pill-available')+'">'+state+'</span></td><td>'+esc(scanTime)+'</td><td>'+esc(p?(p.line+' · '+(p.model||p.product)+' · '+p.date):'—')+'</td><td data-carton-col>'+esc(window.pmCartonNames?.get(x.master_carton_id)||(x.scanned_at?'Waiting for carton':'—'))+'</td></tr>';}).join('')||'<tr><td colspan="6" class="sub">No matching serials.</td></tr>';document.getElementById('targetDetailCount').textContent=rows.length+' shown';};
  window.pmCloseTargetPlanDetail=function(){document.getElementById('targetPlanDetailOverlay')?.classList.remove('open');document.body.style.overflow='';};
  // The most recently added PDF. New uploads share one created_at; older uploads were saved in
  // chunks of 300 a moment apart (microsecond database timestamps), so those chunks are joined.
@@ -2396,6 +2556,7 @@ let targetPlans=[],targetSerials=[];
   const batch=pmLastSerialBatch(planRows),files=String(p.source_filename||'').split(';').map(x=>x.trim()).filter(Boolean),lastFile=files[files.length-1]||'Last upload';
   const batchBlock=!batch?'':batch.only?'This is the only PDF in this plan. To remove it, delete the Target Plan.':batch.used?batch.used.toLocaleString()+' of these serials are already allocated or scanned, so this PDF cannot be deleted.':'';
   const overlay=document.createElement('div');overlay.id='pmTargetEditOverlay';overlay.className='pm-target-edit-overlay';
+  const myCartons=p.units_per_carton?cartonsOf(id):[],cartonBatch=myCartons.length?pmLastSerialBatch(myCartons.map(c=>({...c,scanned_at:c.packed_at}))):null,cartonFiles=String(p.master_source_filename||'').split(';').map(x=>x.trim()).filter(Boolean),cartonFile=cartonFiles[cartonFiles.length-1]||'Last upload';
   overlay.innerHTML='<div class="pm-target-edit-dialog" role="dialog" aria-modal="true" aria-labelledby="pmTargetEditTitle">'+
    '<div class="pm-target-edit-head"><div><h2 id="pmTargetEditTitle">Edit target plan</h2><p>Update batch details or add another QR serial PDF.</p></div><button type="button" class="btn" data-close>Close</button></div>'+
    '<div class="pm-target-edit-grid">'+
@@ -2405,8 +2566,10 @@ let targetPlans=[],targetSerials=[];
    '<label>Model Number<input id="pmTargetEditModel" class="input" value="'+esc(p.model_number||'')+'"></label>'+
    '<label class="pm-target-edit-file">Add QR serial PDF (optional)<input id="pmTargetEditPdf" class="input" type="file" accept="application/pdf"><small>The PDF is checked first. Only serials that are not already added will be saved.</small></label>'+
    '<div class="pm-target-pdf-check" id="pmTargetPdfCheck" role="status" hidden></div>'+
-   '</div><div class="pm-target-edit-summary"><b>Current total:</b> '+planRows.length.toLocaleString()+' serials <span>·</span> <b>Allocated:</b> '+allocatedCount.toLocaleString()+' <span>·</span> <b>Scanned:</b> '+scannedCount.toLocaleString()+'</div>'+
+   (p.units_per_carton?'<label class="pm-target-edit-file">Add master carton QR PDF (optional)<input id="pmTargetEditCartonPdf" class="input" type="file" accept="application/pdf"><small>This plan has '+p.units_per_carton+' products in each carton.</small></label><div class="pm-target-pdf-check" id="pmTargetCartonCheck" role="status" hidden></div>':'')+
+   '</div><div class="pm-target-edit-summary"><b>Current total:</b> '+planRows.length.toLocaleString()+' serials <span>·</span> <b>Allocated:</b> '+allocatedCount.toLocaleString()+' <span>·</span> <b>Scanned:</b> '+scannedCount.toLocaleString()+(p.units_per_carton?' <span>·</span> <b>Cartons packed:</b> '+myCartons.filter(c=>c.packed_at).length+' of '+myCartons.length:'')+'</div>'+
    (batch?'<div class="pm-target-last-batch"><div><b>Last PDF added</b><span>'+esc(lastFile)+'</span><small>'+batch.count.toLocaleString()+' serials · '+esc(new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true}).format(new Date(batch.at)))+(batchBlock?'<br>'+esc(batchBlock):'')+'</small></div><button type="button" class="btn danger" id="pmTargetDeleteBatch" '+(batchBlock?'disabled':'')+'>Delete last PDF</button></div>':'')+
+   (cartonBatch?'<div class="pm-target-last-batch"><div><b>Last master carton PDF</b><span>'+esc(cartonFile)+'</span><small>'+plural(cartonBatch.count,'carton')+(cartonBatch.used?'<br>'+plural(cartonBatch.used,'carton')+' already packed, so this PDF cannot be deleted.':'')+'</small></div><button type="button" class="btn danger" id="pmTargetDeleteCartons" '+(cartonBatch.used?'disabled':'')+'>Delete carton PDF</button></div>':'')+
    '<div class="pm-target-edit-error" id="pmTargetEditError" role="alert" hidden></div>'+
    '<div class="pm-target-edit-actions"><button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn primary" id="pmTargetEditSave">Save Changes</button></div></div>';
   document.body.appendChild(overlay);document.body.style.overflow='hidden';
@@ -2444,6 +2607,27 @@ let targetPlans=[],targetSerials=[];
    }catch(e){if(!current())return;showCheck('bad',esc(e.message)+' Nothing will be added from this PDF.');}
    save.disabled=false;label();
   });
+  let newCartons=null,cartonCheckRun=0;
+  const cartonInput=overlay.querySelector('#pmTargetEditCartonPdf'),cartonBox=overlay.querySelector('#pmTargetCartonCheck');
+  cartonInput?.addEventListener('change',async()=>{
+   const run=++cartonCheckRun,file=cartonInput.files?.[0],show=(kind,html)=>{cartonBox.hidden=false;cartonBox.dataset.kind=kind;cartonBox.innerHTML=html;},live=()=>run===cartonCheckRun&&overlay.isConnected;
+   newCartons=null;if(!file){cartonBox.hidden=true;save.disabled=false;return;}
+   save.disabled=true;show('info','Checking PDF…');
+   try{
+    const list=await pmReadAnyLayout(file,(n,total,count)=>{if(!live())return false;show('info','Checking page '+n+' of '+total+', '+count+' found');});
+    if(!live()||!list)return;if(!list.length)throw new Error('No QR serials were found in this PDF.');
+    const known=await pmKnownSerials(list);if(!live())return;const clean=list.filter(v=>!known.has(v.toUpperCase()));
+    if(!clean.length)show('warn','<b>Already added.</b> All '+plural(list.length,'serial')+' are already in '+esc([...new Set(known.values())].join(', '))+'.');
+    else{newCartons={file,list:clean};show(known.size?'warn':'ok','<b>'+plural(clean.length,'new master carton')+'</b> ready to add ('+sample(clean)+').'+(known.size?' '+known.size+' already added will be skipped.':''));}
+   }catch(e){if(!live())return;show('bad',esc(e.message)+' Nothing will be added from this PDF.');}
+   save.disabled=false;
+  });
+  overlay.querySelector('#pmTargetDeleteCartons')?.addEventListener('click',async e=>{
+   const button=e.currentTarget;if(busy||!await pmConfirm('Delete '+plural(cartonBatch.count,'master carton')+'?','They were added from "'+cartonFile+'". Products are not affected. This cannot be undone.','Delete cartons',true))return;
+   busy=true;button.disabled=true;save.disabled=true;error.hidden=true;
+   try{const r=await db().rpc('pm_admin_delete_last_carton_batch',{p_target_plan_id:id,p_created_from:cartonBatch.from,p_expected_count:cartonBatch.count});if(r.error)throw r.error;await load();busy=false;close();toast('Deleted '+plural(Number(r.data||0),'master carton')+'.');}
+   catch(x){busy=false;button.disabled=false;save.disabled=false;error.hidden=false;error.textContent='Delete failed: '+x.message;}
+  });
   removeBtn?.addEventListener('click',async()=>{
    if(busy||!await pmConfirm('Delete '+batch.count.toLocaleString()+' serials?','They were added from "'+lastFile+'". This cannot be undone.','Delete serials',true))return;
    busy=true;removeBtn.disabled=true;save.disabled=true;removeBtn.textContent='Deleting…';error.hidden=true;
@@ -2469,6 +2653,15 @@ let targetPlans=[],targetSerials=[];
     if(clean.length){
      for(let i=0;i<clean.length;i+=300){const q=await db().from('pm_target_serials').insert(clean.slice(i,i+300).map(serial_number=>({target_plan_id:id,serial_number,created_at:uploadedAt})));if(q.error)throw new Error((i?i+' serials were added before this error; choose the same PDF again to add the rest. ':'')+q.error.message);}
      const total=await db().from('pm_target_plans').update({source_filename:(p.source_filename?p.source_filename+'; ':'')+file.name.replace(/;/g,','),total_serials:planRows.length+clean.length}).eq('id',id);if(total.error)console.warn('Target Plan total was not updated',total.error);
+    }
+    if(newCartons){
+     const stamp=new Date(Math.max(Date.now(),(cartonBatch?.at||0)+1)).toISOString();
+     const added=await db().from('pm_master_cartons').insert(newCartons.list.map(serial_number=>({target_plan_id:id,serial_number,created_at:stamp})));if(added.error)throw new Error((clean.length?'The products were added, but the master cartons were not. ':'')+added.error.message);
+     const named=await db().from('pm_target_plans').update({master_source_filename:(p.master_source_filename?p.master_source_filename+'; ':'')+newCartons.file.name.replace(/;/g,',')}).eq('id',id);if(named.error)console.warn('Carton file name was not saved',named.error);
+    }
+    if(p.units_per_carton){
+     const fit=cartonFit(planRows.length+clean.length,myCartons.length+(newCartons?.list.length||0),p.units_per_carton);
+     await load();busy=false;close();return toast((clean.length||newCartons?'Added '+[clean.length?plural(clean.length,'product'):'',newCartons?plural(newCartons.list.length,'master carton'):''].filter(Boolean).join(' and ')+'.':'Target plan updated.')+(fit.ok?'':' Add more master cartons: there are not enough for all products.'));
     }
     await load();busy=false;close();toast(clean.length?'Added '+clean.length.toLocaleString()+' new serials.':file?'No serials added: this PDF was already added. Details saved.':'Target Plan details updated.');
    }catch(e){
@@ -3062,16 +3255,27 @@ window.pmLoadReworkLookups=pmLoadReworkLookups;
   const find=()=>(window.pmTargetSerialRows||[]).find(x=>String(x.serial_number).toUpperCase()===sn.toUpperCase());
   pmSetScanState('checking','Checking '+sn+'…');
   try{
-   const res=await db().rpc('pm_scan_target_serial',{p_serial_number:sn,p_production_plan_id:planId});if(res.error)throw res.error;
+   const packing=pmCartonState(planId);
+   const res=await db().rpc(packing?'pm_scan_packing':'pm_scan_target_serial',{p_serial_number:sn,p_production_plan_id:planId});if(res.error)throw res.error;
+   if(packing&&res.data?.open_serials)(window.pmOpenCartons=window.pmOpenCartons||{})[packing.key]=res.data.open_serials;
+   if(packing&&res.data?.kind==='carton'){
+    const c=res.data,box=(window.pmMasterCartons||[]).find(x=>x.id===c.carton_id),held=new Set(c.products||[]);
+    if(box)Object.assign(box,{packed_at:c.packed_at,production_plan_id:planId});
+    (window.pmTargetSerialRows||[]).forEach(x=>{if(held.has(x.serial_number))x.master_carton_id=c.carton_id;});
+    if($('operatorQrPlan')?.value===planId){pmSetScanState('good','✓ Carton completed · '+c.serial_number+' · '+held.size+' products packed');pmRenderOperatorLive();}
+    return;
+   }
    const data=res.data||{},serial=data.serial_number||sn,scannedAt=data.scanned_at||new Date().toISOString();
    window.pmTargetSerialRows=window.pmTargetSerialRows||[];
    const row=find();if(row)Object.assign(row,{production_plan_id:planId,scanned_at:scannedAt});else window.pmTargetSerialRows.push({production_plan_id:planId,serial_number:serial,scanned_at:scannedAt});
    const livePlan=plans.find(function(p){return p.id===planId;});let liveHour=Number(data.hour_index);
    if(livePlan){livePlan.scans=livePlan.scans||[];livePlan.scans.push({serial,at:scannedAt});pmApplyScanCounts(livePlan);liveHour=pmScanHourIndex(livePlan,scannedAt);recalcPlan(livePlan);}
-   if($('operatorQrPlan')?.value===planId){pmSetScanState('good','✓ Scan completed · '+serial+(Number.isFinite(liveHour)?' · Hour '+(liveHour+1):''));pmRenderOperatorLive();}
+   if($('operatorQrPlan')?.value===planId){pmRenderOperatorLive();const now=packing?pmCartonState(planId):null;pmSetScanState('good','✓ Scan completed · '+serial+(now?' · '+now.open.length+' of '+now.units+(now.needsCarton?'. Now scan the master carton.':''):Number.isFinite(liveHour)?' · Hour '+(liveHour+1):''));}
   }catch(e){
    const row=find(),message=String(e.message||'Scan failed');
-   if(row?.scanned_at||/duplicate|already (been )?(recorded|scanned)/i.test(message)){
+   if(/master carton already used/i.test(message))pmSetScanState('bad','✕ Carton already used · '+sn);
+   else if(/carton is full/i.test(message))pmSetScanState('bad','✕ Carton is full · Scan the master carton QR first. '+sn+' was not counted.');
+   else if(row?.scanned_at||/duplicate|already (been )?(recorded|scanned)/i.test(message)){
     const when=row?.scanned_at?' at '+new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true}).format(new Date(row.scanned_at)):'';
     pmSetScanState('bad','✕ Already scanned · '+sn+when+' · Not counted again');
    }else pmSetScanState('bad','✕ Not counted · '+sn+' · '+message);
