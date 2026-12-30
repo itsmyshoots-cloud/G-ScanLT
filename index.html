@@ -1211,7 +1211,10 @@ async function savePlan(){
     if(existing){
       var same=function(a,b){return JSON.stringify(a)===JSON.stringify(b);},plainBreaks=function(list){return (list||[]).map(function(x){return [String(x.start_time||x.start).slice(0,5),String(x.end_time||x.end).slice(0,5)];});};
       var regularCount=timeSlots(existing.start,existing.end,existing.breakTimes).length,currentTarget=window.pmPlanTargets?.get(existing.id)||'',saved=planOvertime(existing);
-      shiftChanged=!same([date,shift,line,start,end,supervisor,targets,plainBreaks(breaks)],[existing.date,existing.shift,existing.line,existing.start,existing.end,existing.supervisor,existing.hourTargets.slice(0,regularCount),plainBreaks(existing.breakTimes)])||(!!targetPlanId&&targetPlanId!==currentTarget);
+      shiftChanged=!same([date,shift,line,start,end,supervisor,targets,plainBreaks(breaks)],[existing.date,existing.shift,existing.line,existing.start,existing.end,existing.supervisor,existing.hourTargets.slice(0,regularCount),plainBreaks(existing.breakTimes)]);
+      var targetChanged=!!targetPlanId&&targetPlanId!==currentTarget,sameProduct=same([brand,product,model].map(countKey),[existing.brand,existing.product,existing.model].map(countKey));
+      // Attaching QR serials to an existing plan of the same product leaves the plan itself untouched.
+      var onlyAttach=targetChanged&&!shiftChanged&&sameProduct;if(targetChanged)shiftChanged=true;
       if(document.getElementById('planOtEnabled')&&!overtimeStarted(existing)){
         ot=readOvertimeForm();
         otChanged=!same(ot&&[ot.start,ot.end,ot.manpower,plainBreaks(ot.breaks)],saved&&[saved.start,saved.end,saved.retainedManpower,plainBreaks(saved.breakTimes)]);
@@ -1237,7 +1240,7 @@ async function savePlan(){
     }
     if(targets.some(function(x){return !Number.isInteger(x)||x<0;})){toast('Hourly planned quantities must be non-negative whole numbers.');return;}
     const db=pmRequireDb();
-    const result=await db.rpc('pm_save_production_plan_v2',{
+    const result=onlyAttach?{data:existing.id}:await db.rpc('pm_save_production_plan_v2',{
       p_plan_id:editingPlanId||null,p_plan_date:date,p_shift:shift,p_line:line,
       p_brand_name:brand,p_product_name:product,p_model_number:model,p_planned_qty:qty,
       p_start_time:start,p_end_time:end,p_supervisor_name:supervisor||null,
@@ -1253,7 +1256,7 @@ async function savePlan(){
       if(matched.error)throw pmMissingFunction(matched.error)?new Error('the shift was saved, but its QR serials were not updated because the database update has not been installed yet.'):matched.error;
     }else if(savedId){const allocation=await db.rpc('pm_allocate_target_serials',{p_target_plan_id:targetPlanId,p_production_plan_id:savedId,p_quantity:qty});if(allocation.error)throw allocation.error;if(Number(allocation.data)!==qty)throw new Error('Serial allocation count did not match the production plan quantity.');}
     editingPlanId=null;closePlanModal();
-    await window.pmReloadProductionData();toast('Production plan saved and serials allocated');
+    await window.pmReloadProductionData();toast(onlyAttach?'QR serials attached to the production plan.':'Production plan saved and serials allocated');
     if(savedId)document.getElementById('plans')?.scrollIntoView({behavior:'smooth',block:'start'});
   }catch(error){toast('Could not save plan: '+error.message);}
   finally{if(button){button.disabled=false;button.textContent=editingPlanId?'Save changes':'Save plan';}}
@@ -3519,6 +3522,7 @@ window.pmLoadReworkLookups=pmLoadReworkLookups;
   pmSetScanState('checking','Checking '+sn+'…');
   try{
    if(!window.pmOperatorReady?.(planId))await window.pmPrepareOperator?.(planId);
+   if(!window.pmPlanTargets?.has(planId)){await load();await window.pmPrepareOperator(planId,0);if(!window.pmPlanTargets.has(planId))throw new Error('This plan has no QR serials. Open Plans, edit it and choose its Target Plan.');}
    const carton=pmCartonState(planId);
    // A repeat is known from this screen's own list, so it turns red without waiting for the network.
    if(carton){
