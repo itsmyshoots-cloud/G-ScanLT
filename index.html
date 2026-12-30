@@ -2107,7 +2107,7 @@ initializeTodayDateFilters();syncAll();requestAnimationFrame(()=>{renderOverview
     btn.textContent=mode==='signup'?'Create account':'Sign in';
     switchBtn.textContent=mode==='signup'?'Already have an account? Sign in':'Create an account';
     root.querySelector('#pmAuthNote').textContent=mode==='signup'
-      ?'After signup, confirm your email if prompted. The super administrator must approve your account and assign the tabs you can access.'
+      ?'The super administrator must approve your account and assign the tabs you can access.'
       :'New accounts require super-administrator approval. Your access tabs are assigned after signup.';
   }
   switchBtn.addEventListener('click',function(){setMode(mode==='login'?'signup':'login');});
@@ -2167,8 +2167,8 @@ initializeTodayDateFilters();syncAll();requestAnimationFrame(()=>{renderOverview
       tbody.addEventListener('click',function(event){
         const saveButton=event.target.closest('[data-save-user]');
         if(saveButton) saveAdminUser(saveButton);
-        const resetButton=event.target.closest('[data-reset-email]');
-        if(resetButton) resetAdminPassword(resetButton);
+        const resetButton=event.target.closest('[data-password-user]');
+        if(resetButton) changeUserPassword(resetButton);
       });
       tbody.addEventListener('change',function(event){
         if(event.target.classList.contains('pm-admin-role')){
@@ -2189,7 +2189,7 @@ initializeTodayDateFilters();syncAll();requestAnimationFrame(()=>{renderOverview
     if(message) message.textContent='';
     try{
       const result=await sb.from('pm_user_profiles')
-        .select('id,email,full_name,role,is_active,is_super_admin,allowed_tabs,email_confirmed_at,created_at')
+        .select('id,email,full_name,role,is_active,is_super_admin,allowed_tabs,created_at')
         .order('created_at',{ascending:false});
       if(result.error) throw result.error;
       renderAdminUsers(result.data||[]);
@@ -2217,15 +2217,12 @@ initializeTodayDateFilters();syncAll();requestAnimationFrame(()=>{renderOverview
         const checked=(u.allowed_tabs||[]).indexOf(t.id)>=0?' checked':'';
         return '<label><input type="checkbox" class="pm-admin-tab" value="'+t.id+'"'+checked+'> '+t.label+'</label>';
       }).join('');
-      const verified=u.email_confirmed_at
-        ?'<span class="note-ok">Email verified</span>'
-        :'<span class="note-warn">Email not verified</span>';
       return '<tr data-user-row="'+escapeHtml(u.id)+'">'+
         '<td><div class="pm-admin-account">'+escapeHtml(u.full_name||'Name not provided')+'</div><small>'+escapeHtml(u.email||'No email')+'</small></td>'+
         '<td><select class="pm-admin-role">'+roleOptions+'</select></td>'+
-        '<td><div class="pm-admin-status"><label><input type="checkbox" class="pm-admin-active"'+(u.is_active?' checked':'')+(u.role==='pending'?' disabled':'')+'> Active</label>'+verified+'</div></td>'+
+        '<td><div class="pm-admin-status"><label><input type="checkbox" class="pm-admin-active"'+(u.is_active?' checked':'')+(u.role==='pending'?' disabled':'')+'> Active</label></div></td>'+
         '<td><div class="pm-admin-tabs">'+tabChecks+'</div></td>'+
-        '<td><div class="pm-admin-actions"><button type="button" class="btn primary pm-admin-save" data-save-user="'+escapeHtml(u.id)+'">Save access</button><button type="button" class="btn pm-admin-reset" data-reset-email="'+escapeHtml(u.email||'')+'">Send password reset</button></div></td>'+
+        '<td><div class="pm-admin-actions"><button type="button" class="btn primary pm-admin-save" data-save-user="'+escapeHtml(u.id)+'">Save access</button><button type="button" class="btn pm-admin-reset" data-password-user="'+escapeHtml(u.id)+'">Change password</button></div></td>'+
       '</tr>';
     }).join('');
   }
@@ -2251,10 +2248,16 @@ initializeTodayDateFilters();syncAll();requestAnimationFrame(()=>{renderOverview
         p_allowed_tabs:tabs
       });
       if(result.error) throw result.error;
-      if(message) message.textContent='Access saved successfully.';
+      const saved=await sb.from('pm_user_profiles').select('allowed_tabs,role,is_active').eq('id',button.dataset.saveUser).maybeSingle();
+      if(saved.error) throw saved.error;
+      const missing=TABS.filter(function(t){return tabs.indexOf(t.id)>=0&&(saved.data&&saved.data.allowed_tabs||[]).indexOf(t.id)<0;}).map(function(t){return t.label;});
+      if(missing.length) throw new Error(missing.join(', ')+' was not accepted by the database.');
       await loadAdminUsers();
+      if(message) message.textContent='Access saved for '+name+'.';
+      toast('Access saved for '+name+'. Their screen updates within a minute.');
     }catch(ex){
       if(message) message.textContent='Could not save access: '+ex.message;
+      toast('Could not save access for '+name+': '+ex.message);
     }finally{
       button.disabled=false;
       button.textContent='Save access';
@@ -2262,17 +2265,24 @@ initializeTodayDateFilters();syncAll();requestAnimationFrame(()=>{renderOverview
   }
 
 
-  async function resetAdminPassword(button){
+  function changeUserPassword(button){
     if(!isSuperAdmin)return;
-    const email=(button.dataset.resetEmail||'').trim(),message=document.getElementById('pmAdminMessage');
-    if(!email){if(message)message.textContent='This account has no email address.';return;}
-    button.disabled=true;button.textContent='Sending…';if(message)message.textContent='';
-    try{
-      const result=await sb.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+window.location.pathname});
-      if(result.error)throw result.error;
-      if(message)message.textContent='Password reset email sent to '+email+'. The user can set a new password using the secure email link.';
-    }catch(ex){if(message)message.textContent='Could not send password reset email: '+ex.message;}
-    finally{button.disabled=false;button.textContent='Send password reset';}
+    const id=button.dataset.passwordUser,name=button.closest('tr').querySelector('.pm-admin-account').textContent.trim(),dialog=document.createElement('dialog');
+    dialog.className='ask';
+    dialog.innerHTML='<form><h2></h2><p>Type the new password and give it to the user. Screens already open with this account will ask for the new password within an hour.</p><label class="field"><span>New password</span><input class="input" type="text" minlength="8" maxlength="72" required autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="At least 8 characters"></label><div class="ask-error" role="alert"></div><div class="modalactions"><button class="btn" type="button" data-no>Cancel</button><button class="btn primary" type="submit">Change password</button></div></form>';
+    dialog.querySelector('h2').textContent='Change password for '+name;
+    const input=dialog.querySelector('input'),error=dialog.querySelector('.ask-error'),save=dialog.querySelector('[type=submit]');
+    dialog.querySelector('[data-no]').onclick=function(){dialog.close();};
+    dialog.addEventListener('close',function(){input.value='';dialog.remove();});
+    dialog.querySelector('form').addEventListener('submit',async function(event){
+      event.preventDefault();error.textContent='';save.disabled=true;save.textContent='Saving…';
+      try{
+        const result=await sb.rpc('pm_admin_set_user_password',{p_user_id:id,p_password:input.value});
+        if(result.error)throw pmMissingFunction(result.error)?new Error('The database update for changing passwords has not been installed yet.'):result.error;
+        dialog.close();toast('Password changed for '+name+'. They must sign in with the new password.','ok');
+      }catch(ex){error.textContent=ex.message;save.disabled=false;save.textContent='Change password';}
+    });
+    document.body.appendChild(dialog);dialog.showModal();input.focus();
   }
   function showPasswordRecovery(){
     recoveryMode=true;
@@ -2304,6 +2314,33 @@ initializeTodayDateFilters();syncAll();requestAnimationFrame(()=>{renderOverview
     root.hidden=true;document.body.classList.add('pm-auth-pending');panel.classList.remove('hidden');
     panel.querySelector('#pmRecoveryPassword').value='';panel.querySelector('#pmRecoveryConfirm').value='';panel.querySelector('#pmRecoveryError').textContent='';
   }
+
+  function showAllowedTabs(){
+    document.querySelectorAll('.nav button[data-page]').forEach(function(button){
+      const page=button.dataset.page;
+      if(page==='pmAdmin') return;
+      button.style.display=allowedTabs.indexOf(page)>=0?'flex':'none';
+    });
+  }
+  // An open screen follows access changes made by the administrator, without signing in again.
+  let accessTimer=null;
+  async function recheckAccess(){
+    if(!appAuthorized||!currentUserId||isSuperAdmin||document.hidden) return;
+    const id=currentUserId,result=await sb.from('pm_user_profiles').select('role,is_active,is_super_admin,allowed_tabs').eq('id',id).maybeSingle();
+    if(result.error||!appAuthorized||currentUserId!==id) return;
+    const profile=result.data;
+    if(!profile||!profile.is_active||profile.role==='pending'||profile.is_super_admin){location.reload();return;}
+    const next=TABS.map(function(t){return t.id;}).filter(function(t){return (profile.allowed_tabs||[]).indexOf(t)>=0;});
+    if(!next.length){location.reload();return;}
+    const roleChanged=profile.role!==window.pmCurrentRole,tabsChanged=next.slice().sort().join()!==allowedTabs.slice().sort().join();
+    if(!roleChanged&&!tabsChanged) return;
+    allowedTabs=next;window.pmCurrentRole=profile.role;window.pmCanEditSavedHours=profile.role==='admin';
+    showAllowedTabs();
+    const label=document.querySelector('.user .user-role');if(label) label.textContent=profile.role;
+    if(allowedTabs.indexOf(pmCurrentPage())<0) window.showPage(allowedTabs[0]);
+    toast('Your access was updated.');
+  }
+  document.addEventListener('visibilitychange',function(){if(!document.hidden) recheckAccess();});
 
   async function authorizeUser(user){
     if(!user||!user.id||checkingUser) return;
@@ -2355,11 +2392,8 @@ initializeTodayDateFilters();syncAll();requestAnimationFrame(()=>{renderOverview
       ensureAdminPage();
       const adminNav=document.getElementById('pmAdminNav');
       if(adminNav) adminNav.style.display=isSuperAdmin?'flex':'none';
-      document.querySelectorAll('.nav button[data-page]').forEach(function(button){
-        const page=button.dataset.page;
-        if(page==='pmAdmin') return;
-        button.style.display=allowedTabs.indexOf(page)>=0?'flex':'none';
-      });
+      showAllowedTabs();
+      window.clearInterval(accessTimer);accessTimer=window.setInterval(recheckAccess,60000);
 
       if(typeof baseShowPage==='function'){
         window.showPage=function(page){
@@ -2450,7 +2484,7 @@ initializeTodayDateFilters();syncAll();requestAnimationFrame(()=>{renderOverview
         signupInProgress=false;
         form.reset();
         setMode('login');
-        showInfo('Your account has been created. Check your email if confirmation is requested. Next, the super administrator must approve the account and assign your workspace tabs before you can sign in.');
+        showInfo(result.data&&result.data.session?'Your account has been created. The super administrator must approve it and choose your tabs before you can sign in.':'Your account has been created. Open the confirmation link sent to your email. The super administrator must then approve the account.');
       }else{
         btn.textContent='Signing in…';
         const result=await sb.auth.signInWithPassword({
