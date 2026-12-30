@@ -156,6 +156,18 @@ function pmLoadPdfTools(){
   pmPdfTools=pmPdfTools||Promise.all([add('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'),add('https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js')]).catch(error=>{pmPdfTools=null;throw error;});
   return pmPdfTools;
 }
+// ---- SN numbers ----
+// A label reads GM0600969/350007/.../SN2988, and a carton GM0600968/.../SN2988 Tooo 2991. The GM number is
+// the unique key in the database. People see the SN. Until an SN is known, the GM number is shown.
+const pmSnNames=new Map();
+function pmSn(gm){return gm?pmSnNames.get(String(gm).toUpperCase())||String(gm):'';}
+function pmSnFromLabel(text){const m=String(text||'').match(/SN\s*(\d+)(?:\s*(?:to+|-)\s*(\d+))?/i);return m?'SN'+m[1]+(m[2]&&m[2]!==m[1]?'-'+m[2]:''):'';}
+// Reads one QR label: returns its GM number and remembers its SN.
+function pmReadLabel(text){const gm=String(text||'').trim().split('/')[0].replace(/\s+/g,''),sn=pmSnFromLabel(String(text||'').split('/').slice(1).join('/'));if(gm&&sn)pmSnNames.set(gm.toUpperCase(),sn);return gm;}
+function pmLearnSn(rows){(rows||[]).forEach(x=>{if(x.sn)pmSnNames.set(String(x.serial_number).toUpperCase(),x.sn);});}
+function pmSnOrNull(gm){return pmSnNames.get(String(gm).toUpperCase())||null;}
+// What to save for a list of serials: the SN is included once the database can store it.
+function pmSerialRow(target,gm,more){return Object.assign({target_plan_id:target,serial_number:gm},window.pmSnReady?{sn:pmSnOrNull(gm)}:{},more||{});}
 function pmMissingFunction(error){return !!error&&(error.code==='PGRST202'||/could not find the function/i.test(error.message||''));}
 // Scans per plan as {at,n,serial,last}. The database returns five-minute totals. Until its speed
 // update is installed, every scanned serial is read instead.
@@ -486,12 +498,12 @@ function pmRenderCartonProgress(planId){
   var st=pmCartonState(planId),inside=document.getElementById('operatorCartonInside'),title=document.getElementById('operatorScanTitle'),stat=document.getElementById('operatorCartonStat');
   document.getElementById('operatorScanRow')?.classList.toggle('has-carton',!!st);
   if(title)title.textContent=st?'Scan master carton QR':'Scan product QR code';
-  if(stat){stat.hidden=!st;if(st){document.getElementById('operatorCartonsPacked').textContent=st.packed.length+' of '+st.planned;document.getElementById('operatorCartonLast').textContent=st.packed[0]?'Last: '+st.packed[0].serial_number:'None scanned yet';}}
+  if(stat){stat.hidden=!st;if(st){document.getElementById('operatorCartonsPacked').textContent=st.packed.length+' of '+st.planned;document.getElementById('operatorCartonLast').textContent=st.packed[0]?'Last: '+pmSn(st.packed[0].serial_number):'None scanned yet';}}
   if(inside){
     inside.hidden=!st;
     if(st){
-      var last=st.packed[0],products=last?pmCartonProducts(last.id):[],first=last&&window.pmCartonLabels?window.pmCartonLabels[last.serial_number]:null;
-      inside.innerHTML=last?'<h3>Products in carton <b>'+escapeHtml(last.serial_number)+'</b></h3><ol>'+products.map(function(serial,i){return '<li><span>'+(first?'P-'+(first+i):i+1)+'</span><b>'+escapeHtml(serial)+'</b></li>';}).join('')+'</ol>'
+      var last=st.packed[0],products=last?pmCartonProducts(last.id):[];
+      inside.innerHTML=last?'<h3>Products in carton <b>'+escapeHtml(pmSn(last.serial_number))+'</b></h3><ol>'+products.map(function(serial,i){return '<li><span>'+(i+1)+'</span><b>'+escapeHtml(pmSn(serial))+'</b></li>';}).join('')+'</ol>'
         :'<h3>Products in the carton</h3><p>Scan a master carton. Its '+st.units+' products will be counted together and listed here.</p>';
     }
   }
@@ -505,7 +517,7 @@ function pmRenderOperatorLive(ready){
   var scanned=!window.pmOperatorReady||window.pmOperatorReady(id)?rows.length:p?p.actual:0,qty=p?Number(p.qty)||0:0,remaining=Math.max(0,qty-scanned),pct=qty?Math.min(100,Math.round(scanned/qty*100)):0;
   [['operatorPlanQty',qty],['operatorScannedQty',scanned],['operatorRemainingQty',remaining],['operatorProgressPct',pct+'%']].forEach(function(pair){var el=document.getElementById(pair[0]);if(el)el.textContent=pair[1];});
   var last=pmCartonState(id)?(function(c){return c&&{serial_number:c.serial_number,scanned_at:c.packed_at};})(pmCartonState(id).packed[0]):rows[rows.length-1],lastEl=document.getElementById('operatorLastSerial'),lastTime=document.getElementById('operatorLastSerialTime');
-  if(lastEl)lastEl.textContent=last?last.serial_number:'—';
+  if(lastEl)lastEl.textContent=last?pmSn(last.serial_number):'—';
   if(lastTime)lastTime.textContent=last?new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true}).format(new Date(last.scanned_at)):'No scans yet';
   var bar=document.getElementById('operatorProgressBar');if(bar)bar.style.width=pct+'%';
   var cartonState=pmRenderCartonProgress(id),scanTime=function(v){return new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true}).format(new Date(v))+' IST';};
@@ -514,8 +526,8 @@ function pmRenderOperatorLive(ready){
   if(closeInfo)closeInfo.textContent=p?(p.status==='Published'?'Review planned vs actual quantities, add remarks only for shortages, then close this plan at any time.':'This production plan is already closed.'):'Select a published production plan to review and close the shift.';
   var host=document.getElementById('operatorRecentRows');
   if(host)host.innerHTML=(cartonState
-    ?cartonState.packed.slice(0,20).map(function(c){var inside=pmCartonProducts(c.id);return '<tr><td><strong>'+escapeHtml(c.serial_number)+'</strong><div class="sub">'+escapeHtml(inside.length>1?inside[0]+' to '+inside[inside.length-1]:inside[0]||'')+'</div></td><td>'+escapeHtml(scanTime(c.packed_at))+'</td><td><span class="pill published">'+inside.length+' products</span></td></tr>';})
-    :rows.slice(-20).reverse().map(function(x){return '<tr><td><strong>'+escapeHtml(x.serial_number)+'</strong></td><td>'+escapeHtml(scanTime(x.scanned_at))+'</td><td><span class="pill published">Accepted</span></td></tr>';})).join('')||'<tr><td colspan="3" class="sub">No scans yet.</td></tr>';
+    ?cartonState.packed.slice(0,20).map(function(c){var inside=pmCartonProducts(c.id);return '<tr><td><strong>'+escapeHtml(pmSn(c.serial_number))+'</strong><div class="sub">'+escapeHtml(inside.length>1?pmSn(inside[0])+' to '+pmSn(inside[inside.length-1]):pmSn(inside[0]))+'</div></td><td>'+escapeHtml(scanTime(c.packed_at))+'</td><td><span class="pill published">'+inside.length+' products</span></td></tr>';})
+    :rows.slice(-20).reverse().map(function(x){return '<tr><td><strong>'+escapeHtml(pmSn(x.serial_number))+'</strong></td><td>'+escapeHtml(scanTime(x.scanned_at))+'</td><td><span class="pill published">Accepted</span></td></tr>';})).join('')||'<tr><td colspan="3" class="sub">No scans yet.</td></tr>';
   var count=document.getElementById('operatorRecentCount');if(count)count.textContent=cartonState?cartonState.packed.length+(cartonState.packed.length===1?' carton':' cartons'):rows.length+' scans';
   var input=document.getElementById('operatorQrSerial');if(input&&document.getElementById('operator').classList.contains('hidden')===false)setTimeout(function(){input.focus();},30);
 }
@@ -1305,7 +1317,7 @@ function pmDownloadTargetPlanCSV(){
   const escCsv=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
   const fmt=v=>{if(!v)return '';const d=new Date(v);return Number.isNaN(d.getTime())?'':new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'medium'}).format(d)+' IST';};
   const header=['Target Plan Batch','Brand','Product','Model Number','Serial Number','Status','Production Plan','Scanned Date & Time (IST)'].concat(plan.units_per_carton?['Master Carton']:[]);
-  const data=rows.map(x=>{const p=plans.find(z=>String(z.id)===String(x.production_plan_id));const expires=new Date(plan.created_at||Date.now());expires.setUTCMonth(expires.getUTCMonth()+2);const status=x.scanned_at?'Scanned':Date.now()>=expires?'Outdated':x.production_plan_id?'Allocated':'Available';return [plan.name,plan.brand_name,plan.product_name,plan.model_number,x.serial_number,status,p?[p.line,p.date,p.shift].join(' · '):'',fmt(x.scanned_at)].concat(plan.units_per_carton?[(window.pmMasterCartons||[]).find(c=>c.id===x.master_carton_id)?.serial_number||'']:[]);});
+  const data=rows.map(x=>{const p=plans.find(z=>String(z.id)===String(x.production_plan_id));const expires=new Date(plan.created_at||Date.now());expires.setUTCMonth(expires.getUTCMonth()+2);const status=x.scanned_at?'Scanned':Date.now()>=expires?'Outdated':x.production_plan_id?'Allocated':'Available';return [plan.name,plan.brand_name,plan.product_name,plan.model_number,pmSn(x.serial_number),status,p?[p.line,p.date,p.shift].join(' · '):'',fmt(x.scanned_at)].concat(plan.units_per_carton?[pmSn((window.pmMasterCartons||[]).find(c=>c.id===x.master_carton_id)?.serial_number)]:[]);});
   const csv=[header,...data].map(row=>row.map(escCsv).join(',')).join('\r\n');
   const blob=new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');
   a.href=url;a.download=(String(plan.name||'target-plan').replace(/[^a-z0-9_-]+/gi,'_'))+'_serial_register.csv';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
@@ -1320,7 +1332,7 @@ function pmShowHourQrDetail(planId,hourIndex){
   let overlay=document.getElementById('hourQrDetailOverlay');
   if(!overlay){overlay=document.createElement('div');overlay.id='hourQrDetailOverlay';overlay.className='overlay';document.body.appendChild(overlay);}
   const fmt=v=>new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true}).format(new Date(v))+' IST';
-  const rowHtml=(x,i)=>'<tr><td>'+(i+1)+'</td><td><strong>'+escapeHtml(x.serial_number)+'</strong></td><td>'+(x.scanned_at?'Scanned':'Allocated · Not scanned')+'</td><td>'+(x.scanned_at?escapeHtml(fmt(x.scanned_at)):'—')+'</td></tr>';
+  const rowHtml=(x,i)=>'<tr><td>'+(i+1)+'</td><td><strong>'+escapeHtml(pmSn(x.serial_number))+'</strong></td><td>'+(x.scanned_at?'Scanned':'Allocated · Not scanned')+'</td><td>'+(x.scanned_at?escapeHtml(fmt(x.scanned_at)):'—')+'</td></tr>';
   overlay.innerHTML='<div class="sheet" role="dialog" aria-modal="true"><div class="paneltitle"><div><h2>QR serials · '+escapeHtml(label)+'</h2><div class="sub">'+escapeHtml(p.line+' · '+p.brand+' · '+p.product+' · '+p.model+' · '+p.date)+'</div></div><button class="btn" onclick="document.getElementById(\'hourQrDetailOverlay\').remove()">Close</button></div><div class="detailgrid"><div class="detailbox"><div class="klabel">Scanned in this hour</div><div class="num">'+scanned.length+'</div></div><div class="detailbox"><div class="klabel">Allocated and pending</div><div class="num">'+pending.length+'</div></div></div><h3>Scanned during '+escapeHtml(label)+'</h3><div class="report-table-scroll"><table><thead><tr><th>#</th><th>Serial Number</th><th>Status</th><th>Scanned Date & Time (IST)</th></tr></thead><tbody>'+(scanned.map(rowHtml).join('')||'<tr><td colspan="4" class="sub">No QR serials were scanned during this hour.</td></tr>')+'</tbody></table></div><h3>Allocated but not yet scanned</h3><div class="report-table-scroll"><table><thead><tr><th>#</th><th>Serial Number</th><th>Status</th><th>Scanned Date & Time (IST)</th></tr></thead><tbody>'+(pending.map(rowHtml).join('')||'<tr><td colspan="4" class="sub">No pending allocated serials.</td></tr>')+'</tbody></table></div></div>';
   overlay.onclick=function(event){if(event.target===overlay)overlay.remove();};
   if(!window.pmHourQrEscapeBound){window.pmHourQrEscapeBound=true;window.addEventListener('keydown',function(event){if(event.key==='Escape'){var active=document.getElementById('hourQrDetailOverlay');if(active)active.remove();}});}
@@ -2519,19 +2531,22 @@ let targetPlans=[],targetSerials=[];
  // Master cartons need a database update. Until it is installed the app works as single pack only.
  let targetCartons=[],targetCounts=[],targetLoad=null,targetQueued=null,targetLoadedAt=0;
  async function loadCartons(){
-  const r=await pmAllRows(opts=>db().from('pm_master_cartons').select('id,target_plan_id,serial_number,production_plan_id,packed_at,created_at',opts).order('created_at',{ascending:false}).order('id'));
+  const read=sn=>pmAllRows(opts=>db().from('pm_master_cartons').select('id,target_plan_id,serial_number,production_plan_id,packed_at,created_at'+(sn?',sn':''),opts).order('created_at',{ascending:false}).order('id'));
+  let r=await read(window.pmSnReady!==false);
+  if(r.error&&r.error.code==='42703'){window.pmSnReady=false;r=await read(false);}else if(!r.error)window.pmSnReady=window.pmSnReady!==false;
   if(r.error){
    if(!/PGRST205|42P01/.test(r.error.code||''))throw new Error('Loading master cartons: '+r.error.message);
    window.pmCartonsReady=false;targetCartons=[];window.pmMasterCartons=[];return;
   }
-  window.pmCartonsReady=true;targetCartons=r.data;window.pmMasterCartons=r.data;
+  window.pmCartonsReady=true;pmLearnSn(r.data);targetCartons=r.data;window.pmMasterCartons=r.data;
  }
- const serialRows=filter=>pmAllRows(opts=>filter(db().from('pm_target_serials').select('id,target_plan_id,serial_number,production_plan_id,scanned_at,created_at'+(window.pmCartonsReady?',master_carton_id':''),opts)).order('created_at',{ascending:false}).order('id'));
+ const serialRows=filter=>pmAllRows(opts=>filter(db().from('pm_target_serials').select('id,target_plan_id,serial_number,production_plan_id,scanned_at,created_at'+(window.pmCartonsReady?',master_carton_id':'')+(window.pmSnReady?',sn':''),opts)).order('created_at',{ascending:false}).order('id'));
  // Serial numbers are read only for the plan that is open. Lists use the totals below.
  let serialsReady=new Map(),allSerialsLoaded=false;
  async function pmEnsureSerials(kind,id,maxAge){
   const key=kind+id;if(!id||allSerialsLoaded||Date.now()-(serialsReady.get(key)||0)<(maxAge??30000))return;
   const column=kind==='target'?'target_plan_id':'production_plan_id',startedAt=Date.now(),r=await serialRows(q=>q.eq(column,id));if(r.error)throw r.error;
+  pmLearnSn(r.data);
   const fresh=new Set(r.data.map(x=>x.id)),mine=new Map(targetSerials.filter(x=>x.scannedHere>startedAt-5000).map(x=>[x.serial_number,x]));
   // Keep scans accepted on this screen while the list was on its way.
   r.data.forEach(x=>{const m=mine.get(x.serial_number);if(m&&!x.scanned_at)Object.assign(x,{scanned_at:m.scanned_at,production_plan_id:m.production_plan_id,scannedHere:m.scannedHere},m.master_carton_id?{master_carton_id:m.master_carton_id}:{});});
@@ -2558,7 +2573,7 @@ let targetPlans=[],targetSerials=[];
     targetCounts=c.data.map(x=>({target:x[0],plan:x[1],n:Number(x[2]),scanned:Number(x[3])}));allSerialsLoaded=false;serialsReady=new Map([...serialsReady].map(([k])=>[k,0]));
    }else{
     if(c.error&&!pmMissingFunction(c.error))console.warn('Quick target counts failed, reading every serial instead',c.error);
-    const all=await serialRows(q=>q);if(all.error)throw all.error;
+    const all=await serialRows(q=>q);if(all.error)throw all.error;pmLearnSn(all.data);
     const groups=new Map();all.data.forEach(x=>{const k=x.target_plan_id+'|'+(x.production_plan_id||''),g=groups.get(k)||{target:x.target_plan_id,plan:x.production_plan_id||null,n:0,scanned:0};g.n++;if(x.scanned_at)g.scanned++;groups.set(k,g);});
     targetCounts=[...groups.values()];targetSerials=all.data;allSerialsLoaded=true;
    }
@@ -2608,7 +2623,7 @@ let targetPlans=[],targetSerials=[];
    const out=new Map(),[cols,rows]=grid,w=W/cols,h=H/rows,pad=grid[0]*grid[1]>1?.06:0;
    for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
     const x=Math.max(0,Math.floor((c-pad)*w)),y=Math.max(0,Math.floor((r-pad)*h)),x2=Math.min(W,Math.ceil((c+1+pad)*w)),y2=Math.min(H,Math.ceil((r+1+pad)*h));
-    const part=ctx.getImageData(x,y,x2-x,y2-y),qr=jsQR(part.data,part.width,part.height,{inversionAttempts:'dontInvert'}),serial=qr?.data?.trim().split('/')[0].trim();
+    const part=ctx.getImageData(x,y,x2-x,y2-y),qr=jsQR(part.data,part.width,part.height,{inversionAttempts:'dontInvert'}),serial=pmReadLabel(qr?.data);
     if(serial)out.set(serial.toUpperCase(),serial);
    }
    return out;
@@ -2636,7 +2651,7 @@ let targetPlans=[],targetSerials=[];
   return known;
  }
  const plural=(n,word)=>n.toLocaleString()+' '+word+(n===1?'':'s');
- const sample=list=>esc(list.slice(0,3).join(', '))+(list.length>3?' …':'');
+ const sample=list=>esc(list.slice(0,3).map(pmSn).join(', '))+(list.length>3?' …':'');
  function cartonFit(products,cartons,units){
   const need=Math.ceil(products/units),rest=products%units;
   if(cartons<need)return {ok:false,kind:'bad',text:'<b>The numbers do not match.</b> '+plural(products,'product')+' with '+units+' per carton need '+plural(need,'master carton')+', but there '+(cartons===1?'is':'are')+' only '+cartons+'.'};
@@ -2695,7 +2710,7 @@ let targetPlans=[],targetSerials=[];
   const st=cartonDraftState();if(!st.ok)return toast(cartonDraft?.productsBusy||cartonDraft?.cartonsBusy?'No plan created yet: the PDFs are still being read.':'Complete the points shown above before creating the plan.');
   const d=cartonDraft;btn.disabled=true;status.textContent='Creating the target plan…';
   try{
-   const r=await db().rpc('pm_create_carton_target_plan',{p_name:name,p_brand:brand,p_product:product,p_model:model,p_units:st.units,p_product_file:d.products.file.name,p_carton_file:d.cartons.file.name,p_products:d.products.list,p_cartons:d.cartons.list});
+   const r=await db().rpc(window.pmSnReady?'pm_create_carton_plan_with_sn':'pm_create_carton_target_plan',{p_name:name,p_brand:brand,p_product:product,p_model:model,p_units:st.units,p_product_file:d.products.file.name,p_carton_file:d.cartons.file.name,p_products:d.products.list,p_cartons:d.cartons.list,...(window.pmSnReady?{p_product_sns:d.products.list.map(pmSnOrNull),p_carton_sns:d.cartons.list.map(pmSnOrNull)}:{})});
    if(r.error)throw r.error;
    const done=plural(d.products.list.length,'product')+' and '+plural(d.cartons.list.length,'master carton')+' added.';
    cartonDraft=null;['targetPlanPdf','targetMasterPdf','targetUnitsPerCarton'].forEach(id=>{$(id).value='';});showCartonDraft();status.textContent=done;await load();toast('Target plan created. '+done);pmMakeTargetBatchNumber();
@@ -2723,7 +2738,7 @@ let targetPlans=[],targetSerials=[];
      const left=Math.max(0,Math.floor(col*colWidth+colWidth*.025)),right=Math.min(canvas.width,Math.floor((col+1)*colWidth-colWidth*.025));
      const part=ctx.getImageData(left,0,right-left,canvas.height),qr=jsQR(part.data,part.width,part.height,{inversionAttempts:'attemptBoth'});
      if(qr?.data?.trim()){
-      const serial=qr.data.trim().split('/')[0].trim();
+      const serial=pmReadLabel(qr.data);
       if(serial)found.add(serial);
      }
     }
@@ -2740,8 +2755,8 @@ let targetPlans=[],targetSerials=[];
     await load();return;
    }
    const created=await db().from('pm_target_plans').insert({name,brand_name:brand,product_name:product,model_number:model,source_filename:file.name,total_serials:clean.length,created_by:window.pmCurrentUserId}).select('id').single();if(created.error)throw created.error;
-   for(let i=0;i<clean.length;i+=300){const batch=clean.slice(i,i+300).map(serial_number=>({target_plan_id:created.data.id,serial_number}));const result=await db().from('pm_target_serials').insert(batch);if(result.error)throw result.error;}
-   status.textContent='Imported '+clean.length+' new unique serials. '+dupes.length+' existing serials skipped.'+(dupes.length?' Duplicate examples: '+dupes.slice(0,5).join(', '):'');await load();
+   for(let i=0;i<clean.length;i+=300){const batch=clean.slice(i,i+300).map(gm=>pmSerialRow(created.data.id,gm));const result=await db().from('pm_target_serials').insert(batch);if(result.error)throw result.error;}
+   status.textContent='Imported '+clean.length+' new unique serials. '+dupes.length+' existing serials skipped.'+(dupes.length?' Duplicate examples: '+dupes.slice(0,5).map(pmSn).join(', '):'');await load();
   }catch(e){status.textContent='Import failed: '+e.message;}finally{btn.disabled=false;}
  };
  window.pmOpenTargetPlanDetail=id=>pmWithSerials('target',id,()=>openTargetDetail(id));
@@ -2752,14 +2767,14 @@ let targetPlans=[],targetSerials=[];
   if(!overlay){overlay=document.createElement('div');overlay.id='targetPlanDetailOverlay';overlay.className='target-detail-backdrop';overlay.innerHTML='<div class="target-detail-modal" role="dialog" aria-modal="true" aria-labelledby="targetDetailTitle"><div class="target-detail-head"><div><h2 id="targetDetailTitle"></h2><div id="targetDetailMeta" class="sub"></div></div><div class="filters"><button class="btn" type="button" onclick="pmDownloadTargetPlanCSV()">Download CSV</button><button class="btn" type="button" onclick="pmCloseTargetPlanDetail()">Close</button></div></div><div class="target-detail-stats" id="targetDetailStats"></div><div class="target-detail-tools"><input class="input" id="targetDetailSearch" placeholder="Search product or carton serial" oninput="pmFilterTargetPlanRows()"/><span class="sub" id="targetDetailCount"></span></div><div class="target-detail-tablewrap"><table class="target-detail-table"><thead><tr><th>#</th><th>Serial Number</th><th>Status</th><th>Scanned Date &amp; Time (IST)</th><th>Production Plan</th><th data-carton-col>Master Carton</th></tr></thead><tbody id="targetDetailRows"></tbody></table></div></div>';
    document.body.appendChild(overlay);overlay.addEventListener('click',e=>{if(e.target===overlay)pmCloseTargetPlanDetail();});}
   overlay.dataset.planId=id;document.getElementById('targetDetailTitle').textContent=plan.name;document.getElementById('targetDetailMeta').textContent=[plan.brand_name,plan.product_name,plan.model_number,plan.source_filename].filter(Boolean).join(' · ')+(plan.units_per_carton?' · '+plan.units_per_carton+' per carton, '+cartonsOf(id).filter(c=>c.packed_at).length+' of '+cartonsOf(id).length+' cartons packed':'');
-  overlay.classList.toggle('no-cartons',!plan.units_per_carton);window.pmCartonNames=new Map(cartonsOf(id).map(c=>[c.id,c.serial_number]));
+  overlay.classList.toggle('no-cartons',!plan.units_per_carton);window.pmCartonNames=new Map(cartonsOf(id).map(c=>[c.id,pmSn(c.serial_number)]));
   const expiresAt=new Date(plan.created_at);expiresAt.setUTCMonth(expiresAt.getUTCMonth()+2);const outdated=Date.now()>=expiresAt.getTime()?rows.filter(x=>!x.scanned_at).length:0;
   const available=Date.now()>=expiresAt.getTime()?0:rows.filter(x=>!x.production_plan_id&&!x.scanned_at).length,allocated=Date.now()>=expiresAt.getTime()?0:rows.filter(x=>x.production_plan_id&&!x.scanned_at).length,scanned=rows.filter(x=>x.scanned_at).length;
   document.getElementById('targetDetailStats').innerHTML='<button type="button" class="target-detail-filter active" data-status="All" onclick="pmSetTargetPlanStatusFilter(\'All\')">'+rows.length+' total serials</button><button type="button" class="target-detail-filter" data-status="Available" onclick="pmSetTargetPlanStatusFilter(\'Available\')">'+available+' available</button><button type="button" class="target-detail-filter" data-status="Allocated" onclick="pmSetTargetPlanStatusFilter(\'Allocated\')">'+allocated+' allocated</button><button type="button" class="target-detail-filter" data-status="Scanned" onclick="pmSetTargetPlanStatusFilter(\'Scanned\')">'+scanned+' scanned</button><button type="button" class="target-detail-filter" data-status="Outdated" onclick="pmSetTargetPlanStatusFilter(\'Outdated\')">'+outdated+' outdated</button>';
   window.pmTargetDetailRows=rows;window.pmTargetDetailStatusFilter='All';document.getElementById('targetDetailSearch').value='';pmFilterTargetPlanRows();overlay.classList.add('open');document.body.style.overflow='hidden';
  }
  window.pmSetTargetPlanStatusFilter=function(status){window.pmTargetDetailStatusFilter=status;document.querySelectorAll('#targetDetailStats [data-status]').forEach(b=>b.classList.toggle('active',b.dataset.status===status));pmFilterTargetPlanRows();};
- window.pmFilterTargetPlanRows=function(){const q=(document.getElementById('targetDetailSearch')?.value||'').trim().toLowerCase(),host=document.getElementById('targetDetailRows');if(!host)return;const rows=(window.pmTargetDetailRows||[]).filter(x=>{const parent=targetPlans.find(z=>z.id===x.target_plan_id),expiry=parent?new Date(parent.created_at):new Date(8640000000000000);expiry.setUTCMonth(expiry.getUTCMonth()+2);const state=x.scanned_at?'Scanned':Date.now()>=expiry.getTime()?'Outdated':x.production_plan_id?'Allocated':'Available';return (String(x.serial_number).toLowerCase().includes(q)||String(window.pmCartonNames?.get(x.master_carton_id)||'').toLowerCase().includes(q))&&(window.pmTargetDetailStatusFilter==='All'||state===window.pmTargetDetailStatusFilter);});host.innerHTML=rows.map((x,i)=>{const p=plans.find(z=>z.id===x.production_plan_id),parent=targetPlans.find(z=>z.id===x.target_plan_id),expiresAt=parent?new Date(parent.created_at).setUTCMonth(new Date(parent.created_at).getUTCMonth()+2):Infinity,isOutdated=!x.scanned_at&&Date.now()>=expiresAt,state=x.scanned_at?'Scanned':isOutdated?'Outdated':x.production_plan_id?'Allocated':'Available';let scanTime='—';if(x.scanned_at){const d=new Date(x.scanned_at);scanTime=Number.isNaN(d.getTime())?'—':new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true}).format(d)+' IST';}return '<tr class="'+(x.scanned_at?'target-serial-scanned':isOutdated?'target-serial-outdated':x.production_plan_id?'target-serial-allocated':'target-serial-available')+'"><td>'+(i+1)+'</td><td><strong>'+esc(x.serial_number)+'</strong></td><td><span class="pill '+(x.scanned_at?'target-pill-scanned':isOutdated?'target-pill-outdated':x.production_plan_id?'target-pill-allocated':'target-pill-available')+'">'+state+'</span></td><td>'+esc(scanTime)+'</td><td>'+esc(p?(p.line+' · '+(p.model||p.product)+' · '+p.date):'—')+'</td><td data-carton-col>'+esc(window.pmCartonNames?.get(x.master_carton_id)||(x.scanned_at?'Waiting for carton':'—'))+'</td></tr>';}).join('')||'<tr><td colspan="6" class="sub">No matching serials.</td></tr>';document.getElementById('targetDetailCount').textContent=rows.length+' shown';};
+ window.pmFilterTargetPlanRows=function(){const q=(document.getElementById('targetDetailSearch')?.value||'').trim().toLowerCase(),host=document.getElementById('targetDetailRows');if(!host)return;const rows=(window.pmTargetDetailRows||[]).filter(x=>{const parent=targetPlans.find(z=>z.id===x.target_plan_id),expiry=parent?new Date(parent.created_at):new Date(8640000000000000);expiry.setUTCMonth(expiry.getUTCMonth()+2);const state=x.scanned_at?'Scanned':Date.now()>=expiry.getTime()?'Outdated':x.production_plan_id?'Allocated':'Available';return ((pmSn(x.serial_number)+' '+x.serial_number).toLowerCase().includes(q)||String(window.pmCartonNames?.get(x.master_carton_id)||'').toLowerCase().includes(q))&&(window.pmTargetDetailStatusFilter==='All'||state===window.pmTargetDetailStatusFilter);});host.innerHTML=rows.map((x,i)=>{const p=plans.find(z=>z.id===x.production_plan_id),parent=targetPlans.find(z=>z.id===x.target_plan_id),expiresAt=parent?new Date(parent.created_at).setUTCMonth(new Date(parent.created_at).getUTCMonth()+2):Infinity,isOutdated=!x.scanned_at&&Date.now()>=expiresAt,state=x.scanned_at?'Scanned':isOutdated?'Outdated':x.production_plan_id?'Allocated':'Available';let scanTime='—';if(x.scanned_at){const d=new Date(x.scanned_at);scanTime=Number.isNaN(d.getTime())?'—':new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true}).format(d)+' IST';}return '<tr class="'+(x.scanned_at?'target-serial-scanned':isOutdated?'target-serial-outdated':x.production_plan_id?'target-serial-allocated':'target-serial-available')+'"><td>'+(i+1)+'</td><td><strong>'+esc(pmSn(x.serial_number))+'</strong></td><td><span class="pill '+(x.scanned_at?'target-pill-scanned':isOutdated?'target-pill-outdated':x.production_plan_id?'target-pill-allocated':'target-pill-available')+'">'+state+'</span></td><td>'+esc(scanTime)+'</td><td>'+esc(p?(p.line+' · '+(p.model||p.product)+' · '+p.date):'—')+'</td><td data-carton-col>'+esc(window.pmCartonNames?.get(x.master_carton_id)||(x.scanned_at?'Waiting for carton':'—'))+'</td></tr>';}).join('')||'<tr><td colspan="6" class="sub">No matching serials.</td></tr>';document.getElementById('targetDetailCount').textContent=rows.length+' shown';};
  window.pmCloseTargetPlanDetail=function(){document.getElementById('targetPlanDetailOverlay')?.classList.remove('open');document.body.style.overflow='';};
  // The most recently added PDF. New uploads share one created_at; older uploads were saved in
  // chunks of 300 a moment apart (microsecond database timestamps), so those chunks are joined.
@@ -2784,7 +2799,7 @@ let targetPlans=[],targetSerials=[];
    for(let col=0;col<4;col++){
     const left=Math.max(0,Math.floor(col*colWidth+colWidth*.025)),right=Math.min(canvas.width,Math.floor((col+1)*colWidth-colWidth*.025));
     const part=ctx.getImageData(left,0,right-left,canvas.height),qr=jsQR(part.data,part.width,part.height,{inversionAttempts:'attemptBoth'});
-    const serial=qr?.data?.trim().split('/')[0].trim();
+    const serial=pmReadLabel(qr?.data);
     if(serial)found.set(serial.toUpperCase(),serial);
    }
    if(progress(n,pdf.numPages,found.size)===false)return null;
@@ -2841,7 +2856,7 @@ let targetPlans=[],targetSerials=[];
     if(!current())return;
     const clean=serials.filter(x=>!known.has(x.toUpperCase())),dupes=serials.filter(x=>known.has(x.toUpperCase()));
     const where=[...new Set(known.values())].map(k=>targetPlans.find(t=>t.id===k)?.name||'another Target Plan').join(', ');
-    const examples=dupes.length?'<small>Already added: '+dupes.slice(0,5).map(esc).join(', ')+(dupes.length>5?' and '+(dupes.length-5).toLocaleString()+' more':'')+'</small>':'';
+    const examples=dupes.length?'<small>Already added: '+dupes.slice(0,5).map(x=>esc(pmSn(x))).join(', ')+(dupes.length>5?' and '+(dupes.length-5).toLocaleString()+' more':'')+'</small>':'';
     const code=x=>String(x||'').match(/^\d{4,}(?=_)/)?.[0],planCode=code(files[0]),fileCode=code(file.name);
     const mismatch=clean.length&&planCode&&fileCode&&planCode!==fileCode?'<strong class="pm-target-pdf-warn">Check this is the right PDF: its file name starts with '+esc(fileCode)+', but this plan’s first PDF starts with '+esc(planCode)+'.</strong>':'';
     checked={file,clean,dupes};
@@ -2894,12 +2909,12 @@ let targetPlans=[],targetSerials=[];
     const update=await db().from('pm_target_plans').update({name,brand_name:brand,product_name:product,model_number:model,updated_at:new Date().toISOString()}).eq('id',id).select('id');if(update.error)throw update.error;
     if(!update.data?.length)throw new Error('Your account does not have permission to edit this Target Plan. Nothing was saved.');
     if(clean.length){
-     for(let i=0;i<clean.length;i+=300){const q=await db().from('pm_target_serials').insert(clean.slice(i,i+300).map(serial_number=>({target_plan_id:id,serial_number,created_at:uploadedAt})));if(q.error)throw new Error((i?i+' serials were added before this error; choose the same PDF again to add the rest. ':'')+q.error.message);}
+     for(let i=0;i<clean.length;i+=300){const q=await db().from('pm_target_serials').insert(clean.slice(i,i+300).map(gm=>pmSerialRow(id,gm,{created_at:uploadedAt})));if(q.error)throw new Error((i?i+' serials were added before this error; choose the same PDF again to add the rest. ':'')+q.error.message);}
      const total=await db().from('pm_target_plans').update({source_filename:(p.source_filename?p.source_filename+'; ':'')+file.name.replace(/;/g,','),total_serials:planRows.length+clean.length}).eq('id',id);if(total.error)console.warn('Target Plan total was not updated',total.error);
     }
     if(newCartons){
      const stamp=new Date(Math.max(Date.now(),(cartonBatch?.at||0)+1)).toISOString();
-     const added=await db().from('pm_master_cartons').insert(newCartons.list.map(serial_number=>({target_plan_id:id,serial_number,created_at:stamp})));if(added.error)throw new Error((clean.length?'The products were added, but the master cartons were not. ':'')+added.error.message);
+     const added=await db().from('pm_master_cartons').insert(newCartons.list.map(gm=>pmSerialRow(id,gm,{created_at:stamp})));if(added.error)throw new Error((clean.length?'The products were added, but the master cartons were not. ':'')+added.error.message);
      const named=await db().from('pm_target_plans').update({master_source_filename:(p.master_source_filename?p.master_source_filename+'; ':'')+newCartons.file.name.replace(/;/g,',')}).eq('id',id);if(named.error)console.warn('Carton file name was not saved',named.error);
     }
     if(p.units_per_carton){
@@ -3510,7 +3525,7 @@ window.pmLoadReworkLookups=pmLoadReworkLookups;
  };
  const pmScanQueue=[];
  window.pmSubmitTargetScan=async function(){
-  const planId=$('operatorQrPlan')?.value,input=$('operatorQrSerial'),raw=input?.value.trim()||'',sn=raw.split(/[\\\/|,;\r\n]+/).map(x=>x.trim()).filter(Boolean)[0]||'';
+  const planId=$('operatorQrPlan')?.value,input=$('operatorQrSerial'),raw=input?.value.trim()||'',sn=raw.includes('/')?pmReadLabel(raw):raw.split(/[\\|,;\r\n]+/).map(x=>x.trim()).filter(Boolean)[0]||'';
   if(!sn){input?.focus();return;}
   if(!planId){pmSetScanState('bad','✕ Select a production plan first, then scan again.');if(input)input.value='';return;}
   // Clear straight away and queue, so a quick second scan is never lost or joined to the first.
@@ -3520,12 +3535,19 @@ window.pmLoadReworkLookups=pmLoadReworkLookups;
   try{while(pmScanQueue.length)await pmProcessScan(pmScanQueue.shift());}finally{window.pmOperatorScanBusy=false;input?.focus();}
  };
  async function pmProcessScan({planId,sn,raw}){
+  let name=pmSn(sn);
   const find=()=>(window.pmTargetSerialRows||[]).find(x=>String(x.serial_number).toUpperCase()===sn.toUpperCase());
-  pmSetScanState('checking','Checking '+sn+'…');
+  pmSetScanState('checking','Checking '+name+'…');
   try{
    if(!window.pmOperatorReady?.(planId))await window.pmPrepareOperator?.(planId);
    if(!window.pmPlanTargets?.has(planId)){await load();await window.pmPrepareOperator(planId,0);if(!window.pmPlanTargets.has(planId))throw new Error('This plan has no QR serials. Open Plans, edit it and choose its Target Plan.');}
    const carton=pmCartonState(planId);
+   // An SN typed by hand is looked up inside this plan's own batch, because another product can have the same SN.
+   if(/^(SN|P-|M-)?\s*\d+(-\d+)?$/i.test(sn)&&!find()){
+    const wanted='SN'+sn.replace(/^(SN|P-|M-)\s*/i,''),batch=window.pmPlanTargets.get(planId),same=x=>x.target_plan_id===batch&&pmSn(x.serial_number)===wanted;
+    const row=(window.pmMasterCartons||[]).find(same)||(window.pmTargetSerialRows||[]).find(same);if(row)sn=row.serial_number;
+   }
+   name=pmSn(sn);
    // A repeat is known from this screen's own list, so it turns red without waiting for the network.
    if(carton){
     const box=(window.pmMasterCartons||[]).find(x=>String(x.serial_number).toUpperCase()===sn.toUpperCase());
@@ -3536,12 +3558,11 @@ window.pmLoadReworkLookups=pmLoadReworkLookups;
     const r=await db().rpc('pm_scan_carton',{p_serial_number:sn,p_production_plan_id:planId,p_label_count:size>0?size:null});
     if(r.error)throw pmMissingFunction(r.error)?new Error('The database update for master carton scanning has not been installed yet.'):r.error;
     const c=r.data||{},held=new Set(c.products||[]),known=(window.pmMasterCartons||[]).find(x=>x.id===c.carton_id);
-    if(first){window.pmCartonLabels=window.pmCartonLabels||{};window.pmCartonLabels[c.serial_number]=first;}
     if(known)Object.assign(known,{packed_at:c.packed_at,production_plan_id:planId});
     (window.pmTargetSerialRows||[]).forEach(x=>{if(held.has(x.serial_number))Object.assign(x,{master_carton_id:c.carton_id,production_plan_id:planId,scanned_at:x.scanned_at||c.packed_at,scannedHere:Date.now()});});
     const plan=plans.find(p=>p.id===planId),names=c.products||[];
-    if(plan&&c.counted){plan.scans=plan.scans||[];plan.scans.push({at:c.packed_at,n:Number(c.counted),serial:names[0],last:names[names.length-1]});pmApplyScanCounts(plan);recalcPlan(plan);}
-    if($('operatorQrPlan')?.value===planId){pmRenderOperatorLive(true);pmSetScanState('good','✓ Carton '+c.serial_number+' · '+names.length+' products counted');}
+    if(plan&&c.counted){plan.scans=plan.scans||[];plan.scans.push({at:c.packed_at,n:Number(c.counted),serial:pmSn(names[0]),last:pmSn(names[names.length-1])});pmApplyScanCounts(plan);recalcPlan(plan);}
+    if($('operatorQrPlan')?.value===planId){pmRenderOperatorLive(true);pmSetScanState('good','✓ Carton '+pmSn(c.serial_number)+' · '+names.length+' products counted');}
     return;
    }
    if(find()?.scanned_at)throw new Error('Duplicate scan');
@@ -3550,16 +3571,16 @@ window.pmLoadReworkLookups=pmLoadReworkLookups;
    window.pmTargetSerialRows=window.pmTargetSerialRows||[];
    const row=find();if(row)Object.assign(row,{production_plan_id:planId,scanned_at:scannedAt,scannedHere:Date.now()});else window.pmTargetSerialRows.push({production_plan_id:planId,serial_number:serial,scanned_at:scannedAt,scannedHere:Date.now()});
    const livePlan=plans.find(function(p){return p.id===planId;});let liveHour=Number(data.hour_index);
-   if(livePlan){livePlan.scans=livePlan.scans||[];livePlan.scans.push({serial,at:scannedAt,n:1});pmApplyScanCounts(livePlan);liveHour=pmScanHourIndex(livePlan,scannedAt);recalcPlan(livePlan);}
-   if($('operatorQrPlan')?.value===planId){pmRenderOperatorLive(true);pmSetScanState('good','✓ Scan completed · '+serial+(Number.isFinite(liveHour)?' · Hour '+(liveHour+1):''));}
+   if(livePlan){livePlan.scans=livePlan.scans||[];livePlan.scans.push({serial:pmSn(serial),at:scannedAt,n:1});pmApplyScanCounts(livePlan);liveHour=pmScanHourIndex(livePlan,scannedAt);recalcPlan(livePlan);}
+   if($('operatorQrPlan')?.value===planId){pmRenderOperatorLive(true);pmSetScanState('good','✓ Scan completed · '+pmSn(serial)+(Number.isFinite(liveHour)?' · Hour '+(liveHour+1):''));}
   }catch(e){
    const row=find(),message=String(e.message||'Scan failed');
-   if(/master carton already used/i.test(message))pmSetScanState('bad','✕ Carton already used · '+sn);
-   else if(/product QR/i.test(message))pmSetScanState('bad','✕ This is a product QR · Scan only the master carton QR. '+sn+' was not counted.');
+   if(/master carton already used/i.test(message))pmSetScanState('bad','✕ Carton already used · '+name);
+   else if(/product QR/i.test(message))pmSetScanState('bad','✕ This is a product QR · Scan only the master carton QR. '+name+' was not counted.');
    else if(row?.scanned_at||/duplicate|already (been )?(recorded|scanned)/i.test(message)){
     const when=row?.scanned_at?' at '+new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true}).format(new Date(row.scanned_at)):'';
-    pmSetScanState('bad','✕ Already scanned · '+sn+when+' · Not counted again');
-   }else pmSetScanState('bad','✕ Not counted · '+sn+' · '+message);
+    pmSetScanState('bad','✕ Already scanned · '+name+when+' · Not counted again');
+   }else pmSetScanState('bad','✕ Not counted · '+name+' · '+message);
   }
  }
  if(window.pmAppAuthorized){load().catch(e=>console.error(e));window.pmStartLive?.(db());}
