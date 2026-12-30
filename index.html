@@ -1599,9 +1599,9 @@ async function saveReworkUnit(id,h,unitIndex,source){
   }
 }
 // Notifications: red = failed, amber = something to fix, green = done. Problems stay on screen longer.
-function toast(t){
+function toast(t,as){
   const x=document.getElementById('toast'),text=String(t||'');
-  const kind=/could not|unable|failed|error|unavailable|denied|not ready/i.test(text)?'bad':/^(select|choose|enter|add a|complete|no |the |rejected quantity|missing sticker|actual |hour \d|there are no|this |only |quantity|every|break)/i.test(text)&&!/saved|updated|added\.$|selected\.$/i.test(text)?'warn':/saved|published|closed|added|updated|deleted|imported|exported|downloaded|selected|allocated|created|restored/i.test(text)?'ok':'info';
+  const kind=as||(/could not|unable|failed|error|unavailable|denied|not ready/i.test(text)?'bad':/^(select|choose|enter|add a|complete|no |the |rejected quantity|missing sticker|actual |hour \d|there are no|this |only |quantity|every|break)/i.test(text)&&!/saved|updated|added\.$|selected\.$/i.test(text)?'warn':/saved|published|closed|added|updated|deleted|imported|exported|downloaded|selected|allocated|created|restored/i.test(text)?'ok':'info');
   clearTimeout(window.pmToastTimer);x.textContent=text;x.dataset.kind=kind;x.style.display='block';
   x.onclick=()=>{x.style.display='none';};
   window.pmToastTimer=setTimeout(()=>{x.style.display='none';},kind==='bad'?8000:kind==='warn'?6000:3800);
