@@ -167,6 +167,53 @@ details[open]>summary::after{rotate:225deg;margin-top:4px}
 .chart-export-menu{position:fixed;z-index:120;display:flex;flex-direction:column;padding:6px;background:var(--surface);border-radius:10px;box-shadow:var(--shadow-pop)}
 .chart-export-menu button{min-height:33.5px;padding:0 11px;border:0;border-radius:7px;background:none;text-align:left;cursor:pointer}.chart-export-menu button:hover{background:var(--sunk)}
 
+/* Overview page: compact, one job per panel */
+#overview{gap:12px}#overview h1{font-size:19px}#overview h3{font-size:14px}#overview .panel{padding:14px 16px}
+#overview .paneltitle{margin-bottom:10px}#overview .paneltitle>div>span{font-size:12px}
+.count-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:8px}
+.count-card{display:grid;gap:1px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface);text-align:left;cursor:pointer}
+.count-card span{font-size:12px;font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.count-card b{font-size:19px;line-height:1.25;font-weight:700;font-stretch:94%}
+.count-card small{font-size:11.5px;color:var(--muted)}
+.count-card:hover{border-color:var(--teal)}
+.count-card[aria-pressed=true]{border-color:var(--teal);background:var(--teal-soft);box-shadow:inset 0 0 0 1px var(--teal)}
+.count-detail{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px;border-top:1px solid var(--line)}
+.count-column{min-width:0;padding:12px 14px 2px}.count-column+.count-column{border-left:1px solid var(--line)}
+.count-column:first-child{padding-left:0}.count-column:last-child{padding-right:0}
+.count-column h4{margin:0 0 6px;font-size:12px;font-weight:600;color:var(--muted)}
+.count-column.hint{display:grid;place-items:center;padding:24px 14px;color:var(--muted);font-size:12px}
+.count-rows{max-height:264px;overflow:auto;padding:2px}
+.count-row{position:relative;display:flex;align-items:baseline;justify-content:space-between;gap:10px;width:100%;padding:7px 9px 9px;border:0;border-radius:7px;background:none;text-align:left;font-size:13px}
+button.count-row{cursor:pointer}button.count-row:hover{background:var(--sunk)}
+button.count-row[aria-pressed=true]{background:var(--teal-soft);font-weight:600}
+.count-name{min-width:0;overflow-wrap:anywhere}.count-value{flex:none;color:var(--muted);font-size:12px;font-weight:400}.count-value b{color:var(--ink);font-size:13.5px}
+.count-row i{position:absolute;left:9px;bottom:4px;height:2px;max-width:calc(100% - 18px);border-radius:2px;background:var(--teal)}
+.day-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#overview .overview-filter-details{padding:0;background:none;border-radius:0}
+#overview .overview-filter-controls{display:flex;gap:7px}
+#overview .overview-filter-controls>*{width:auto;min-width:112px;max-width:160px;min-height:31px;padding-block:4px;font-size:12.5px}
+#overview .day-figures{margin:12px 0 14px;border-block:1px solid var(--line);border-radius:0}
+#overview .day-figures .card{padding:9px 16px}#overview .day-figures .card:first-child{padding-left:0}
+#overview .day-figures .klabel,#overview .day-figures .kfoot{font-size:12px}#overview .day-figures .kvalue{font-size:18px}
+.line-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px 16px;flex-wrap:wrap}
+.line-head h4{margin:0;font-size:13px;font-weight:600}.line-head h4 span{margin-left:6px;font-weight:400;color:var(--muted);font-size:12px}
+#overview .hour-key{margin:0 0 6px;gap:4px 12px}.hour-key i{width:9px;height:9px;border-radius:3px}.hour-key i.now{background:var(--teal-soft);box-shadow:inset 0 0 0 1.5px var(--teal)}
+#overview .plan-status-card{grid-template-columns:minmax(180px,230px) minmax(300px,auto) minmax(230px,1fr);column-gap:24px;padding:10px 0;font-size:12.5px}
+#overview .plan-status-heading strong{font-size:13.5px}#overview .plan-status-pill{min-height:20px;padding:0 8px;font-size:11.5px}
+#overview .hour-strip{grid-auto-columns:minmax(0,62px)}
+#overview .hour-strip b{height:29px;border-radius:6px;font-size:13px}#overview .hour-strip small{margin-top:3px;font-size:11px}
+.hour-strip .now b{background:var(--teal-soft);color:var(--teal-dark);outline:0;box-shadow:inset 0 0 0 1.5px var(--teal)}
+#overview .plan-status-numbers small{font-size:11.5px}#overview .plan-status-numbers b{font-size:13.5px}
+#overview .plan-status-track{height:4px;margin:4px 0}
+.overview-chart-heading{display:flex;align-items:baseline;gap:6px 16px;flex-wrap:wrap}.overview-chart-heading .legend{margin:0}
+#overview .chart-export-trigger{min-height:31px;font-size:12.5px}
+#overview .plan-hour-chart-list{grid-template-columns:repeat(auto-fill,minmax(min(400px,100%),1fr));gap:12px}
+#overview .plan-hour-chart-card{max-width:520px;padding:11px 12px 6px;border:1px solid var(--line)}
+#overview .plan-hour-chart-card:hover{border-color:var(--teal)}
+#overview .plan-hour-chart-heading strong{font-size:13px}#overview .plan-hour-chart-heading>span{min-height:20px;padding:0 8px;font-size:11.5px}
+.plan-hour-chart-svg svg{min-width:0}
+.plan-hour-chart-list.single{gap:4px}.plan-hour-chart-list.single .plan-hour-chart-svg svg{max-width:760px;margin:10px auto 0}
+
 /* ---------- Production plans, target plans ---------- */
 .plan-filters .select,.plan-filters .input{width:auto;min-width:170px}
 .planlist{background:var(--surface);border-radius:var(--r-panel);overflow:hidden}
@@ -356,14 +403,21 @@ details[open]>summary::after{rotate:225deg;margin-top:4px}
 @media(max-width:1380px){.user>div:not(.avatar){display:none}.appbar{gap:14px;padding:0 18px}.nav button{padding:0 11px}.user{padding-left:14px}}
 @media(max-width:1180px){
   .nav .ico{display:none}.factory-clock span{display:none}
-  .plan-status-card{grid-template-columns:1fr 1fr;grid-template-areas:"head nums" "prod track" "meta foot" "strip strip"}.hour-strip{margin-top:14px}
+  #overview .plan-status-card{grid-template-columns:1fr 1fr;grid-template-areas:"head nums" "prod track" "meta foot" "strip strip"}.hour-strip{margin-top:10px}
   .plan{grid-template-columns:1fr 1fr}.planbottom{justify-content:flex-start}
   .target-plan-card{grid-template-columns:repeat(3,1fr)}.target-plan-card>:nth-child(1){grid-column:span 1}.target-plan-card>:nth-child(2){grid-column:span 2}.target-admin-actions{grid-column:1/-1;justify-content:flex-start}
   .pm-admin-tabs{grid-template-columns:repeat(2,max-content)}
 }
 
+@media(min-width:861px){#overview .overview-filter-details>summary{display:none}}
+
 /* ---------- Phones and small tablets ---------- */
 @media(max-width:860px){
+  #overview .panel{padding:13px 12px}.count-cards{grid-template-columns:1fr 1fr}
+  .count-detail{grid-template-columns:minmax(0,1fr)}.count-column,.count-column:first-child,.count-column:last-child{padding:11px 0}.count-column+.count-column{border-left:0;border-top:1px solid var(--line)}.count-column.hint{padding:14px 0}.count-row{min-height:42px;align-items:center}
+  .day-head{display:block}#overview .overview-filter-details>summary{min-height:36px;font-size:13px}#overview .overview-filter-controls{display:grid;grid-template-columns:1fr 1fr;gap:8px}#overview .overview-filter-controls>*{width:100%;max-width:none;min-width:0;min-height:42px;font-size:16px}
+  #overview .day-figures{margin:8px 0 12px;border:1px solid var(--line);border-radius:9px}#overview .day-figures .card,#overview .day-figures .card:first-child{padding:8px 12px}
+  #overview .plan-status-card{grid-template-columns:minmax(0,1fr)}#overview .hour-strip{grid-auto-columns:minmax(0,1fr)}#overview .hour-strip small{font-size:10px}
   :root{--bar:50px;--dock:58px}
   h1{font-size:20px}h2{font-size:17px}
   .input,.select,.field input,.field select,.field textarea,.time-picker select,.pm-admin-role,.rw-settings-add input{font-size:16px;min-height:42px}
@@ -384,7 +438,7 @@ details[open]>summary::after{rotate:225deg;margin-top:4px}
   .report-mode-field{grid-column:1/-1}
   .rework-entry-panel .rework-primary-filters{grid-template-columns:1fr}
   .plan-filters{display:grid;grid-template-columns:1fr 1fr}.plan-filters .select,.plan-filters .input{width:100%;min-width:0}.plan-filters .sub{grid-column:1/-1}
-  .plan-status-card{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "prod" "meta" "strip" "nums" "track" "foot";row-gap:4px;padding:14px 0}
+  #overview .plan-status-card{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "prod" "meta" "strip" "nums" "track" "foot";row-gap:4px;padding:14px 0}
   .plan-status-heading{justify-content:space-between}.hour-strip{gap:3px;margin:9px 0}.hour-strip b{height:37px;font-size:14px}.hour-strip small{font-size:10px;font-stretch:80%;letter-spacing:-.02em}
   .plan-status-track{margin-top:6px}
   .plan{grid-template-columns:minmax(0,1fr);padding:14px 12.5px}.planbottom .btn,.target-admin-actions .btn{flex:1 1 0;padding:0 9px}
