@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..110,400..800&display=swap">
 <link rel="stylesheet" href="/css/app.css"></head><body>
-<div class="app"><header class="appbar"><img class="appbar-logo" src="/gsons-logo-light.svg" alt="GSONS" width="95" height="40"><nav class="nav" aria-label="Main navigation"><button type="button" class="active" data-page="overview"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg><span>Overview</span></button><button type="button" data-page="plans"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4M8 15l2.5 2.5L16 13"/></svg><span>Plans</span></button><button type="button" data-page="targetPlans"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 19v1"/></svg><span>Targets</span></button><button type="button" data-page="operator"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M4 12h16"/></svg><span>Operator</span></button><button type="button" data-page="reports"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l4 4v16H6zM14 2v5h5M9 12h7M9 16h7"/></svg><span>Reports</span></button><button type="button" data-page="rework"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6"/></svg><span>Rework</span></button><button type="button" data-page="dispatch"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h12v11H2zM14 10h4l4 4v3h-8"/><circle cx="6.5" cy="18" r="2"/><circle cx="17.5" cy="18" r="2"/></svg><span>Dispatch</span></button></nav><div class="factory-clock" id="sidebarLiveClock" aria-label="Factory time, India"><strong id="sidebarClockTime">--:--:-- --</strong><span id="sidebarClockDate">-- --- ----</span></div><div class="user"></div><span class="visually-hidden" id="crumb">Overview</span></header>
+<div class="app"><header class="appbar"><img class="appbar-logo" src="/gsons-logo-light.svg" alt="GSONS" width="95" height="40"><nav class="nav" aria-label="Main navigation"><button type="button" class="active" data-page="overview"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg><span>Overview</span></button><button type="button" data-page="targetPlans"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 19v1"/></svg><span>Targets</span></button><button type="button" data-page="plans"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4M8 15l2.5 2.5L16 13"/></svg><span>Plans</span></button><button type="button" data-page="operator"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M4 12h16"/></svg><span>Operator</span></button><button type="button" data-page="rework"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6"/></svg><span>Rework</span></button><button type="button" data-page="dispatch"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h12v11H2zM14 10h4l4 4v3h-8"/><circle cx="6.5" cy="18" r="2"/><circle cx="17.5" cy="18" r="2"/></svg><span>Dispatch</span></button><button type="button" data-page="reports"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l4 4v16H6zM14 2v5h5M9 12h7M9 16h7"/></svg><span>Reports</span></button></nav><div class="factory-clock" id="sidebarLiveClock" aria-label="Factory time, India"><strong id="sidebarClockTime">--:--:-- --</strong><span id="sidebarClockDate">-- --- ----</span></div><div class="user"></div><span class="visually-hidden" id="crumb">Overview</span></header>
 <main class="main"><div class="content">
 <section id="overview" class="page"><h1 class="visually-hidden">Overview</h1>
 <div class="ov-main" id="overviewCharts">
@@ -65,7 +65,7 @@
 </section>
 <section id="operator" class="page hidden"><h1 class="op-title">Operator</h1>
 <div class="operator-board" id="operatorScanRow">
-<div class="op-banner"><div id="operatorLivePlanMeta" class="op-plan" role="status">Select a production plan to begin scanning.</div><label class="op-pick"><span>Plan running on this line</span><select class="select" id="operatorQrPlan"></select></label><button class="btn op-close" id="operatorCloseShiftBtn" type="button" disabled onclick="pmOpenShiftCloseReview(document.getElementById('operatorQrPlan').value)">Close shift</button></div>
+<div class="op-banner"><div id="operatorLivePlanMeta" class="op-plan" role="status">Select a production plan to begin scanning.</div><label class="op-pick"><span>Plan running on this line</span><select class="select" id="operatorQrPlan"></select></label><button class="btn op-close" id="operatorCloseShiftBtn" type="button" disabled onclick="pmOpenShiftCloseReview(document.getElementById('operatorQrPlan').value)">Close shift</button><button class="btn op-full" type="button" data-board-full>Full screen</button></div>
 <div class="operator-scan-zone" id="operatorScanZone"><div class="operator-scan-icon" id="operatorScanIcon">⌗</div><h2 id="operatorScanTitle">Scan product QR code</h2><input class="input operator-scan-input" id="operatorQrSerial" placeholder="Ready to scan" aria-label="Scanner input" autocomplete="off" autocapitalize="off" spellcheck="false"/><div id="operatorQrFeedback" class="operator-scan-feedback" role="status" aria-live="assertive">Waiting for first scan…</div></div>
 <div class="op-last"><span>Last scanned serial</span><strong id="operatorLastSerial">—</strong><small id="operatorLastSerialTime">No scans yet</small></div>
 <aside class="carton-inside" id="operatorCartonInside" aria-live="polite" hidden></aside>
@@ -87,11 +87,14 @@
 <section id="dispatch" class="page hidden">
 <div id="dspHome"><div class="pagehead"><div><h1>Dispatch</h1><div class="sub">Create a sale order for the PO, then load each vehicle by scanning the QR</div></div><div class="filters"><button class="btn primary" type="button" id="ordNew" hidden>New sale order</button></div></div>
 <div class="panel" id="dspNotReady" hidden><h3>One step left</h3><p class="sub">Run gscanlt_sale_orders_update.sql once in the Supabase SQL Editor, then refresh this page.</p></div>
-<div class="ov-switch dsp-tabs" id="dspTabs" role="group" aria-label="Show" hidden><button type="button" data-dsp-view="orders" aria-pressed="true">Sale orders</button><button type="button" data-dsp-view="deliveries" aria-pressed="false">Deliveries</button><button type="button" data-dsp-view="stock" aria-pressed="false">Stock</button></div>
+<div class="ov-switch dsp-tabs" id="dspTabs" role="group" aria-label="Show" hidden><button type="button" data-dsp-view="orders" aria-pressed="true">Sale orders</button><button type="button" data-dsp-view="deliveries" aria-pressed="false">Deliveries</button><button type="button" data-dsp-view="stock" aria-pressed="false">Stock</button><button type="button" data-dsp-view="reports" aria-pressed="false">Reports</button></div>
 <div id="dspReady">
 <div class="panel" id="dspView-orders"><div class="paneltitle"><div><h3>Sale orders</h3><span id="ordCount"></span></div></div><div class="filters plan-filters"><input class="input dsp-search" type="search" id="ordSearch" placeholder="Search PO number, sale order or product" aria-label="Search sale orders"><select class="select" id="ordStatus" aria-label="Order status"><option value="">All orders</option><option value="open">Still to deliver</option><option value="done">Delivered or closed</option></select></div><div id="ordList"><div class="sub">Loading</div></div></div>
 <div class="panel" id="dspView-deliveries" hidden><div class="paneltitle"><div><h3>Deliveries</h3><span id="dspCount"></span></div></div><div class="filters plan-filters"><input class="input dsp-search" type="search" id="dspSearch" placeholder="Search invoice, vehicle, PO, sale order or serial" aria-label="Search deliveries"><label class="date-pick"><span>From</span><input class="input" type="date" id="dspFrom"></label><label class="date-pick"><span>To</span><input class="input" type="date" id="dspTo"></label><button class="btn" type="button" id="dspClear">Clear</button></div><div id="dspList"></div></div>
 <div class="panel" id="dspView-stock" hidden><div class="paneltitle"><div><h3>Stock</h3><span>QR-scanned production since 30 Dec 2026, less units in rework, loading and delivered</span></div></div><div id="dspStock"></div></div>
+<div class="panel" id="dspView-reports" hidden><div class="paneltitle"><div><h3>Dispatch reports</h3><span id="repNote"></span></div><div class="dsp-actions"><button class="btn" type="button" data-rep="pdf">Print or PDF</button><button class="btn" type="button" data-rep="csv">CSV</button><button class="btn primary" type="button" data-rep="xlsx">Download Excel</button></div></div>
+<div class="rep-filters"><label><span>Report</span><select class="select" id="repType"><option value="orders">All sale orders</option><option value="open">Not delivered yet</option><option value="partial">Partly delivered</option><option value="completed">Completed orders</option><option value="closed">Closed early</option><option value="deliveries">Deliveries</option><option value="serials">Delivered serial numbers</option></select></label><label><span>From</span><input class="input" type="date" id="repFrom"></label><label><span>To</span><input class="input" type="date" id="repTo"></label><label><span>Product</span><select class="select" id="repModel"><option value="">All products</option></select></label><label><span>PO number</span><input class="input" type="search" id="repPo" autocomplete="off" placeholder="All"></label></div>
+<div id="repTotals" class="rep-totals"></div><div id="repTable" class="rep-table"></div></div>
 </div></div>
 <div id="dspEditor" hidden></div></section>
 <section id="rework" class="page hidden"><div class="pagehead rework-pagehead"><div><h1>Rework</h1><div class="sub">Mark rejected units, record repairs and close them out</div></div><button class="btn" id="reworkSettingsBtn" type="button" onclick="openReworkSettings()" hidden>Rework settings</button></div>
@@ -2389,12 +2392,12 @@ initializeTodayDateFilters();syncAll();requestAnimationFrame(()=>{renderOverview
   const SUPABASE_KEY='sb_publishable_CjgEWpt-EQ6U7zFw-kbJAA_6t1fkJcW';
   const TABS=[
     {id:'overview',label:'Overview'},
-    {id:'plans',label:'Production Plans'},
     {id:'targetPlans',label:'Target Plans'},
+    {id:'plans',label:'Production Plans'},
     {id:'operator',label:'Operator'},
-    {id:'reports',label:'Reports'},
     {id:'rework',label:'Rework'},
-    {id:'dispatch',label:'Dispatch'}
+    {id:'dispatch',label:'Dispatch'},
+    {id:'reports',label:'Reports'}
   ];
 
   const root=document.createElement('div');
@@ -3242,6 +3245,7 @@ let targetPlans=[],targetSerials=[];
   if(window.XLSX)return Promise.resolve();
   return pmSheetTool=pmSheetTool||new Promise((resolve,reject)=>{const el=document.createElement('script');el.src='https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';el.onload=resolve;el.onerror=()=>{pmSheetTool=null;reject(new Error('The Excel reader did not load. Check the internet connection and try again.'));};document.head.appendChild(el);});
  }
+ window.pmLoadSheetTool=pmLoadSheetTool;
  function pmSheetTable(sheet){
   if(!sheet?.['!ref'])return null;
   const area=XLSX.utils.decode_range(sheet['!ref']),rows=[];let lost=0;
@@ -4183,6 +4187,22 @@ window.pmLoadReworkLookups=pmLoadReworkLookups;
 })();
 </script>
 <script>
+// ---- Full screen for the two scanning boards. The whole page goes full screen, so messages and confirm windows still show on top.
+// Where the browser has no full screen (iPhone), the board still covers the whole page.
+(()=>{
+ const isFull=()=>document.body.classList.contains('board-full');
+ window.pmBoardFullLabel=()=>document.querySelectorAll('[data-board-full]').forEach(b=>{b.textContent=isFull()?'Exit full screen':'Full screen';});
+ window.pmBoardFull=function(on){
+  if(on===isFull())return;document.body.classList.toggle('board-full',on);pmBoardFullLabel();
+  const root=document.documentElement;if(on)Promise.resolve(root.requestFullscreen&&root.requestFullscreen()).catch(()=>{});else if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+  const input=[...document.querySelectorAll('#operatorQrSerial,#dspScanInput')].find(x=>x.offsetParent||x.getClientRects().length);if(input)input.focus({preventScroll:true});
+ };
+ document.addEventListener('click',e=>{if(e.target.closest('[data-board-full]'))pmBoardFull(!isFull());});
+ document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)pmBoardFull(false);});
+ window.addEventListener('popstate',()=>pmBoardFull(false));
+})();
+</script>
+<script>
 // ---- Dispatch: a sale order holds the whole PO, each vehicle is a delivery loaded by QR scan ----
 (function(){
  const $=id=>document.getElementById(id),esc=escapeHtml,n=countText,db=()=>pmRequireDb(),num=v=>Number(v)||0;
@@ -4208,7 +4228,7 @@ window.pmLoadReworkLookups=pmLoadReworkLookups;
   $('ordList').innerHTML=shown.length?'<table class="dsp-table"><thead><tr><th>Sale order</th><th>PO number</th><th>Product</th><th>Ordered</th><th>Delivered</th><th>Remaining</th><th></th></tr></thead><tbody>'+shown.map(o=>{
    const done=o.qty?Math.min(100,num(o.delivered)/o.qty*100):0,live=o.status!=='closed';
    return '<tr class="'+(live?'':'cancelled')+'"><td><span class="dsp-no"><b>'+esc(o.order_no)+'</b> '+orderBadge(o)+'</span><small>'+esc(time(o.created_at))+(o.older_stock?', older stock allowed':'')+(o.close_reason?', '+esc(o.close_reason):'')+'</small></td><td data-label="PO number"><b>'+esc(o.po_number)+'</b></td><td data-label="Product">'+model(o)+'</td><td data-label="Ordered">'+n(o.qty)+'</td><td data-label="Delivered">'+n(o.delivered)+(num(o.loading)?'<small>+ '+n(o.loading)+' loading</small>':'')+'<span class="dsp-bar"><i style="width:'+done.toFixed(1)+'%"></i></span></td><td data-label="Remaining"><strong>'+n(left(o))+'</strong></td>'+
-   '<td><span class="dsp-actions">'+(num(o.deliveries)?'<button class="btn" type="button" data-ord-deliveries="'+esc(o.order_no)+'">Deliveries ('+n(o.deliveries)+')</button>':'')+(!num(o.delivered)&&!num(o.loading)&&(!num(o.cancelled)||window.pmIsSuperAdmin)?'<button class="btn danger" type="button" data-ord-delete="'+esc(o.id)+'">Delete</button>':'')+(live?'<button class="btn" type="button" data-ord-edit="'+esc(o.id)+'">Edit</button>':window.pmIsSuperAdmin?'<button class="btn" type="button" data-ord-reopen="'+esc(o.id)+'">Open again</button>':'')+(left(o)?'<button class="btn primary" type="button" data-ord-load="'+esc(o.id)+'">Load vehicle</button>':'')+'</span></td></tr>';
+   '<td><span class="dsp-actions">'+(num(o.deliveries)?'<button class="btn" type="button" data-ord-deliveries="'+esc(o.order_no)+'">Deliveries ('+n(o.deliveries)+')</button>':'')+(window.pmIsSuperAdmin&&!num(o.delivered)&&!num(o.loading)?'<button class="btn danger" type="button" data-ord-delete="'+esc(o.id)+'">Delete</button>':'')+(live?'<button class="btn" type="button" data-ord-edit="'+esc(o.id)+'">Edit</button>':window.pmIsSuperAdmin?'<button class="btn" type="button" data-ord-reopen="'+esc(o.id)+'">Open again</button>':'')+(left(o)?'<button class="btn primary" type="button" data-ord-load="'+esc(o.id)+'">Load vehicle</button>':'')+'</span></td></tr>';
   }).join('')+'</tbody></table>':'<div class="chart-empty">'+(orders.length?'No sale order matches.':'No sale order yet. Press New sale order and enter the PO.')+'</div>';
  }
  function renderList(){
@@ -4222,7 +4242,67 @@ window.pmLoadReworkLookups=pmLoadReworkLookups;
   $('dspStock').innerHTML=(rows.length?'<table class="dsp-table"><thead><tr><th>Product</th><th>Made with QR</th><th>In rework</th><th>Loading</th><th>Delivered</th><th>In stock</th><th>On open orders</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+model(x)+'</td><td data-label="Made with QR">'+n(x.made)+'</td><td data-label="In rework">'+n(x.rework)+'</td><td data-label="Loading">'+n(x.loading)+'</td><td data-label="Delivered">'+n(x.delivered)+'</td><td data-label="In stock"><strong>'+n(x.in_stock)+'</strong></td><td data-label="On open orders">'+n(x.on_order)+'</td></tr>').join('')+'</tbody></table>':'<div class="chart-empty">No QR-scanned production yet.</div>')+
    (old.length?'<details class="dsp-old"><summary>Older production without QR records</summary><p class="sub">Made with typed hourly quantity. Some of it has already left, so it is not counted as stock. Tick Older stock in the sale order to deliver it, and the QR is recorded while loading.</p><table class="dsp-table"><thead><tr><th>Product</th><th>Made</th></tr></thead><tbody>'+old.map(x=>'<tr><td>'+model(x)+'</td><td data-label="Made">'+n(x.older_made)+'</td></tr>').join('')+'</tbody></table></details>':'');
  }
- function setView(v){view=v;document.querySelectorAll('[data-dsp-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.dspView===v));['orders','deliveries','stock'].forEach(x=>{$('dspView-'+x).hidden=x!==v;});}
+ function setView(v){view=v;document.querySelectorAll('[data-dsp-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.dspView===v));if(v==='reports')runReport();['orders','deliveries','stock','reports'].forEach(x=>{$('dspView-'+x).hidden=x!==v;});}
+
+ // ---- Reports. The period is the order date for sale orders, and the delivery date for deliveries and serials.
+ let report=null,reportRun=0;
+ const indiaDay=v=>new Date(new Date(v).getTime()+330*60000).toISOString().slice(0,10),dayText=v=>v?indiaDay(v).split('-').reverse().join('-'):'';
+ const REPORTS={orders:()=>true,open:o=>o.status!=='closed'&&!num(o.delivered),partial:o=>o.status!=='closed'&&num(o.delivered)>0&&num(o.delivered)<o.qty,completed:o=>num(o.delivered)>=o.qty,closed:o=>o.status==='closed'&&num(o.delivered)<o.qty};
+ async function runReport(){
+  const type=$('repType').value,from=$('repFrom').value,to=$('repTo').value,pick=$('repModel'),q=$('repPo').value.trim().toLowerCase(),run=++reportRun,title=$('repType').selectedOptions[0].text;
+  const names=[...new Set(orders.map(name))].sort(),was=pick.value;pick.innerHTML='<option value="">All products</option>'+names.map(x=>'<option>'+esc(x)+'</option>').join('');if(names.includes(was))pick.value=was;
+  const within=v=>{const d=indiaDay(v);return (!from||d>=from)&&(!to||d<=to);},fits=x=>(!pick.value||name(x)===pick.value)&&(!q||x.po_number.toLowerCase().includes(q));
+  report=null;let head,rows,totals,note='';
+  try{
+   if(REPORTS[type]){
+    const list=orders.filter(o=>within(o.created_at)&&fits(o)&&REPORTS[type](o)),sum=f=>list.reduce((a,o)=>a+f(o),0);
+    head=['Sale order','Order date','PO number','Brand','Product','Model','Status','Ordered','Delivered','Loading','Remaining','Delivered %','Deliveries','Reason if closed early'];
+    rows=list.map(o=>[o.order_no,dayText(o.created_at),o.po_number,o.brand,o.product,o.model,o.status==='closed'&&num(o.delivered)<o.qty?'Closed early':num(o.delivered)>=o.qty?'Completed':state(o)[1],o.qty,num(o.delivered),num(o.loading),left(o),Math.round(num(o.delivered)/o.qty*100),num(o.deliveries),o.close_reason||'']);
+    totals=[['Sale orders',list.length],['Ordered',sum(o=>o.qty)],['Delivered',sum(o=>num(o.delivered))],['Loading now',sum(o=>num(o.loading))],['Remaining',sum(left)]];
+   }else{
+    $('repTable').innerHTML='<div class="sub">Loading</div>';$('repTotals').innerHTML='';
+    const all=await call('pm_delivery_list',{p_from:from||null,p_to:to||null,p_search:null})||[];if(run!==reportRun)return;
+    if(all.length>=500)note='Only the latest 500 deliveries are included. Choose a shorter period for the rest.';
+    const list=all.filter(d=>within(d.delivered_at||d.created_at)&&fits(d)&&(type==='deliveries'||d.status==='delivered')),done=list.filter(d=>d.status==='delivered'),made=done.reduce((a,d)=>a+num(d.qty),0);
+    if(type==='deliveries'){
+     head=['Delivery','Date','Sale order','PO number','Brand','Product','Model','Status','Units','Invoice number','Vehicle number','Transport','Vehicle size','Remarks'];
+     rows=list.map(d=>[d.delivery_no,dayText(d.delivered_at||d.created_at),d.order_no,d.po_number,d.brand,d.product,d.model,d.status==='loading'?'Loading':d.status==='delivered'?'Delivered':'Cancelled',num(d.qty),d.invoice_no||'',d.vehicle_no||'',d.transport||'',d.vehicle_size||'',d.status==='cancelled'?'Cancelled: '+(d.cancel_reason||''):d.remarks||'']);
+     totals=[['Deliveries',done.length],['Units delivered',made],['Still loading',list.filter(d=>d.status==='loading').length],['Cancelled',list.filter(d=>d.status==='cancelled').length]];
+    }else{
+     const full=[];for(let i=0;i<done.length;i+=6){full.push(...await Promise.all(done.slice(i,i+6).map(d=>call('pm_delivery_detail',{p_id:d.id}))));if(run!==reportRun)return;}
+     head=['Serial number','Master carton','Stock','Scanned at','Delivery','Delivery date','Sale order','PO number','Brand','Product','Model','Invoice number','Vehicle number'];
+     rows=full.filter(Boolean).flatMap(d=>d.items.slice().reverse().flatMap(x=>x.labels.map(l=>[l,x.kind==='carton'?x.label:'',x.older?'Older stock':'QR record',time(x.at,{year:'numeric'}),d.delivery_no,dayText(d.delivered_at),d.order.order_no,d.order.po_number,d.order.brand,d.order.product,d.order.model,d.invoice_no||'',d.vehicle_no||''])));
+     totals=[['Serial numbers',rows.length],['Units delivered',made],['Deliveries',done.length]];
+     if(rows.length<made)note=(note?note+' ':'')+n(made-rows.length)+' units have no separate serial, because their older carton label shows no SN range.';
+    }
+   }
+  }catch(e){if(run===reportRun){$('repTable').innerHTML='<div class="chart-empty">'+esc(e.message)+'</div>';$('repTotals').innerHTML='';}return;}
+  const period=(from?from.split('-').reverse().join('-'):'the start')+' to '+(to?to.split('-').reverse().join('-'):'today');
+  report={type:type,title:title,head:head,rows:rows,totals:totals,period:period};$('repNote').textContent=(REPORTS[type]?'By sale order date. ':'By delivery date. ')+note;
+  $('repTotals').innerHTML=totals.map(t=>'<div><span>'+t[0]+'</span><b>'+n(t[1])+'</b></div>').join('');
+  const numeric=head.map((h,i)=>rows.length>0&&rows.every(r=>typeof r[i]==='number')),shown=rows.slice(0,300);
+  $('repTable').innerHTML=rows.length?'<table><thead><tr>'+head.map((h,i)=>'<th'+(numeric[i]?' class="rnum"':'')+'>'+h+'</th>').join('')+'</tr></thead><tbody>'+shown.map(r=>'<tr>'+r.map((v,i)=>'<td data-label="'+head[i]+'"'+(numeric[i]?' class="rnum"':'')+'>'+(v===''?'–':numeric[i]?n(v)+(head[i].endsWith('%')?'%':''):esc(v))+'</td>').join('')+'</tr>').join('')+'</tbody></table>'+(rows.length>300?'<p class="sub">Showing the first 300 of '+n(rows.length)+' rows. The download has all of them.</p>':''):'<div class="chart-empty">Nothing in this report for these filters.</div>';
+ }
+ // Text that starts like a formula must stay text when the file is opened in Excel.
+ const safeCell=v=>typeof v==='string'&&/^[=+\-@\t]/.test(v)?"'"+v:v;
+ function saveFile(blob,file){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);}
+ async function downloadReport(kind,button){
+  if(!report)return toast('The report is still loading','bad');if(!report.rows.length)return toast('This report is empty','bad');
+  const r=report,file='Dispatch '+r.title+' '+r.period;button.disabled=true;
+  try{
+   if(kind==='csv')saveFile(new Blob(['\ufeff'+[r.head].concat(r.rows).map(row=>row.map(v=>'"'+String(safeCell(v)).replace(/"/g,'""')+'"').join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}),file+'.csv');
+   if(kind==='xlsx'){
+    await window.pmLoadSheetTool();const X=window.XLSX,top=[['Dispatch report: '+r.title],['Period: '+r.period],[r.totals.map(t=>t[0]+' '+n(t[1])).join(', ')],[]],sheet=X.utils.aoa_to_sheet(top.concat([r.head],r.rows)),last=X.utils.encode_col(r.head.length-1);
+    sheet['!cols']=r.head.map((h,i)=>({wch:Math.min(38,Math.max(h.length,...r.rows.slice(0,500).map(x=>String(x[i]).length))+2)}));sheet['!autofilter']={ref:'A5:'+last+(r.rows.length+5)};
+    const book=X.utils.book_new();X.utils.book_append_sheet(book,sheet,r.title.slice(0,31));saveFile(new Blob([X.write(book,{type:'array',bookType:'xlsx'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),file+'.xlsx');
+   }
+   if(kind==='pdf')printPage(file,'@page{size:A4 landscape;margin:10mm}body{font:10px Arial,sans-serif;color:#111}h1{font-size:17px;margin:0 0 3px}p{margin:0 0 10px;color:#444}table{width:100%;border-collapse:collapse}thead{display:table-header-group}tr{break-inside:avoid}th,td{padding:4px 5px;border:1px solid #999;text-align:left}th{background:#eee}','<h1>Dispatch report: '+esc(r.title)+'</h1><p>Period: '+esc(r.period)+'. '+r.totals.map(t=>esc(t[0])+' <b>'+n(t[1])+'</b>').join(', ')+'</p><table><thead><tr>'+r.head.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+r.rows.map(x=>'<tr>'+x.map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table>');
+  }catch(e){toast(e.message,'bad');}finally{button.disabled=false;}
+ }
+ function printPage(title,css,body){
+  const frame=document.createElement('iframe');frame.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';document.body.appendChild(frame);const doc=frame.contentDocument;
+  doc.open();doc.write('<!DOCTYPE html><title>'+esc(title)+'</title><style>'+css+'</style>'+body);doc.close();setTimeout(()=>{frame.contentWindow.focus();frame.contentWindow.print();setTimeout(()=>frame.remove(),60000);},150);
+ }
 
  // ---- Sale order window
  function orderWindow(o){
@@ -4232,7 +4312,7 @@ window.pmLoadReworkLookups=pmLoadReworkLookups;
    '<div class="ord-stock" id="ordStock" role="status"></div>'+
    '<div class="ord-row"><label class="field"><span>PO number *</span><input class="input" id="ordPo" autocomplete="off" value="'+esc(o?o.po_number:'')+'"></label><label class="field"><span>Sale order quantity *</span><input class="input" id="ordQty" type="number" min="1" step="1" inputmode="numeric" value="'+(o?o.qty:'')+'"></label></div>'+
    '<label class="ord-older"><input type="checkbox" id="ordOlder"'+(o&&o.older_stock?' checked':'')+'><span><b>Older stock</b>Also deliver products made before 30 Dec 2026. They have no production record, so their QR is recorded while loading.</span></label>'+
-   '<p class="ord-note" id="ordNote" hidden></p><div class="modalactions">'+(o?(num(o.delivered)||num(o.loading)?'<button class="btn danger" type="button" data-ord-close>Close order</button>':'<button class="btn danger" type="button" data-ord-delete="'+esc(o.id)+'">Delete order</button>'):'')+'<button class="btn" type="button" onclick="closePlanModal()">Cancel</button><button class="btn primary" type="button" data-ord-save>'+(o?'Save changes':'Create sale order')+'</button></div></div>';
+   '<p class="ord-note" id="ordNote" hidden></p><div class="modalactions">'+(o?(num(o.delivered)||num(o.loading)||!window.pmIsSuperAdmin?'<button class="btn danger" type="button" data-ord-close>Close order</button>':'<button class="btn danger" type="button" data-ord-delete="'+esc(o.id)+'">Delete order</button>'):'')+'<button class="btn" type="button" onclick="closePlanModal()">Cancel</button><button class="btn primary" type="button" data-ord-save>'+(o?'Save changes':'Create sale order')+'</button></div></div>';
   modal.classList.remove('hidden');orderStock();if(!o){const brands=[...new Set(stock.map(x=>x.brand))];if(brands.length===1){$('ordBrand').value=brands[0];pick('ordBrand');}}
  }
  function chosen(){if(editing)return stock.find(x=>key(x)===key(editing));const b=$('ordBrand').value,p=$('ordProduct').value,m=$('ordModel').value;return b&&p&&m?stock.find(x=>x.brand===b&&x.product===p&&(x.model||'–')===m):null;}
@@ -4277,22 +4357,22 @@ window.pmLoadReworkLookups=pmLoadReworkLookups;
   const field=([k,label,must])=>'<label class="field"><span>'+label+(must&&open?' *':'')+'</span><input class="input" data-dsp-field="'+k+'" value="'+esc(d[k]||'')+'" autocomplete="off"'+(k==='vehicle_size'?' list="dspSizes"':k==='transport'?' list="dspCarriers"':'')+(open?'':' readonly')+'></label>',more=(id,x)=>'<datalist id="'+id+'">'+x.map(v=>'<option value="'+esc(v)+'">').join('')+'</datalist>';
   $('dspEditor').innerHTML='<div class="pagehead"><div><button class="btn dsp-back" type="button" data-dsp-back>Back</button><h1>'+esc(d.delivery_no)+' '+badge(d.status)+'</h1><div class="sub">'+esc(o.order_no+', '+po(o))+(d.status==='delivered'?'. Delivered '+esc(time(d.delivered_at)+(d.delivered_name?' by '+d.delivered_name:'')):d.status==='cancelled'?'. Cancelled: '+esc(d.cancel_reason||'–'):'')+'</div></div><div class="filters">'+
    (d.status==='delivered'&&window.pmIsSuperAdmin?'<button class="btn" type="button" data-dsp-reopen>Correct</button>':'')+(open||(d.status==='delivered'&&window.pmIsSuperAdmin)?'<button class="btn danger" type="button" data-dsp-cancel>Cancel delivery</button>':'')+(d.status!=='cancelled'?'<button class="btn" type="button" data-dsp-print>Print</button>':'')+(open?'<button class="btn primary" type="button" id="dspFinish" data-dsp-finish>Close delivery</button>':'')+'</div></div>'+
-   (open?'<div class="operator-board dsp-board"><div class="op-banner"><div class="op-plan">'+esc([o.brand,o.product,o.model].filter(Boolean).join(' · '))+'</div><div class="dsp-po"><span>PO number</span><b>'+esc(o.po_number)+'</b></div></div>'+
+   (open?'<div class="operator-board dsp-board"><div class="op-banner"><div class="op-plan">'+esc([o.brand,o.product,o.model].filter(Boolean).join(' · '))+'</div><div class="dsp-po"><span>PO number</span><b>'+esc(o.po_number)+'</b></div><button class="btn op-full" type="button" data-board-full>Full screen</button></div>'+
    '<div class="operator-scan-zone" id="dspScan" data-state="ready"><div class="operator-scan-icon" id="dspScanIcon">⌗</div><h2>Scan carton or product QR</h2><input class="input operator-scan-input" id="dspScanInput" placeholder="Ready to scan" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Scan QR"><div class="operator-scan-feedback" id="dspScanText" role="status" aria-live="assertive">'+(o.older_stock?'Older stock is allowed on this order':'Waiting for the first scan')+'</div></div>'+
    '<div class="op-last"><span>Last scanned</span><strong id="dspLast">—</strong><small id="dspLastInfo">No scans yet</small></div>'+
    '<div class="op-stats"><div class="op-scanned"><span>Scanned quantity</span><strong id="dspTotal">0</strong></div><div><span>Order quantity</span><strong id="dspOrdered">0</strong></div><div><span>Remaining</span><strong id="dspRemaining">0</strong></div><div><span>Delivered before</span><strong id="dspBefore">0</strong></div></div><div class="operator-progress-track"><i id="dspBar"></i></div></div>':'')+
    '<div class="dsp-grid'+(open?'':' closed')+'">'+
    '<div class="panel dsp-scans">'+(open?'<h3>On this vehicle</h3>':'<div class="dsp-loaded-head"><h3>Units</h3><strong id="dspTotal">0</strong></div><div class="dsp-closed-model">'+model(o)+'</div><div id="dspOrderLine"></div>')+'<div id="dspItemsHead" class="sub" hidden></div><ul id="dspItems" class="dsp-items"></ul></div>'+
    '<div class="panel dsp-details"><h3>Delivery details</h3><div class="dsp-fields">'+DETAILS.map(field).join('')+'</div>'+more('dspSizes',sizes)+more('dspCarriers',carriers)+(open?'<div class="sub" id="dspSaved">Saved automatically. Fields with * are needed to close the delivery.</div>':'')+'</div></div>';
-  renderLoaded();if(open)$('dspScanInput').focus({preventScroll:true});
+  renderLoaded();if(open){pmBoardFullLabel();$('dspScanInput').focus({preventScroll:true});}else window.pmBoardFull(false);
  }
- function show(editor){$('dspHome').hidden=editor;$('dspEditor').hidden=!editor;if(!editor){current=null;$('dspEditor').innerHTML='';}}
+ function show(editor){$('dspHome').hidden=editor;$('dspEditor').hidden=!editor;if(!editor){window.pmBoardFull(false);current=null;$('dspEditor').innerHTML='';}}
  async function openDelivery(id){const d=await call('pm_delivery_detail',{p_id:id});if(!d)throw new Error('This delivery no longer exists');current=d;show(true);renderEditor();window.scrollTo(0,0);}
  async function refreshCurrent(){const id=current&&current.id;if(!id)return;const d=await call('pm_delivery_detail',{p_id:id});if(!current||current.id!==id)return;if(!d){show(false);return window.pmLoadDispatch();}if(d.status!==current.status){current=d;return renderEditor();}current.items=d.items;current.order=d.order;renderLoaded();}
 
  window.pmLoadDispatch=async function(){
   if(current)return refreshCurrent().catch(e=>console.warn(e));
-  try{await Promise.all([loadStock(),loadOrders(),loadList()]);$('dspNotReady').hidden=true;$('dspReady').hidden=false;$('ordNew').hidden=false;$('dspTabs').hidden=false;setView(view);renderOrders();renderList();renderStock();}
+  try{await Promise.all([loadStock(),loadOrders(),loadList()]);$('dspNotReady').hidden=true;$('dspReady').hidden=false;$('ordNew').hidden=false;$('dspTabs').hidden=false;renderOrders();renderList();renderStock();setView(view);}
   catch(e){if(missing){$('dspNotReady').hidden=false;['dspReady','ordNew','dspTabs'].forEach(x=>{$(x).hidden=true;});}else toast('Could not load dispatch: '+e.message,'bad');}
  };
  // The Overview shows stock too. Read at most once in 20 seconds unless something changed.
@@ -4356,17 +4436,18 @@ window.pmLoadReworkLookups=pmLoadReworkLookups;
   if(b=on('[data-ord-deliveries]')){$('dspSearch').value=b.dataset.ordDeliveries;setView('deliveries');return run(async()=>{await loadList();renderList();});}
   if(b=on('[data-ord-reopen]'))return run(async()=>{await call('pm_reopen_sale_order',{p_id:b.dataset.ordReopen});await window.pmLoadDispatch();},'Sale order opened again.');
   if(on('[data-ord-close]')){const o=editing,why=await pmPrompt('Why is '+o.order_no+' closed with '+units(left(o))+' remaining?','Close order');if(why==null)return;if(!why.trim())return toast('Enter the reason','bad');return run(async()=>{await call('pm_close_sale_order',{p_id:o.id,p_reason:why});closePlanModal();await window.pmLoadDispatch();},'Sale order closed.');}
+  if(b=on('[data-rep]'))return downloadReport(b.dataset.rep,b);
   if(on('[data-dsp-back]'))return back();if(on('[data-dsp-finish]'))return finish();if(on('[data-dsp-print]'))return printDelivery();
   if(b=on('[data-dsp-remove]')){const x=current.items.find(i=>i.id===b.dataset.dspRemove);if(!x||!await pmConfirm('Remove this scan?',x.label+', '+units(x.qty)+', is taken off this vehicle.','Remove',true))return;return run(async()=>{await call('pm_delivery_remove_item',{p_item:x.id});await refreshCurrent();$('dspScanInput')?.focus({preventScroll:true});});}
   if(on('[data-dsp-cancel]')){const d=current;if(untouched())return back();const why=await pmPrompt('Why is this delivery cancelled?','Cancel delivery');if(why==null)return;if(!why.trim())return toast('Enter the reason for cancelling','bad');return run(async()=>{await saveDetails().catch(()=>{});await call('pm_cancel_delivery',{p_id:d.id,p_reason:why});show(false);await window.pmLoadDispatch();},'Delivery cancelled. Its units are free again.');}
   if(on('[data-dsp-reopen]')){if(!await pmConfirm('Correct this delivery?','It opens again for changes. Close it once more when it is right.','Open again'))return;return run(async()=>{const id=current.id;await call('pm_reopen_delivery',{p_id:id});await openDelivery(id);});}
  });
  document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='dspScanInput'){e.preventDefault();submitScan();}});
- document.addEventListener('change',e=>{if(e.target.matches('[data-dsp-field]')){e.target.removeAttribute('aria-invalid');saveDetails().catch(()=>{});}if(e.target.matches('#dspFrom,#dspTo'))window.pmLoadDispatch();if(e.target.matches('#ordBrand,#ordProduct,#ordModel'))pick(e.target.id);if(e.target.id==='ordStatus')renderOrders();});
- let typing;document.addEventListener('input',e=>{if(e.target.id==='ordSearch')renderOrders();if(e.target.id==='ordQty')orderStock();if(e.target.id==='dspSearch'){clearTimeout(typing);typing=setTimeout(()=>window.pmLoadDispatch(),350);}});
+ document.addEventListener('change',e=>{if(e.target.matches('[data-dsp-field]')){e.target.removeAttribute('aria-invalid');saveDetails().catch(()=>{});}if(e.target.matches('#dspFrom,#dspTo'))window.pmLoadDispatch();if(e.target.matches('#ordBrand,#ordProduct,#ordModel'))pick(e.target.id);if(e.target.id==='ordStatus')renderOrders();if(e.target.matches('#repType,#repFrom,#repTo,#repModel'))runReport();});
+ let typing;document.addEventListener('input',e=>{if(e.target.id==='repPo'){clearTimeout(typing);typing=setTimeout(runReport,350);}if(e.target.id==='ordSearch')renderOrders();if(e.target.id==='ordQty')orderStock();if(e.target.id==='dspSearch'){clearTimeout(typing);typing=setTimeout(()=>window.pmLoadDispatch(),350);}});
  $('ordNew').addEventListener('click',()=>{if(stock&&stock.length)orderWindow();else toast('There is no production plan yet','bad');});
  $('dspClear').addEventListener('click',()=>{$('dspFrom').value=todayLocalDate().slice(0,8)+'01';$('dspTo').value='';$('dspSearch').value='';window.pmLoadDispatch();});
- $('dspFrom').value=todayLocalDate().slice(0,8)+'01';
+ $('dspFrom').value=$('repFrom').value=todayLocalDate().slice(0,8)+'01';$('repTo').value=todayLocalDate();
 })();
 </script>
 </body></html>

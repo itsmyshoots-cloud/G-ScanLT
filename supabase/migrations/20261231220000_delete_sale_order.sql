@@ -1,19 +1,17 @@
 -- Lets a sale order be deleted while nothing of it is loaded or delivered.
--- An order that has cancelled deliveries keeps their history, so only the Super Admin can delete it.
+-- Super Admin only. Cancelled deliveries of the order are removed with it.
 -- Safe to run more than once. Installing it deletes nothing.
 create or replace function public.pm_delete_sale_order(p_id uuid) returns void
 language plpgsql security definer set search_path = public, pg_temp as $$
 declare o public.pm_sale_orders;
 begin
-  if not public.pm_dispatch_access('use') then raise exception 'You do not have access to dispatch'; end if;
+  if not public.pm_dispatch_access('super') then raise exception 'Only the Super Admin can delete a sale order'; end if;
   select * into o from public.pm_sale_orders where id = p_id for update;
   if not found then raise exception 'This sale order was already deleted'; end if;
   -- A vehicle that was opened but never loaded does not count.
   delete from public.pm_deliveries d where d.order_id = p_id and d.status = 'loading' and not exists (select 1 from public.pm_delivery_items i where i.delivery_id = d.id);
   if exists (select 1 from public.pm_deliveries where order_id = p_id and status <> 'cancelled') then
     raise exception '% has units loaded or delivered, so it cannot be deleted. Cancel its deliveries first.', o.order_no; end if;
-  if exists (select 1 from public.pm_deliveries where order_id = p_id) and not public.pm_dispatch_access('super') then
-    raise exception '% has cancelled deliveries on record. Only the Super Admin can delete it.', o.order_no; end if;
   delete from public.pm_deliveries where order_id = p_id;
   delete from public.pm_sale_orders where id = p_id;
 end; $$;
