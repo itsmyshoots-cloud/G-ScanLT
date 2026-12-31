@@ -12,8 +12,8 @@
 <div class="app"><header class="appbar"><img class="appbar-logo" src="/gsons-logo-light.svg" alt="GSONS" width="95" height="40"><nav class="nav" aria-label="Main navigation"><button type="button" class="active" data-page="overview"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg><span>Overview</span></button><button type="button" data-page="plans"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4M8 15l2.5 2.5L16 13"/></svg><span>Plans</span></button><button type="button" data-page="targetPlans"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 19v1"/></svg><span>Targets</span></button><button type="button" data-page="operator"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M4 12h16"/></svg><span>Operator</span></button><button type="button" data-page="reports"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l4 4v16H6zM14 2v5h5M9 12h7M9 16h7"/></svg><span>Reports</span></button><button type="button" data-page="rework"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6"/></svg><span>Rework</span></button></nav><div class="factory-clock" id="sidebarLiveClock" aria-label="Factory time, India"><strong id="sidebarClockTime">--:--:-- --</strong><span id="sidebarClockDate">-- --- ----</span></div><div class="user"></div><span class="visually-hidden" id="crumb">Overview</span></header>
 <main class="main"><div class="content">
 <section id="overview" class="page"><h1 class="visually-hidden">Overview</h1>
-<div class="ov-main">
-<div class="panel day-panel"><div class="day-head"><h3>Daily status <span class="live-note" id="overviewLive" hidden></span></h3><details class="overview-filter-details"><summary>Filters</summary><div class="overview-filter-controls">
+<div class="ov-main" id="overviewCharts">
+<div class="panel day-panel" data-panel="day"><div class="day-head"><h3><button class="ov-grip" type="button" aria-label="Move Daily status" title="Drag to move. With the keyboard, use the arrow keys."></button>Daily status <span class="live-note" id="overviewLive" hidden></span></h3><details class="overview-filter-details"><summary>Filters</summary><div class="overview-filter-controls">
   <input class="input" id="overviewDateFilter" type="date" value="" aria-label="Production date" onchange="refreshOverview()"/>
   <select class="select" id="overviewShiftFilter" aria-label="Shift" onchange="refreshOverview()"><option>All shifts</option><option>Shift 1</option><option>Shift 2</option><option>Shift 3</option></select>
   <select class="select" id="lineFilter" aria-label="Line" onchange="refreshOverview()"><option>All lines</option><option>Line 1</option><option>Line 2</option><option>Line 3</option></select>
@@ -24,16 +24,16 @@
 <div class="line-head"><h4>Lines by hour <span id="overviewPlanStatusCount"></span></h4><div class="hour-key" aria-hidden="true"><span><i class="ok"></i>On plan</span><span><i class="near"></i>70–94%</span><span><i class="low"></i>Below 70%</span><span><i class="now"></i>Now</span><span><i></i>Not started</span></div></div>
 <div id="overviewPlanStatusCards" class="plan-status-grid"></div></div>
 
-<div class="ov-charts" id="overviewCharts">
-<div class="panel overview-chart-panel"><div class="paneltitle"><div><h3 id="planChartTitle">Hourly plan vs actual</h3><span id="planChartNote"></span></div><div class="chart-tools"><button class="btn chart-export-trigger" type="button" onclick="shareOverviewReport()">Share</button></div></div><div id="overviewBarChart" class="chart" tabindex="0"></div><div id="overviewPeriodChart" class="period-chart" hidden></div><div id="overviewChartPlanDetails" class="overview-chart-plan-details"></div><div id="chartExportMenu" class="chart-export-menu hidden" role="menu"><button type="button" onclick="downloadOverviewReport()">Download WhatsApp PNG</button><button type="button" onclick="shareOverviewReport()">Share report</button></div></div>
-<div class="panel perf-panel"><div class="paneltitle"><div><h3 id="perfTitle">Manpower productivity by hour</h3><span id="perfNote"></span></div><div class="ov-switch" role="group" aria-label="Show productivity by"><button type="button" data-perf="hour" aria-pressed="true">Hours</button><button type="button" data-perf="day" aria-pressed="false">Days</button></div></div><div id="perfChart" class="perf-chart"></div></div>
-</div></div>
-<aside class="ov-side">
-<div class="panel"><div class="paneltitle"><div><h3>Production summary</h3><span id="productCountNote"></span></div></div>
+<div class="panel overview-chart-panel" data-panel="hourly"><div class="paneltitle"><div><h3><button class="ov-grip" type="button" aria-label="Move Hourly plan vs actual" title="Drag to move. With the keyboard, use the arrow keys."></button><span id="planChartTitle">Hourly plan vs actual</span></h3><span id="planChartNote"></span></div><div class="chart-tools"><button class="btn chart-export-trigger" type="button" onclick="shareOverviewReport()">Share</button></div></div><div id="overviewBarChart" class="chart" tabindex="0"></div><div id="overviewPeriodChart" class="period-chart" hidden></div><div id="overviewChartPlanDetails" class="overview-chart-plan-details"></div><div id="chartExportMenu" class="chart-export-menu hidden" role="menu"><button type="button" onclick="downloadOverviewReport()">Download WhatsApp PNG</button><button type="button" onclick="shareOverviewReport()">Share report</button></div></div>
+<div class="panel perf-panel" data-panel="perf"><div class="paneltitle"><div><h3><button class="ov-grip" type="button" aria-label="Move Manpower productivity" title="Drag to move. With the keyboard, use the arrow keys."></button><span id="perfTitle">Manpower productivity by hour</span></h3><span id="perfNote"></span></div><div class="ov-switch" role="group" aria-label="Show productivity by"><button type="button" data-perf="hour" aria-pressed="true">Hours</button><button type="button" data-perf="day" aria-pressed="false">Days</button></div></div><div id="perfChart" class="perf-chart"></div></div>
+</div>
+<div class="ov-side">
+<div class="panel summary-panel" data-panel="summary"><div class="paneltitle"><div><h3><button class="ov-grip" type="button" aria-label="Move Production summary" title="Drag to move. With the keyboard, use the arrow keys."></button>Production summary</h3><span id="productCountNote"></span></div></div>
 <div id="productCountCards" class="count-cards"></div><div id="productCountDetail" class="count-detail" hidden></div>
 <div id="sideLineCards" class="side-lines"></div></div>
-<div class="panel ov-dispatch"><div class="paneltitle"><div><h3>Dispatch summary</h3><span>Starts when dispatch scanning is added</span></div></div><div id="dispatchCards" class="dispatch-list"></div></div>
-</aside>
+<div class="panel ov-dispatch" data-panel="dispatch"><div class="paneltitle"><div><h3><button class="ov-grip" type="button" aria-label="Move Dispatch summary" title="Drag to move. With the keyboard, use the arrow keys."></button>Dispatch summary</h3><span>Starts when dispatch scanning is added</span></div></div><div id="dispatchCards" class="dispatch-list"></div></div>
+</div>
+<div class="ov-reset" id="overviewReset" hidden><button class="btn" type="button" onclick="resetOverviewLayout()">Reset layout</button></div>
 </section>
 <section id="plans" class="page hidden"><div class="pagehead"><div><h1>Production plans</h1><div class="sub">Create, publish and follow each shift plan</div></div><div class="filters"><button class="btn primary" type="button" id="createProductionPlanBtn">Create plan</button></div></div><div class="filters plan-filters"><select class="select" id="planFilterStatus" aria-label="Plan status" onchange="renderPlans()"><option value="">All statuses</option><option>Draft</option><option>Published</option><option>Completed</option></select><select class="select" id="planFilterLine" aria-label="Production line" onchange="renderPlans()"><option value="">All lines</option><option>Line 1</option><option>Line 2</option><option>Line 3</option></select><label class="date-pick"><span>From</span><input class="input" type="date" id="planFilterFrom" onchange="planRange('from')"/></label><label class="date-pick"><span>To</span><input class="input" type="date" id="planFilterTo" onchange="planRange('to')"/></label><button class="btn" type="button" onclick="clearPlanFilters()">Clear</button><span class="sub" id="planFilterCount"></span></div><div class="planlist" id="planlist"></div>
 </section>
@@ -1804,6 +1804,94 @@ function productColor(name){
   return i<0||i>=PRODUCT_COLORS.length?'#52636f':PRODUCT_COLORS[i];
 }
 function countText(n){return (Number(n)||0).toLocaleString('en-IN');}
+// ---- Overview panels can be moved. Each takes the size of its new place and the others close up. ----
+var overviewDefault={main:['day','hourly','perf'],side:['summary','dispatch']},overviewLayout=(function(){
+  var kept=null,all=overviewDefault.main.concat(overviewDefault.side),out={main:[],side:[]};
+  try{kept=JSON.parse(localStorage.getItem('gscanlt.overviewLayout'));}catch(e){}
+  ['main','side'].forEach(function(z){(kept&&Array.isArray(kept[z])?kept[z]:[]).forEach(function(n){if(all.indexOf(n)>=0&&out.main.concat(out.side).indexOf(n)<0)out[z].push(n);});});
+  ['main','side'].forEach(function(z){overviewDefault[z].forEach(function(n){if(out.main.concat(out.side).indexOf(n)<0)out[z].push(n);});});
+  return out;
+})();
+function overviewPanel(name){return document.querySelector('#overview [data-panel="'+name+'"]');}
+function arrangeOverview(){
+  var page=document.getElementById('overview'),zones={main:page.querySelector('.ov-main'),side:page.querySelector('.ov-side')};
+  if(!overviewLayout.main.length){overviewLayout.main=overviewLayout.side;overviewLayout.side=[];}
+  ['main','side'].forEach(function(z){overviewLayout[z].forEach(function(n,i){var el=overviewPanel(n);if(zones[z].children[i]!==el)zones[z].insertBefore(el,zones[z].children[i]||null);});});
+  // In the wide column two panels share a row; the day, several graphs, or a panel left alone take the whole row.
+  var list=overviewLayout.main,wide=function(n){return n==='day'||(n==='hourly'&&!zones.main.classList.contains('one-plan'));};
+  var size=function(n,span,tall){var c=overviewPanel(n).classList;c.toggle('span',span);c.toggle('tall',tall);};
+  for(var i=0;i<list.length;){
+    var run=0;while(run<3&&i+run<list.length&&!wide(list[i+run]))run++;
+    var at=list.slice(i,i+run).indexOf('summary');
+    // The summary is tall, so two other panels stand above each other beside it.
+    if(run===3&&(at===0||at===1)){for(var k=0;k<3;k++)size(list[i+k],false,k===at);i+=3;}
+    else if(run>1){size(list[i],false,false);size(list[i+1],false,false);i+=2;}
+    else{size(list[i],true,false);i++;}
+  }
+  overviewLayout.side.forEach(function(n){size(n,false,false);});
+  page.classList.toggle('no-side',!overviewLayout.side.length);
+  document.getElementById('overviewReset').hidden=JSON.stringify(overviewLayout)===JSON.stringify(overviewDefault);
+}
+function applyOverviewLayout(){
+  var panels=Array.from(document.querySelectorAll('#overview [data-panel]')),before=panels.map(function(x){return x.getBoundingClientRect();});
+  try{localStorage.setItem('gscanlt.overviewLayout',JSON.stringify(overviewLayout));}catch(e){}
+  arrangeOverview();drawPlanCharts();renderPerformance();
+  if(!window.matchMedia('(prefers-reduced-motion:reduce)').matches)panels.forEach(function(x,i){var a=before[i],b=x.getBoundingClientRect(),dx=a.left-b.left,dy=a.top-b.top;if(dx||dy)x.animate([{transform:'translate('+dx+'px,'+dy+'px)'},{transform:'none'}],{duration:220,easing:'cubic-bezier(.2,.7,.3,1)'});});
+}
+function moveOverviewPanel(name,zone,at){
+  ['main','side'].forEach(function(z){var i=overviewLayout[z].indexOf(name);if(i>=0){overviewLayout[z].splice(i,1);if(z===zone&&i<at)at--;}});
+  overviewLayout[zone].splice(at,0,name);applyOverviewLayout();
+}
+function resetOverviewLayout(){overviewLayout={main:overviewDefault.main.slice(),side:overviewDefault.side.slice()};applyOverviewLayout();}
+(function(){
+  var drag=null,page=function(){return document.getElementById('overview');};
+  function clear(){document.querySelectorAll('#overview [data-drop]').forEach(function(x){delete x.dataset.drop;});}
+  function aim(){
+    clear();drag.to=null;
+    var under=document.elementFromPoint(drag.x,drag.y),panel=under&&under.closest('#overview [data-panel]'),side=page().querySelector('.ov-side'),main=page().querySelector('.ov-main');
+    if(panel&&panel!==drag.el){
+      var r=panel.getBoundingClientRect(),zone=side.contains(panel)?'side':'main',across=zone==='main'&&!panel.classList.contains('span')&&r.width<main.clientWidth*.8,after=across?drag.x>r.left+r.width/2:drag.y>r.top+Math.min(r.height/2,220);
+      panel.dataset.drop=(across?'x':'y')+(after?'-after':'-before');drag.to={zone:zone,at:overviewLayout[zone].indexOf(panel.dataset.panel)+(after?1:0)};
+    }else if(!panel){
+      [['side',side],['main',main]].forEach(function(z){var r=z[1].getBoundingClientRect();if(!drag.to&&drag.x>=r.left&&drag.x<=r.right&&drag.y>=r.top-20){drag.to={zone:z[0],at:overviewLayout[z[0]].length};z[1].dataset.drop='zone';}});
+    }
+  }
+  function tick(){
+    if(!drag)return;
+    var edge=drag.y<90?drag.y-90:drag.y>innerHeight-70?drag.y-innerHeight+70:0;if(edge){window.scrollBy(0,edge/5);aim();}
+    drag.frame=requestAnimationFrame(tick);
+  }
+  function end(drop){
+    if(!drag)return;var d=drag;drag=null;cancelAnimationFrame(d.frame);
+    if(!d.on)return;
+    d.tag.remove();d.el.classList.remove('moving');page().classList.remove('dragging');clear();
+    if(drop&&d.to)moveOverviewPanel(d.el.dataset.panel,d.to.zone,d.to.at);
+  }
+  document.addEventListener('pointerdown',function(e){
+    var grip=e.target.closest('.ov-grip'),title=e.pointerType==='mouse'&&e.target.closest('#overview [data-panel] h3'),el=(grip||title)&&(grip||title).closest('[data-panel]');
+    if(!el||e.button||window.innerWidth<=860)return;
+    drag={el:el,id:e.pointerId,x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY};if(title&&!grip)e.preventDefault();
+  });
+  document.addEventListener('pointermove',function(e){
+    if(!drag||e.pointerId!==drag.id)return;drag.x=e.clientX;drag.y=e.clientY;
+    if(!drag.on){
+      if(Math.hypot(drag.x-drag.x0,drag.y-drag.y0)<6)return;
+      drag.on=true;drag.el.classList.add('moving');page().classList.add('dragging');
+      drag.tag=document.createElement('div');drag.tag.className='ov-drag-tag';drag.tag.textContent=(drag.el.querySelector('.ov-grip').getAttribute('aria-label')||'').replace('Move ','');document.body.appendChild(drag.tag);tick();
+    }
+    drag.tag.style.transform='translate('+(drag.x+14)+'px,'+(drag.y+12)+'px)';aim();
+  });
+  document.addEventListener('pointerup',function(){end(true);});
+  document.addEventListener('pointercancel',function(){end(false);});
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Escape'&&drag){end(false);return;}
+    var grip=e.target.closest&&e.target.closest('.ov-grip');if(!grip||!/^Arrow/.test(e.key))return;
+    var name=grip.closest('[data-panel]').dataset.panel,zone=overviewLayout.side.indexOf(name)>=0?'side':'main',i=overviewLayout[zone].indexOf(name),n=overviewLayout[zone].length;e.preventDefault();
+    if(e.key==='ArrowUp'&&i>0)moveOverviewPanel(name,zone,i-1);else if(e.key==='ArrowDown'&&i<n-1)moveOverviewPanel(name,zone,i+2);
+    else if(e.key==='ArrowLeft'&&zone==='side')moveOverviewPanel(name,'main',overviewLayout.main.length);else if(e.key==='ArrowRight'&&zone==='main')moveOverviewPanel(name,'side',0);
+    grip.focus();
+  });
+})();
 // ---- Production count: product, then brand, month and day ----
 // Uses every published or completed plan on record. The daily filters below do not change it.
 var countDrill={product:'',brand:'',month:''};
@@ -1816,23 +1904,24 @@ function countGroups(list,keyOf,nameOf){
   return Array.from(map.values());
 }
 function countKey(text){return String(text||'').trim().toUpperCase();}
+function countPlans(level){
+  return plans.filter(function(p){return p.status!=='Draft'&&(countKey(p.product)||'—')===countDrill.product&&(level!=='brand'||(countKey(p.brand)||'—')===countDrill.brand);});
+}
 function pickCount(level,key){
-  var same=countDrill[level]===key;
+  var same=countDrill[level]===key,only=function(list){var one=Array.from(new Set(list));return one.length===1?one[0]:'';};
   if(level==='product')countDrill={product:same?'':key,brand:'',month:''};
   if(level==='brand')countDrill={product:countDrill.product,brand:same?'':key,month:''};
   if(level==='month')countDrill.month=same?'':key;
+  // A single brand or month is opened at once, there is nothing to choose.
+  if(!same&&level==='product')countDrill.brand=only(countPlans('product').map(function(p){return countKey(p.brand)||'—';}));
+  if(!same&&level!=='month'&&countDrill.brand)countDrill.month=only(countPlans('brand').map(function(p){return p.date.slice(0,7);}));
   renderProductCounts();
   var again=Array.from(document.querySelectorAll('[data-count-level="'+level+'"]')).find(function(x){return x.dataset.countKey===key;});
-  if(again)again.focus({preventScroll:true});
-  var column=document.querySelector('#productCountDetail .count-column:last-child');
-  if(!same&&column&&window.matchMedia('(max-width:860px)').matches)column.scrollIntoView({block:'nearest',behavior:'smooth'});
+  if(again)(again.matches('button')?again:again.querySelector('button')).focus({preventScroll:true});
 }
-function countColumn(title,level,groups,selected){
-  var top=Math.max.apply(null,[1].concat(groups.map(function(g){return g.actual;})));
-  return '<div class="count-column"><h4>'+escapeHtml(title)+'</h4><div class="count-rows">'+groups.map(function(g){
-    var inside='<span class="count-name">'+escapeHtml(g.name)+'</span><span class="count-value"><b>'+countText(g.actual)+'</b> of '+countText(g.qty)+'</span><i style="width:'+(g.actual/top*100).toFixed(1)+'%"></i>';
-    return level?'<button type="button" class="count-row" data-count-level="'+level+'" data-count-key="'+escapeHtml(g.key)+'" aria-pressed="'+(g.key===selected)+'">'+inside+'</button>':'<div class="count-row">'+inside+'</div>';
-  }).join('')+'</div></div>';
+function countRow(level,g,open){
+  var pct=g.qty?Math.round(g.actual/g.qty*100):0,name=escapeHtml(g.name);
+  return '<tr class="drill-'+level+(open?' open':'')+'"'+(level==='day'?'':' data-count-level="'+level+'" data-count-key="'+escapeHtml(g.key)+'"')+'><th scope="row">'+(level==='day'?name:'<button type="button" aria-expanded="'+!!open+'"><i></i>'+name+'</button>')+'</th><td><b>'+countText(g.actual)+'</b></td><td>'+countText(g.qty)+'</td><td><span class="drill-done"><i><u style="width:'+Math.min(100,pct)+'%"></u></i>'+pct+'%</span></td></tr>';
 }
 function renderProductCounts(){
   var host=document.getElementById('productCountCards'),detail=document.getElementById('productCountDetail'),note=document.getElementById('productCountNote');
@@ -1854,18 +1943,17 @@ function renderProductCounts(){
   var inProduct=made.filter(function(p){return productKey(p)===countDrill.product;});
   var brands=countGroups(inProduct,brandKey,function(p){return p.brand||'No brand';}).sort(function(a,b){return b.actual-a.actual||a.name.localeCompare(b.name);});
   if(!brands.some(function(g){return g.key===countDrill.brand;})){countDrill.brand='';countDrill.month='';}
-  var html=countColumn('Brands','brand',brands,countDrill.brand);
-  if(countDrill.brand){
-    var inBrand=inProduct.filter(function(p){return brandKey(p)===countDrill.brand;}),brandName=brands.find(function(g){return g.key===countDrill.brand;}).name;
-    var months=countGroups(inBrand,function(p){return p.date.slice(0,7);},function(p){return date(p.date.slice(0,7)+'-01',{month:'long',year:'numeric'});}).sort(function(a,b){return b.key.localeCompare(a.key);});
-    if(!months.some(function(g){return g.key===countDrill.month;}))countDrill.month='';
-    html+=countColumn(brandName+' by month','month',months,countDrill.month);
-    if(countDrill.month){
-      var days=countGroups(inBrand.filter(function(p){return p.date.slice(0,7)===countDrill.month;}),function(p){return p.date;},function(p){return date(p.date,{weekday:'short',day:'numeric',month:'short'});}).sort(function(a,b){return b.key.localeCompare(a.key);});
-      html+=countColumn(months.find(function(g){return g.key===countDrill.month;}).name+' by day','',days,'');
-    }else html+='';
-  }else html+='';
-  detail.innerHTML=html;
+  var html=brands.map(function(brand){
+    var open=brand.key===countDrill.brand,rows=countRow('brand',brand,open);if(!open)return rows;
+    var inBrand=inProduct.filter(function(p){return brandKey(p)===brand.key;});
+    return rows+countGroups(inBrand,function(p){return p.date.slice(0,7);},function(p){return date(p.date.slice(0,7)+'-01',{month:'long',year:'numeric'});}).sort(function(a,b){return b.key.localeCompare(a.key);}).map(function(month){
+      var openMonth=month.key===countDrill.month;
+      return countRow('month',month,openMonth)+(openMonth?countGroups(inBrand.filter(function(p){return p.date.slice(0,7)===month.key;}),function(p){return p.date;},function(p){return date(p.date,{weekday:'short',day:'numeric',month:'short'});}).sort(function(a,b){return b.key.localeCompare(a.key);}).map(function(day){return countRow('day',day);}).join(''):'');
+    }).join('');
+  }).join('');
+  html='<table class="drill"><thead><tr><th scope="col">'+escapeHtml(products.find(function(g){return g.key===countDrill.product;}).name)+'</th><th scope="col">Made</th><th scope="col">Planned</th><th scope="col">Done</th></tr></thead><tbody>'+html+'</tbody></table>';
+  var scrolled=detail.scrollTop;
+  detail.innerHTML=html;detail.scrollTop=scrolled;
 }
 document.addEventListener('click',function(event){
   var button=event.target.closest('[data-count-level]');if(button)pickCount(button.dataset.countLevel,button.dataset.countKey);
@@ -1882,7 +1970,7 @@ function updateOverviewKpis(){
     set(2,Math.max(0,planned-actual),'to reach the plan');
     set(3,rej,'recorded by hour');
   }
-  document.getElementById('overviewCharts')?.classList.toggle('one-plan',f.length<2);
+  document.getElementById('overviewCharts')?.classList.toggle('one-plan',f.length<2);arrangeOverview();
   renderOverviewSummary(f);renderOverviewPlanStatusCards();renderProductCounts();renderPerformance();
 }
 // One cell per scheduled hour, coloured by how much of that hour's plan was made.
@@ -1978,7 +2066,7 @@ function drawPerf(host,xs,all_,empty,noLine){
   var legend='<div class="legend perf-lines" role="group" aria-label="Choose what to show in the graph">'+all_.map(function(s){var on=perfHidden.indexOf(s.name)<0;return '<button type="button" data-perf-line="'+escapeHtml(s.name)+'" aria-pressed="'+on+'" title="'+(on?'Hide ':'Show ')+escapeHtml(s.name)+'"><i class="perf-key'+(s.dash?' dash':'')+'" style="color:'+s.color+'"></i>'+escapeHtml(s.name)+'</button>';}).join('')+'</div>',series=all_.filter(function(s){return perfHidden.indexOf(s.name)<0;});
   if(noLine){host.innerHTML=legend+'<div class="chart-empty">Select a line above to see its graph.</div>';return;}
   if(!series.some(function(s){return s.points.some(Boolean);})){host.innerHTML='<div class="chart-empty">'+escapeHtml(empty)+'</div>';return;}
-  var W=Math.max(280,host.clientWidth||520),H=(document.getElementById('overviewCharts').classList.contains('one-plan')&&window.innerWidth>1180?262:230),L=38,R=24,T=16,B=24,pw=W-L-R,ph=H-T-B,all=[];
+  var W=Math.max(280,host.clientWidth||520),H=(host.closest('.panel').classList.contains('span')?230:262),L=38,R=24,T=16,B=24,pw=W-L-R,ph=H-T-B,all=[];
   series.forEach(function(s){s.points.forEach(function(p){if(p)all.push(p.y);});});
   var raw=Math.max(.4,Math.max.apply(null,all))/4,unit=Math.pow(10,Math.floor(Math.log10(raw))),step=[1,2,2.5,5,10].map(function(m){return m*unit;}).find(function(v){return v>=raw*.9999;}),top=step*4;
   var x=function(i){return xs.length===1?L+pw/2:L+pw*i/(xs.length-1);},y=function(v){return T+ph-ph*v/top;},every=Math.ceil(xs.length/Math.max(1,Math.floor(pw/40))),svg='';
