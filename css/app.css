@@ -216,6 +216,11 @@ button.count-card{cursor:pointer}button.count-card:hover{border-color:#19877b}.c
 #overview .panel{padding:13px 12px}#overview .day-figures{grid-template-columns:1fr 1fr}#overview .day-figures .card,#overview .day-figures .card:first-child{padding:8px 12px}#overview .day-figures .card:nth-child(odd){border-left:0}#overview .day-figures .card:nth-child(n+3){border-top:1px solid var(--line-strong)}
 #overview .plan-status-card{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "prod" "meta" "strip" "nums" "track" "foot"}#overview .hour-strip small{font-size:10px}#overview .plan-hour-chart-list{grid-template-columns:minmax(0,1fr)}.perf-panel{width:100%}.ov-title{font-size:20px}}
 
+.plan-qty-row{display:grid;grid-template-columns:minmax(0,1.32fr) minmax(0,1fr);gap:0 28px;align-items:center}
+.plan-available{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:9px 24px;border-radius:15px;background:#e01146;color:#fff}.plan-available span{font-size:14px;font-weight:500}.plan-available b{font-size:27px;line-height:1.2;font-weight:800}
+#planTotalNote{margin-left:10px;font-size:13px;color:var(--muted)}#planTotalNote.over{color:var(--bad);font-weight:650}#planTotal.over{color:var(--bad)}
+@media (max-width:640px){.plan-qty-row{grid-template-columns:minmax(0,1fr);gap:12px}#planTotalNote{display:block;margin:3px 0 0}}
+
 /* Overtime, target plan filters, live note */
 .live-note{margin-left:8px;font-size:12px;font-weight:400;color:var(--muted)}.live-note[hidden]{display:none}
 .live-note::before{content:"";display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;background:var(--ok-solid);vertical-align:1px}

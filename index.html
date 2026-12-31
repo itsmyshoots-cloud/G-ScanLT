@@ -1164,10 +1164,10 @@ function planForm(p=null){
       '<div id="planBreakRows">'+breaks.map(function(br,i){return '<div class="plan-break-row" data-break-index="'+i+'"><div class="plan-break-title"><strong>Break '+(i+1)+'</strong><button class="btn plan-break-remove" type="button" onclick="removePlanBreak('+i+')">Remove</button></div><div class="plan-break-fields"><div class="field"><label>Break starts</label>'+timePickerMarkup('planBreak'+i+'Start',br.start_time||br.start,'rebuildHourlyPlan()')+'</div><div class="field"><label>Break ends</label>'+timePickerMarkup('planBreak'+i+'End',br.end_time||br.end,'rebuildHourlyPlan()')+'</div></div></div>';}).join('')+'</div>'+
       '<div class="plan-break-empty '+(breaks.length?'hidden':'')+'" id="planBreakEmpty">No breaks added. Select Add break to schedule tea, lunch or other breaks.</div></div>'+
     '<div class="panel plan-hour-panel"><div class="paneltitle"><h3>Hourly planned quantity</h3><span id="planIntervalCount">'+intervalText(slots.length,otSlots.length)+'</span></div>'+
-      '<div class="field plan-default-qty"><label for="defaultHourlyQty">Default planned quantity for every interval</label><input id="defaultHourlyQty" type="number" min="0" inputmode="numeric" value="'+(targets.length?Number(targets[0])||0:0)+'" placeholder="Enter hourly target" oninput="fillAllHourlyTargets(this.value)"/>'+
-      '<small>Break periods are skipped automatically. The last interval can be shorter than one hour.</small></div>'+
+      '<div class="plan-qty-row"><div class="field plan-default-qty"><label for="defaultHourlyQty">Default planned quantity for every interval</label><input id="defaultHourlyQty" type="number" min="0" inputmode="numeric" value="'+(targets.length?Number(targets[0])||0:0)+'" placeholder="Enter hourly target" oninput="fillAllHourlyTargets(this.value)"/>'+
+      '<small>Break periods are skipped automatically. The last interval can be shorter than one hour.</small></div><div class="plan-available" id="planAvailable" role="status"><span>Target plan Available QTY</span><b id="planAvailableQty">–</b></div></div>'+
       '<div id="hourtargetfields" class="hourly-target-grid">'+slots.map(function(slot,i){return '<div class="field"><label>'+escapeHtml(slot)+'</label><input class="targetqty" type="number" min="0" inputmode="numeric" value="'+(Number(targets[i])||0)+'"/></div>';}).join('')+overtimeTargets(otSlots,otTargets)+'</div>'+
-      '<div class="plan-total-row">Total shift plan: <strong id="planTotal">'+targets.reduce(function(a,b){return a+(Number(b)||0);},0)+'</strong> units</div></div>'+
+      '<div class="plan-total-row">Total shift plan: <strong id="planTotal">'+targets.reduce(function(a,b){return a+(Number(b)||0);},0)+'</strong> units <span id="planTotalNote" role="status"></span></div></div>'+
     '</div><div class="plan-form-footer"><button class="btn" type="button" onclick="closePlanModal()">Cancel</button><button class="btn primary" type="button" onclick="savePlan()">'+(p?'Save changes':'Save plan')+'</button></div></div>';
 
   window.pmPopulateProductionTargetPlans(targetPlanId);
@@ -1185,7 +1185,22 @@ function pModelLookup(b,x){return productModels[b+'|'+x]||'';}function openPlanM
   var field=document.getElementById('pmodel');
   if(field&&selected){field.value=selected;field.dispatchEvent(new Event('input',{bubbles:true}));}
 }
-function updatePlanTotal(){let total=[...document.querySelectorAll('.targetqty,.ot-targetqty')].reduce((sum,x)=>sum+Math.max(0,Number(x.value)||0),0);let el=document.getElementById('planTotal');if(el)el.textContent=total;}function fillAllHourlyTargets(value){let qty=Math.max(0,Number(value)||0);document.querySelectorAll('.targetqty').forEach(x=>x.value=qty);refreshOvertimeTargets();}
+function updatePlanTotal(){let total=[...document.querySelectorAll('.targetqty,.ot-targetqty')].reduce((sum,x)=>sum+Math.max(0,Number(x.value)||0),0);let el=document.getElementById('planTotal');if(el)el.textContent=total;checkPlanQuantity(total);}
+// The most this plan can use: serials nobody has, plus the ones this plan already holds.
+function planLimit(){
+  var id=document.getElementById('ptargetplan')?.value||'',target=id&&(window.pmTargetPlanCatalog||[]).find(function(x){return x.id===id;});
+  return target?target.available_serials+(editingPlanId&&window.pmHeldSerials?window.pmHeldSerials(editingPlanId,id):0):null;
+}
+function checkPlanQuantity(total){
+  var limit=planLimit(),qty=document.getElementById('planAvailableQty'),note=document.getElementById('planTotalNote'),save=document.querySelector('#modal .plan-form-footer .btn.primary');if(!qty||!note)return;
+  var over=limit!=null&&total>limit,unchanged=editingPlanId&&total===Number((plans.find(function(x){return String(x.id)===String(editingPlanId);})||{}).qty);
+  qty.textContent=limit==null?'–':countText(limit);
+  note.className=over&&!unchanged?'over':'';
+  note.textContent=limit==null?'Choose a target plan to see the available quantity.':over?(unchanged?'':countText(total-limit)+' more than the target plan has. Reduce the hourly quantities.'):total?countText(limit-total)+' will be left in the target plan.':'';
+  document.getElementById('planTotal').classList.toggle('over',over&&!unchanged);
+  if(save&&save.textContent!=='Saving…')save.disabled=over&&!unchanged;
+}
+function fillAllHourlyTargets(value){let qty=Math.max(0,Number(value)||0);document.querySelectorAll('.targetqty').forEach(x=>x.value=qty);refreshOvertimeTargets();}
 function rebuildHourlyPlan(){
   var start=parseTime24(getTimePickerValue('pstart'));
   var end=parseTime24(getTimePickerValue('pend'));
@@ -1261,9 +1276,9 @@ async function savePlan(){
     }
     if(!date||!targetPlanId||!brand||!product||!model||qty<=0){toast('Select an available Target Plan, production date and hourly quantities');return;}
     var availableTarget=(window.pmTargetPlanCatalog||[]).find(function(x){return x.id===targetPlanId;});
-    var alreadyHeld=existing&&currentTarget===targetPlanId?existing.qty-(saved?existing.hourTargets.slice(regularCount).reduce(function(a,b){return a+b;},0):0):0,usable=availableTarget?availableTarget.available_serials+alreadyHeld:0;
+    var usable=availableTarget?planLimit():0,wanted=Array.from(document.querySelectorAll('.targetqty,.ot-targetqty')).reduce(function(a,x){return a+Math.max(0,Number(x.value)||0);},0);
     if(usable<=0){toast('Selected Target Plan has no unallocated serials.');return;}
-    if(qty>usable){toast('Planned quantity exceeds available Target Plan serials ('+usable+').');return;}
+    if(wanted>usable){toast('This plan needs '+countText(wanted)+' units, but the target plan has only '+countText(usable)+' available. Nothing was saved.');return;}
     var breakError=validatePlanBreakTimes(start,end,breaks);
     if(breakError){toast(breakError);return;}
     if(!start||!end||end<=start){toast('Select a valid start and end time.');return;}
@@ -1292,7 +1307,7 @@ async function savePlan(){
     await window.pmReloadProductionData();toast(onlyAttach?'QR serials attached to the production plan.':'Production plan saved and serials allocated');
     if(savedId)document.getElementById('plans')?.scrollIntoView({behavior:'smooth',block:'start'});
   }catch(error){toast('Could not save plan: '+error.message);}
-  finally{if(button){button.disabled=false;button.textContent=editingPlanId?'Save changes':'Save plan';}}
+  finally{if(button){button.disabled=false;button.textContent=editingPlanId?'Save changes':'Save plan';if(button.isConnected&&!document.getElementById('modal').classList.contains('hidden')&&document.getElementById('planTotal'))updatePlanTotal();}}
 }
 
 async function publishPlan(id){
@@ -2646,7 +2661,10 @@ initializeTodayDateFilters();syncAll();requestAnimationFrame(()=>{renderOverview
   window.pmSyncSelectedTargetPlan();
  };
  window.pmRefreshTargetPlanCatalog=async function(selected){await load();window.pmPopulateProductionTargetPlans(selected||'');};
- window.pmSyncSelectedTargetPlan=function(){const o=$('ptargetplan')?.selectedOptions?.[0];['pbrand','pproduct','pmodel'].forEach((id,i)=>{const e=$(id);if(e)e.value=o?.value?o.dataset[['brand','product','model'][i]]||'':'';});const info=$('ptargetplanInfo');if(info)info.textContent=o?.value?((window.pmTargetPlanCatalog||[]).find(x=>x.id===o.value)?.available_serials||0)+' unallocated serials available':'Choose a Target Plan to load product details.';};
+ window.pmSyncSelectedTargetPlan=function(){const o=$('ptargetplan')?.selectedOptions?.[0];['pbrand','pproduct','pmodel'].forEach((id,i)=>{const e=$(id);if(e)e.value=o?.value?o.dataset[['brand','product','model'][i]]||'':'';});const info=$('ptargetplanInfo'),t=o?.value&&(window.pmTargetPlanCatalog||[]).find(x=>x.id===o.value);
+  if(info)info.textContent=t?(t.is_expired?'This target plan is outdated. Its unscanned serials cannot be used.':countText(t.total_serials)+' serials in total: '+countText(t.scanned_serials)+' scanned, '+countText(t.waiting_serials)+' waiting in production plans, '+countText(t.available_serials)+' available.'):'Choose a Target Plan to load product details.';
+  updatePlanTotal();
+ };
 let targetPlans=[],targetSerials=[];
  const db=()=>pmRequireDb();
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2711,6 +2729,7 @@ let targetPlans=[],targetSerials=[];
   }
  }
  window.pmTargetsAge=()=>Date.now()-targetLoadedAt;
+ window.pmHeldSerials=(plan,target)=>targetCounts.filter(x=>x.plan===plan&&x.target===target).reduce((a,x)=>a+x.n,0);
  const cartonsOf=id=>targetCartons.filter(c=>c.target_plan_id===id);
  function render(){
   const now=Date.now();
