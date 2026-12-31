@@ -550,3 +550,8 @@ body:has(#targetPlanDetailOverlay.open) #modal{z-index:120}#hourQrDetailOverlay{
 .not-closed{display:block;color:#8f4a00!important;font-weight:600}.close-effect{margin:0;padding:11px 14px;border-radius:10px;background:var(--teal-soft);color:#123f45}.close-all{max-width:420px;font-size:12.5px;font-weight:600}
 .plan-reserved{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0 14px;padding:9px 12px;border-radius:10px;background:var(--warn-soft);color:#6b3a00;font-size:13px}.plan-reserved .btn{flex:none}
 #pmShiftCloseReview{z-index:125}
+
+/* Productivity graph: each name is a switch */
+.perf-chart .perf-lines{flex-wrap:wrap;gap:6px;margin:0 0 6px}.perf-lines button{display:inline-flex;align-items:center;gap:7px;min-height:30px;padding:0 12px;border:1px solid #c3dde0;border-radius:16px;background:#fff;color:#0b1726;font-size:12.5px;font-weight:600;cursor:pointer}
+.perf-lines button:hover{border-color:#19877b}.perf-lines button[aria-pressed=false]{background:#f0f5f6;border-color:#dfe9eb;color:#5b7482;font-weight:500;text-decoration:line-through}.perf-lines button[aria-pressed=false] .perf-key{opacity:.3}
+@media(max-width:860px){.perf-lines button{min-height:38px}}
