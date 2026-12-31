@@ -256,7 +256,7 @@ button.count-row[aria-pressed=true]{background:var(--teal-soft);font-weight:600}
 #overview .plan-hour-chart-svg{margin-top:10px;overflow:hidden}#overview .plan-hour-chart-card{max-width:none}#overview .plan-hour-chart-list{grid-template-columns:repeat(auto-fit,minmax(min(400px,100%),1fr))}
 .plan-hour-chart-svg svg.plan-chart{display:block;max-width:100%;height:auto;margin:0;font-family:inherit;font-size:12px;fill:#34454f}.plan-chart .soft{fill:#5b6f7c}.plan-chart .now{fill:var(--ink);font-weight:700}.plan-chart .made{fill:var(--ink);font-weight:700;font-size:13px}
 @media (max-width:1180px){#overview .day-band{grid-template-columns:repeat(5,minmax(0,1fr));row-gap:14px}#overview .day-band .day-hero{grid-column:1/-1}#overview .day-band .card:nth-child(1){border-left:0}}
-@media (max-width:860px){#overview .day-band{grid-template-columns:1fr 1fr;padding:14px 0}#overview .day-band .card,#overview .day-band .card:first-child{padding:2px 14px;border-left:0}#overview .ov-head{display:block}#overview .ov-head .live-note{display:block;margin:2px 0 6px}}
+@media (max-width:860px){.plan-hour-chart-svg svg.plan-chart{font-size:11px}#overview .day-band{grid-template-columns:1fr 1fr;padding:14px 0}#overview .day-band .card,#overview .day-band .card:first-child{padding:2px 14px;border-left:0}#overview .ov-head{display:block}#overview .ov-head .live-note{display:block;margin:2px 0 6px}}
 
 /* Overtime, target plan filters, live note */
 .live-note{margin-left:8px;font-size:12px;font-weight:400;color:var(--muted)}.live-note[hidden]{display:none}

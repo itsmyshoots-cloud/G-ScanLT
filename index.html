@@ -1911,7 +1911,7 @@ function planChartSvg(p,W){
   if(ot<labels.length)svg+='<rect x="'+(L+slot*ot)+'" y="'+T+'" width="'+slot*(labels.length-ot)+'" height="'+ph+'" fill="#fdf0dc"/>';
   svg+='<text x="0" y="'+(base+36)+'" class="soft">Actual</text><text x="0" y="'+(base+53)+'" class="soft">Planned</text>';
   labels.forEach(function(label,i){
-    var cx=L+slot*(i+.5),x=cx-bar/2,time=String(label).split('–')[0].replace(/^0/,'').replace(/ ?[AP]M$/i,'');
+    var cx=L+slot*(i+.5),x=cx-bar/2,time=String(label).split('–')[0].replace(/^0/,'').replace(/ ?[AP]M$/i,'');if(slot<40)time=time.replace(':00','');
     svg+='<g><title>'+escapeHtml(label)+': '+actual[i]+' of '+planned[i]+'</title>'+cap(x,planned[i],'#dbe4e9')+cap(x,actual[i],color)+(actual[i]>planned[i]&&planned[i]?'<line x1="'+(x-3)+'" x2="'+(x+bar+3)+'" y1="'+(base-ph*planned[i]/top)+'" y2="'+(base-ph*planned[i]/top)+'" stroke="#10243d" stroke-width="2"/>':'')+
       '<text x="'+cx+'" y="'+(base+17)+'" text-anchor="middle" class="'+(i===nowHour?'now':'soft')+'">'+escapeHtml(time)+'</text><text x="'+cx+'" y="'+(base+36)+'" text-anchor="middle" class="made">'+(actual[i]||(i>nowHour&&nowHour>=0?'–':0))+'</text><text x="'+cx+'" y="'+(base+53)+'" text-anchor="middle">'+planned[i]+'</text></g>';
   });
