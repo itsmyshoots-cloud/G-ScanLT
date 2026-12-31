@@ -1328,6 +1328,72 @@ async function publishPlan(id){
     toast('Plan published.');
   }catch(error){toast('Could not publish plan: '+error.message);}
 }
+// Plans without QR serials: every hour is typed by hand, so it can be filled in or corrected later, all hours in one table.
+function canEditHours(p){return !!window.pmCanEditSavedHours&&p.status!=='Draft'&&!pmIsScanPlan(p)&&!(window.pmPlanSerials&&window.pmPlanSerials(p.id).waiting);}
+// How many numbers a range holds, when both ends share the same letters: SN100 to SN149 is 50.
+function serialRangeCount(a,b){
+  var x=/^(.*?)(\d+)$/.exec(String(a).trim()),y=/^(.*?)(\d+)$/.exec(String(b).trim());
+  if(!x||!y||x[1].toUpperCase()!==y[1].toUpperCase()||x[2].length>15||y[2].length>15)return null;
+  return Number(y[2])-Number(x[2])+1;
+}
+function editPlanHours(id){
+  var p=plans.find(function(x){return String(x.id)===String(id);});if(!p||!canEditHours(p))return;
+  var labels=p.hourLabels||timeSlots(p.start,p.end,p.breakTimes||[]),targets=planHourTargets(p),safe=String(p.id).replace(/'/g,''),modal=document.getElementById('modal');
+  var rows=targets.map(function(t,i){
+    var e=(p.entries&&p.entries[i])||{},saved=isHourlyEntrySaved(e),off=!saved&&p.status!=='Published'?' disabled':'',name=escapeHtml(labels[i]||'Hour '+(i+1));
+    return '<tr data-hour-row="'+i+'"><td data-label="Hour"><strong>'+name+'</strong><small class="hour-hint">'+(saved?'':'Not recorded')+'</small></td><td data-label="Plan">'+t+'</td>'+
+      '<td data-label="Actual"><input class="input" data-f="qty" type="number" min="0" step="1" inputmode="numeric" aria-label="Actual quantity, '+name+'" value="'+(saved?Number(e.actual)||0:'')+'"'+off+'></td>'+
+      '<td data-label="Starting serial"><input class="input" data-f="from" autocomplete="off" aria-label="Starting serial, '+name+'" value="'+escapeHtml(e.startSerial||'')+'"'+off+'></td>'+
+      '<td data-label="Ending serial"><input class="input" data-f="to" autocomplete="off" aria-label="Ending serial, '+name+'" value="'+escapeHtml(e.endSerial||'')+'"'+off+'></td></tr>';
+  }).join('');
+  modal.innerHTML='<div class="modal modal-wide hours-edit"><div class="paneltitle"><h2>Hourly quantity</h2><span class="pill '+p.status.toLowerCase()+'">'+escapeHtml(p.status)+'</span></div>'+
+    '<h3>'+escapeHtml(p.line)+' · '+escapeHtml(p.brand)+' · '+escapeHtml(p.product)+' · '+escapeHtml(p.model||'—')+'</h3><div class="sub">'+escapeHtml(p.date)+' · '+escapeHtml(p.shift)+'</div>'+
+    '<p class="sub">Fill in the quantity made and the first and last serial number of each hour. Leave an hour empty if you do not want to record it.'+(p.status==='Completed'?' This shift is closed, so only the hours already recorded can be corrected.':'')+'</p>'+
+    '<div class="report-table-scroll"><table><thead><tr><th>Hour</th><th>Plan</th><th>Actual</th><th>Starting serial number</th><th>Ending serial number</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+    '<p class="hours-total">Total actual <b data-hours-total></b> of '+countText(p.qty)+'</p><p class="hours-error" role="alert" hidden></p>'+
+    '<div class="modalactions"><button class="btn" type="button" onclick="viewPlan(\''+safe+'\')">Cancel</button><button class="btn primary" type="button" data-save-hours onclick="savePlanHours(\''+safe+'\')">Save hours</button></div></div>';
+  modal.classList.remove('hidden');
+  var sheet=modal.querySelector('.hours-edit'),update=function(){
+    var total=0;sheet.querySelectorAll('[data-hour-row]').forEach(function(r){
+      var f=function(n){return r.querySelector('[data-f='+n+']').value.trim();},q=f('qty'),hint=r.querySelector('.hour-hint'),n=f('from')&&f('to')?serialRangeCount(f('from'),f('to')):null;total+=Number(q)||0;
+      var saved=isHourlyEntrySaved(p.entries&&p.entries[r.dataset.hourRow]);
+      hint.textContent=q!==''&&n!==null&&n!==Number(q)?(n<1?'The ending serial is before the starting serial':'These serials make '+countText(n)+', not '+countText(Number(q))):saved||q!==''?'':'Not recorded';
+    });sheet.querySelector('[data-hours-total]').textContent=countText(total);
+  };
+  sheet.addEventListener('input',function(e){e.target.removeAttribute('aria-invalid');sheet.querySelector('.hours-error').hidden=true;update();});update();
+}
+async function savePlanHours(id){
+  var p=plans.find(function(x){return String(x.id)===String(id);}),sheet=document.querySelector('#modal .hours-edit');if(!p||!sheet||!canEditHours(p))return;
+  var labels=p.hourLabels||timeSlots(p.start,p.end,p.breakTimes||[]),targets=planHourTargets(p),error=sheet.querySelector('.hours-error'),added=[],changed=[],bad=null;
+  sheet.querySelectorAll('[data-hour-row]').forEach(function(r){
+    if(bad)return;
+    var i=Number(r.dataset.hourRow),box=function(n){return r.querySelector('[data-f='+n+']');},q=box('qty').value.trim(),a=box('from').value.trim(),b=box('to').value.trim(),e=(p.entries&&p.entries[i])||{},saved=isHourlyEntrySaved(e),n=Number(q);
+    var stop=function(field,text){bad={el:box(field),text:(labels[i]||'Hour '+(i+1))+': '+text};};
+    if(box('qty').disabled||(!saved&&q===''&&!a&&!b&&!box('qty').validity.badInput))return;
+    if(q===''||!Number.isInteger(n)||n<0)return stop('qty','enter the actual quantity as a whole number. Use 0 if nothing was made.');
+    if(n>targets[i])return stop('qty','the actual quantity cannot be more than the plan of '+targets[i]+' for this hour.');
+    if(n&&!a)return stop('from','enter the starting serial number.');
+    if(n&&!b)return stop('to','enter the ending serial number.');
+    if(n&&serialRangeCount(a,b)!==null&&serialRangeCount(a,b)<1)return stop('to','the ending serial number is before the starting serial number.');
+    if(n<(Number(e.rejected)||0))return stop('qty','the actual quantity cannot be less than the '+e.rejected+' already rejected.');
+    if(n<(Number(e.missingSerialQty)||0))return stop('qty','the actual quantity cannot be less than the '+e.missingSerialQty+' missing serials already recorded.');
+    var v={actual_qty:n,serial_start:a||null,serial_end:b||null};
+    if(!saved)added.push(Object.assign({plan_id:p.id,hour_index:i,rejected_qty:0,recorded_by:window.pmCurrentUserId},v));
+    else if(n!==Number(e.actual)||a!==(e.startSerial||'')||b!==(e.endSerial||''))changed.push({db:e.dbId,v:v});
+  });
+  var fail=function(text){error.textContent=text;error.hidden=false;error.scrollIntoView({block:'nearest'});};
+  if(bad){bad.el.setAttribute('aria-invalid','true');bad.el.focus();return fail(bad.text);}
+  if(!added.length&&!changed.length)return fail('Nothing has changed yet.');
+  if(changed.some(function(x){return !x.db;}))return fail('Refresh the page and try again.');
+  var button=sheet.querySelector('[data-save-hours]');button.disabled=true;button.textContent='Saving…';
+  try{
+    var db=pmRequireDb(),done;
+    // Corrections first, then the missing hours in one step; saving again after a failure continues where it stopped.
+    for(var k=0;k<changed.length;k++){done=await db.from('pm_hourly_production').update(changed[k].v).eq('id',changed[k].db).select('id').single();if(done.error)throw done.error;}
+    if(added.length){done=await db.from('pm_hourly_production').insert(added).select('id');if(done.error)throw done.error;}
+    await pmReloadProductionData();viewPlan(id);toast('Hourly quantity saved.');
+  }catch(e){button.disabled=false;button.textContent='Save hours';fail('Not everything was saved: '+e.message);}
+}
 function viewPlan(id){
   var p=plans.find(function(x){return String(x.id)===String(id);});if(!p)return;
   var scanPlan=pmIsScanPlan(p),accepted=getPlanAccepted(p),labels=p.hourLabels||timeSlots(p.start,p.end,p.breakTimes||[]);
@@ -1338,7 +1404,8 @@ function viewPlan(id){
   var reworkIn=function(i,status){return reworkUnits.filter(function(x){return x.hourIndex===i&&(!status||(x.unit.status||'Pending')===status);}).length;};
   var body=planHourTargets(p).map(function(_,i){
     var e=p.entries&&p.entries[i]||{};
-    return '<tr class="hour-qr-clickable" title="Click to view QR serials scanned during this hour" onclick="pmOpenHourQrDetail(\''+String(p.id).replace(/'/g,'')+'\','+i+')"><td><strong>'+escapeHtml(labels[i]||'Hour '+(i+1))+'</strong><div class="sub">View QR serials</div></td><td>'+planHourTargets(p)[i]+'</td><td>'+getHourlyActual(p,i)+'</td><td>'+(scanPlan?reworkIn(i):getHourlyRejected(p,i))+'</td><td>'+(scanPlan?reworkIn(i,'Completed'):getHourlyActual(p,i)-getHourlyRejected(p,i))+'</td><td>'+Number(e.missingSerialQty||0)+'</td></tr>';
+    var typed=canEditHours(p)&&!scanPlan;
+    return (typed?'<tr><td><strong>'+escapeHtml(labels[i]||'Hour '+(i+1))+'</strong><div class="sub">'+(isHourlyEntrySaved(e)?(e.startSerial?escapeHtml(e.startSerial+' to '+e.endSerial):''):'<span class="note-warn">Not recorded</span>')+'</div></td>':'<tr class="hour-qr-clickable" title="Click to view QR serials scanned during this hour" onclick="pmOpenHourQrDetail(\''+String(p.id).replace(/'/g,'')+'\','+i+')"><td><strong>'+escapeHtml(labels[i]||'Hour '+(i+1))+'</strong><div class="sub">View QR serials</div></td>')+'<td>'+planHourTargets(p)[i]+'</td><td>'+getHourlyActual(p,i)+'</td><td>'+(scanPlan?reworkIn(i):getHourlyRejected(p,i))+'</td><td>'+(scanPlan?reworkIn(i,'Completed'):getHourlyActual(p,i)-getHourlyRejected(p,i))+'</td><td>'+Number(e.missingSerialQty||0)+'</td></tr>';
   }).join('');
   var modal=document.getElementById('modal');
   modal.innerHTML='<div class="modal modal-wide">'+
@@ -1348,7 +1415,7 @@ function viewPlan(id){
     (breakText?' · Breaks: '+escapeHtml(breakText):'')+(planOvertime(p)?' · '+escapeHtml(overtimeText(p)):'')+'</div>'+
     '<div class="detailgrid"><div class="detailbox"><div class="klabel">Planned</div><div class="num">'+p.qty+'</div></div><div class="detailbox"><div class="klabel">'+(scanPlan?'Actual (QR scanned)':'Actual')+'</div><div class="num">'+p.actual+'</div></div>'+
     (scanPlan?'<div class="detailbox"><div class="klabel">Rework marked · Completed</div><div class="num">'+reworkUnits.length+' · '+sumRework(p,'Completed')+'</div><small class="sub">Tracked separately. Does not change actual.</small></div></div>':'<div class="detailbox"><div class="klabel">Rejected · Accepted</div><div class="num">'+p.rejection+' · '+accepted+'</div></div></div>')+
-    '<div class="panel"><div class="paneltitle"><h3>Hour by hour</h3></div><div class="report-table-scroll"><table><thead><tr><th>Hour</th><th>Plan</th><th>Actual</th><th>'+(scanPlan?'Rework marked':'Rejected')+'</th><th>'+(scanPlan?'Rework completed':'Accepted')+'</th><th>Missing serial qty</th></tr></thead><tbody>'+body+'</tbody></table></div></div>'+
+    '<div class="panel"><div class="paneltitle"><h3>Hour by hour</h3>'+(canEditHours(p)?'<button class="btn primary" type="button" onclick="editPlanHours(\''+String(p.id).replace(/'/g,'')+'\')">Enter hourly quantity</button>':'')+'</div><div class="report-table-scroll"><table><thead><tr><th>Hour</th><th>Plan</th><th>Actual</th><th>'+(scanPlan?'Rework marked':'Rejected')+'</th><th>'+(scanPlan?'Rework completed':'Accepted')+'</th><th>Missing serial qty</th></tr></thead><tbody>'+body+'</tbody></table></div></div>'+
     '<div class="modalactions"><button class="btn" onclick="closePlanModal()">Close</button></div></div>';
   modal.classList.remove('hidden');
 }

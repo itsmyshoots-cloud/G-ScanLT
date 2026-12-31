@@ -555,3 +555,8 @@ body:has(#targetPlanDetailOverlay.open) #modal{z-index:120}#hourQrDetailOverlay{
 .perf-chart .perf-lines{flex-wrap:wrap;gap:6px;margin:0 0 6px}.perf-lines button{display:inline-flex;align-items:center;gap:7px;min-height:30px;padding:0 12px;border:1px solid #c3dde0;border-radius:16px;background:#fff;color:#0b1726;font-size:12.5px;font-weight:600;cursor:pointer}
 .perf-lines button:hover{border-color:#19877b}.perf-lines button[aria-pressed=false]{background:#f0f5f6;border-color:#dfe9eb;color:#5b7482;font-weight:500;text-decoration:line-through}.perf-lines button[aria-pressed=false] .perf-key{opacity:.3}
 @media(max-width:860px){.perf-lines button{min-height:38px}}
+
+/* Typing the hours of a plan */
+.hours-edit td{vertical-align:middle}.hours-edit td .input{width:100%;min-width:110px}.hours-edit td:nth-child(3) .input{max-width:120px}.hour-hint{display:block;margin-top:2px;color:#8f4a00;font-weight:600}
+.hours-edit [aria-invalid=true]{border-color:#b3180f;box-shadow:0 0 0 2px #ffd0cb}.hours-total{margin:12px 0 0;font-size:14px}.hours-total b{font-size:18px}.hours-error{margin:10px 0 0;padding:10px 14px;border-radius:10px;background:#ffe5e2;color:#8c0f07;font-weight:600}
+@media(max-width:860px){.hours-edit tbody tr{display:grid!important;grid-template-columns:1fr 1fr;gap:10px 12px;padding:14px 0!important}.hours-edit tbody td{display:block!important;width:auto!important;padding:0!important;border:0!important;grid-column:auto!important;text-align:left!important}.hours-edit tbody td[data-label=Hour]::before{content:none!important}.hours-edit tbody td .input{min-width:0;max-width:none!important;min-height:44px;font-size:16px}.hours-edit tbody td[data-label=Actual]{grid-column:1/-1!important}}
