@@ -33,8 +33,6 @@
 <div class="panel count-panel"><div class="paneltitle"><div><h3>Production summary</h3><span id="productCountNote">Loading production…</span></div></div>
 <div id="productCountCards" class="count-cards"></div><div id="productCountDetail" class="count-detail" hidden></div>
 <h4 class="side-title">Lines <span id="sideLineNote"></span></h4><div id="sideLineCards" class="side-lines"></div></div>
-<div class="panel dispatch-panel"><div class="paneltitle"><div><h3>Dispatch summary</h3><span>Starts when dispatch scanning is added</span></div></div>
-<dl class="dispatch-soon"><div><dt>FG stock</dt><dd>–</dd></div><div><dt>Dispatched today</dt><dd>–</dd></div><div><dt>Live dispatch plans</dt><dd>–</dd></div></dl></div>
 </aside>
 </section>
 <section id="plans" class="page hidden"><div class="pagehead"><div><h1>Production plans</h1><div class="sub">Create, publish and follow each shift plan</div></div><div class="filters"><button class="btn primary" type="button" id="createProductionPlanBtn">Create plan</button></div></div><div class="filters plan-filters"><select class="select" id="planFilterStatus" aria-label="Plan status" onchange="renderPlans()"><option value="">All statuses</option><option>Draft</option><option>Published</option><option>Completed</option></select><select class="select" id="planFilterLine" aria-label="Production line" onchange="renderPlans()"><option value="">All lines</option><option>Line 1</option><option>Line 2</option><option>Line 3</option></select><input class="input" type="date" id="planFilterDate" aria-label="Production date" onchange="renderPlans()"/><button class="btn" type="button" onclick="clearPlanFilters()">Clear</button><span class="sub" id="planFilterCount"></span></div><div class="planlist" id="planlist"></div>
