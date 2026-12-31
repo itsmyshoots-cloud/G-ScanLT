@@ -239,6 +239,25 @@ button.count-row[aria-pressed=true]{background:var(--teal-soft);font-weight:600}
 @media (max-width:1180px){#overview{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:860px){.ov-side,.ov-charts{grid-template-columns:minmax(0,1fr)}.ov-charts.one-plan>#monthPerfPanel{grid-column:auto}}
 
+/* Overview: day band and product colours */
+#overview .ov-head{align-items:center}#overview h1{font-size:21px}#overview .ov-head .live-note{font-size:12.5px}
+#overview .day-band{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,2.3fr) repeat(5,minmax(0,1fr));gap:0;margin:0;padding:16px 4px;border-radius:var(--r-panel);background:var(--navy);color:#fff}
+#overview .day-band .card{display:flex;flex-direction:column;justify-content:center;min-width:0;padding:2px 20px;border:0;border-left:1px solid rgba(255,255,255,.16);border-radius:0;background:none;box-shadow:none}
+#overview .day-band .klabel,#overview .day-band .kfoot{font-size:12.5px;color:#c3d0dc}#overview .day-band .kvalue{font-size:27px;line-height:1.2;font-weight:700;font-stretch:92%;color:#fff}
+#overview .day-band .day-hero{order:-1;border-left:0}#overview .day-hero .kvalue{font-size:42px;line-height:1.05}
+.day-track{height:9px;margin:7px 0 5px;border-radius:9px;background:rgba(255,255,255,.18);overflow:hidden}.day-track i{display:block;height:100%;border-radius:9px;background:#00c4cf;transition:width .35s}
+#overview #dayGap[data-state=behind] .kvalue{color:#ffb4a8}#overview #dayGap[data-state=ahead] .kvalue{color:#8be3ac}
+#overview .count-card{border:0;background:var(--product);color:#fff;padding:11px 14px;gap:1px 10px}#overview .count-card span{font-size:13.5px;color:#fff}#overview .count-card b{font-size:23px;color:#fff}#overview .count-card small{font-size:12.5px;color:#fff}
+#overview .count-card:hover{filter:brightness(1.08)}#overview .count-card[aria-pressed=true]{background:var(--product);box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--product)}
+#overview .count-detail .count-row i{background:var(--product)}
+.side-line-product{font-size:12px;color:var(--muted)}#overview .side-line .plan-status-track i{background:var(--product)}
+.product-dot{display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:3px;vertical-align:0}
+.dot.planned{background:#dbe4e9}.dot.actual{background:linear-gradient(90deg,#00799c 50%,#b85c12 50%)}
+#overview .plan-hour-chart-svg{margin-top:10px;overflow:hidden}#overview .plan-hour-chart-card{max-width:none}#overview .plan-hour-chart-list{grid-template-columns:repeat(auto-fit,minmax(min(400px,100%),1fr))}
+.plan-hour-chart-svg svg.plan-chart{display:block;max-width:100%;height:auto;margin:0;font-family:inherit;font-size:12px;fill:#34454f}.plan-chart .soft{fill:#5b6f7c}.plan-chart .now{fill:var(--ink);font-weight:700}.plan-chart .made{fill:var(--ink);font-weight:700;font-size:13px}
+@media (max-width:1180px){#overview .day-band{grid-template-columns:repeat(5,minmax(0,1fr));row-gap:14px}#overview .day-band .day-hero{grid-column:1/-1}#overview .day-band .card:nth-child(1){border-left:0}}
+@media (max-width:860px){#overview .day-band{grid-template-columns:1fr 1fr;padding:14px 0}#overview .day-band .card,#overview .day-band .card:first-child{padding:2px 14px;border-left:0}#overview .ov-head{display:block}#overview .ov-head .live-note{display:block;margin:2px 0 6px}}
+
 /* Overtime, target plan filters, live note */
 .live-note{margin-left:8px;font-size:12px;font-weight:400;color:var(--muted)}.live-note[hidden]{display:none}
 .live-note::before{content:"";display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;background:var(--ok-solid);vertical-align:1px}
