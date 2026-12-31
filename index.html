@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..110,400..800&display=swap">
 <link rel="stylesheet" href="/css/app.css"></head><body>
-<div class="app"><header class="appbar"><img class="appbar-logo" src="/gsons-logo-light.svg" alt="GSONS" width="95" height="40"><nav class="nav" aria-label="Main navigation"><button type="button" class="active" data-page="overview"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg><span>Overview</span></button><button type="button" data-page="plans"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4M8 15l2.5 2.5L16 13"/></svg><span>Plans</span></button><button type="button" data-page="targetPlans"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 19v1"/></svg><span>Targets</span></button><button type="button" data-page="operator"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M4 12h16"/></svg><span>Operator</span></button><button type="button" data-page="reports"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l4 4v16H6zM14 2v5h5M9 12h7M9 16h7"/></svg><span>Reports</span></button><button type="button" data-page="rework"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6"/></svg><span>Rework</span></button></nav><div class="factory-clock" id="sidebarLiveClock" aria-label="Factory time, India"><strong id="sidebarClockTime">--:--:-- --</strong><span id="sidebarClockDate">-- --- ----</span></div><div class="user"></div><span class="visually-hidden" id="crumb">Overview</span></header>
+<div class="app"><header class="appbar"><img class="appbar-logo" src="/gsons-logo-light.svg" alt="GSONS" width="95" height="40"><nav class="nav" aria-label="Main navigation"><button type="button" class="active" data-page="overview"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg><span>Overview</span></button><button type="button" data-page="plans"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4M8 15l2.5 2.5L16 13"/></svg><span>Plans</span></button><button type="button" data-page="targetPlans"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 19v1"/></svg><span>Targets</span></button><button type="button" data-page="operator"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M4 12h16"/></svg><span>Operator</span></button><button type="button" data-page="reports"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l4 4v16H6zM14 2v5h5M9 12h7M9 16h7"/></svg><span>Reports</span></button><button type="button" data-page="rework"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6"/></svg><span>Rework</span></button><button type="button" data-page="dispatch"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h12v11H2zM14 10h4l4 4v3h-8"/><circle cx="6.5" cy="18" r="2"/><circle cx="17.5" cy="18" r="2"/></svg><span>Dispatch</span></button></nav><div class="factory-clock" id="sidebarLiveClock" aria-label="Factory time, India"><strong id="sidebarClockTime">--:--:-- --</strong><span id="sidebarClockDate">-- --- ----</span></div><div class="user"></div><span class="visually-hidden" id="crumb">Overview</span></header>
 <main class="main"><div class="content">
 <section id="overview" class="page"><h1 class="visually-hidden">Overview</h1>
 <div class="ov-main" id="overviewCharts">
@@ -31,7 +31,7 @@
 <div class="panel summary-panel" data-panel="summary"><div class="paneltitle"><div><h3><button class="ov-grip" type="button" aria-label="Move Production summary" title="Drag to move. With the keyboard, use the arrow keys."></button>Production summary</h3><span id="productCountNote"></span></div></div>
 <div id="productCountCards" class="count-cards"></div><div id="productCountDetail" class="count-detail" hidden></div>
 <div id="sideLineCards" class="side-lines"></div></div>
-<div class="panel ov-dispatch" data-panel="dispatch"><div class="paneltitle"><div><h3><button class="ov-grip" type="button" aria-label="Move Dispatch summary" title="Drag to move. With the keyboard, use the arrow keys."></button>Dispatch summary</h3><span>Starts when dispatch scanning is added</span></div></div><div id="dispatchCards" class="dispatch-list"></div></div>
+<div class="panel ov-dispatch" data-panel="dispatch"><div class="paneltitle"><div><h3><button class="ov-grip" type="button" aria-label="Move Dispatch summary" title="Drag to move. With the keyboard, use the arrow keys."></button>Dispatch summary</h3><span id="dispatchNote"></span></div></div><div id="dispatchCards" class="dispatch-list"></div></div>
 </div>
 <div class="ov-reset" id="overviewReset" hidden><button class="btn" type="button" onclick="resetOverviewLayout()">Reset layout</button></div>
 </section>
@@ -84,6 +84,12 @@
 <div class="panel report-register-panel"><div class="paneltitle"><div><h3 id="reportTableTitle">Hourly production report</h3><span id="reportTableSubtitle">Detailed output by hour</span></div><span id="reportTableCount">0 rows</span></div><div class="report-table-scroll"><table id="reportTable"><thead></thead><tbody></tbody></table></div><div id="reportCards" class="report-mobile-cards"></div></div>
 </section>
 
+<section id="dispatch" class="page hidden">
+<div id="dspHome"><div class="pagehead"><div><h1>Dispatch</h1><div class="sub">Load by scan or quantity, and see the finished goods in stock</div></div><div class="filters"><button class="btn" type="button" id="dspCountBtn" hidden>Stock count</button><button class="btn primary" type="button" id="dspNew" hidden>New dispatch</button></div></div>
+<div class="panel" id="dspNotReady" hidden><h3>One step left</h3><p class="sub">Run gscanlt_dispatch_update.sql once in the Supabase SQL Editor, then refresh this page.</p></div>
+<div id="dspReady" class="dsp-ready"><div class="panel"><div class="paneltitle"><div><h3>Finished goods stock</h3><span>Stock count + made since, less units in rework, loading and dispatched</span></div></div><div id="dspStock"><div class="sub">Loading</div></div></div>
+<div class="panel"><div class="paneltitle"><div><h3>Dispatches</h3><span id="dspCount"></span></div></div><div class="filters plan-filters"><input class="input" type="search" id="dspSearch" placeholder="Search customer, invoice, vehicle or serial" aria-label="Search dispatches"><label class="date-pick"><span>From</span><input class="input" type="date" id="dspFrom"></label><label class="date-pick"><span>To</span><input class="input" type="date" id="dspTo"></label><button class="btn" type="button" id="dspClear">Clear</button></div><div id="dspList"></div></div></div></div>
+<div id="dspEditor" hidden></div><datalist id="dspCustomers"></datalist></section>
 <section id="rework" class="page hidden"><div class="pagehead rework-pagehead"><div><h1>Rework</h1><div class="sub">Mark rejected units, record repairs and close them out</div></div><button class="btn" id="reworkSettingsBtn" type="button" onclick="openReworkSettings()" hidden>Rework settings</button></div>
 <div class="cards" id="reworkKpis"></div>
 <div class="panel rework-entry-panel" id="reworkEntryPanel"><div class="paneltitle"><div><h3>Mark rejected units</h3><span class="sub">Fill in every hour, with 0 if there was no rework. When all hours are saved, the rework entry of the plan is closed. Actual production does not change.</span></div></div><div class="rework-primary-filters"><div class="rework-filter-field"><label for="reworkEntryPlan">Production plan</label><select class="select" id="reworkEntryPlan" onchange="renderReworkEntry()"><option value="">Select a production plan</option></select></div><div class="rework-filter-field rework-entry-save"><button class="btn" type="button" id="reworkFillZero" onclick="fillReworkZero()" hidden>Fill empty hours with 0</button><button class="btn primary" type="button" id="reworkEntrySave" onclick="saveStandaloneRework()">Save rework hours</button></div></div><div id="reworkEntryHours" class="report-table-scroll"><div class="sub">Select a production plan to see its hours.</div></div></div><div class="panel rework-filter-panel">
@@ -417,7 +423,8 @@ function pmRenderPage(page){
   if(page==='reports')renderReports();
   if(page==='operator')renderOperator();
   if(page==='rework'){renderRework();renderReworkEntry();}
-  if(page==='overview')renderOverviewChart();
+  if(page==='overview'){renderOverviewChart();window.pmOverviewStock?.();}
+  if(page==='dispatch')window.pmLoadDispatch?.();
 }
 function pmCurrentPage(){return document.querySelector('.page:not(.hidden)')?.id||'';}
 function showPage(page){
@@ -428,7 +435,7 @@ function showPage(page){
   if(!target)return;
   target.classList.remove('hidden');
   document.querySelectorAll('.nav button').forEach(function(b){b.classList.toggle('active',b.dataset.page===page);});
-  var labels={overview:'Overview',plans:'Production Plans',targetPlans:'Target Plans',operator:'Operator Workspace',reports:'Production Reports',rework:'Rework Workspace'};
+  var labels={overview:'Overview',plans:'Production Plans',targetPlans:'Target Plans',operator:'Operator Workspace',reports:'Production Reports',rework:'Rework Workspace',dispatch:'Dispatch'};
   var crumb=document.getElementById('crumb');if(crumb)crumb.textContent=labels[page]||page;
   pmRenderPage(page);
   window.pmFreshen?.();
@@ -945,7 +952,7 @@ function pmSignal(kind){
 window.pmTellScreens=function(kind){if(pmLiveJoined)pmLiveChannel.send({type:'broadcast',event:'change',payload:{kind:kind}});};
 window.pmStartLive=function(client){
   if(window.pmLiveStarted)return;window.pmLiveStarted=true;pmLastFull=Date.now();pmShowLive(true);
-  try{pmLiveChannel=client.channel('pm-live').on('broadcast',{event:'change'},function(message){pmSignal(message&&message.payload&&message.payload.kind==='scan'?'scan':'data');}).subscribe(function(status){pmLiveJoined=status==='SUBSCRIBED';});}catch(error){console.warn('Live signals are unavailable, checking every 10 seconds instead');}
+  try{pmLiveChannel=client.channel('pm-live').on('broadcast',{event:'change'},function(message){if(message&&message.payload&&message.payload.kind==='dispatch'){window.pmDispatchChanged?.();return;}pmSignal(message&&message.payload&&message.payload.kind==='scan'?'scan':'data');}).subscribe(function(status){pmLiveJoined=status==='SUBSCRIBED';});}catch(error){console.warn('Live signals are unavailable, checking every 10 seconds instead');}
   setInterval(function(){if(['overview','plans'].includes(pmCurrentPage()))pmReadLive(Date.now()-pmLastFull>60000?'data':'scan');},10000);
   document.addEventListener('visibilitychange',function(){if(!document.hidden)pmReadLive('data');});
 };
@@ -1938,7 +1945,7 @@ function renderProductCounts(){
     return '<button type="button" class="count-card" data-count-level="product" data-count-key="'+escapeHtml(g.key)+'" aria-pressed="'+(g.key===countDrill.product)+'" style="--product:'+productColor(g.name)+'"><span>'+escapeHtml(g.name)+'</span><b>'+countText(g.actual)+'</b><small>'+(now?'+'+countText(now)+' today':'None today')+'</small></button>';
   }).join('');
   detail.style.setProperty('--product',countDrill.product?productColor(countDrill.product):'');
-  var dispatch=document.getElementById('dispatchCards');if(dispatch)dispatch.innerHTML=products.map(function(g){return '<div><i class="product-dot" style="background:'+productColor(g.name)+'"></i>'+escapeHtml(g.name)+'<b>–</b></div>';}).join('');
+  window.renderDispatchSummary?.();
   detail.hidden=!countDrill.product;if(!countDrill.product){detail.innerHTML='';return;}
   var inProduct=made.filter(function(p){return productKey(p)===countDrill.product;});
   var brands=countGroups(inProduct,brandKey,function(p){return p.brand||'No brand';}).sort(function(a,b){return b.actual-a.actual||a.name.localeCompare(b.name);});
@@ -2382,7 +2389,8 @@ initializeTodayDateFilters();syncAll();requestAnimationFrame(()=>{renderOverview
     {id:'targetPlans',label:'Target Plans'},
     {id:'operator',label:'Operator'},
     {id:'reports',label:'Reports'},
-    {id:'rework',label:'Rework'}
+    {id:'rework',label:'Rework'},
+    {id:'dispatch',label:'Dispatch'}
   ];
 
   const root=document.createElement('div');
@@ -2461,7 +2469,7 @@ initializeTodayDateFilters();syncAll();requestAnimationFrame(()=>{renderOverview
   // Every successful save tells the other open screens to refresh.
   const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{global:{fetch:async function(url,options){
     const response=await fetch(url,options),path=String(url&&url.url||url),method=String(options&&options.method||'GET').toUpperCase();
-    if(response.ok&&method!=='GET'&&method!=='HEAD'&&path.includes('/rest/v1/')&&!/\/rpc\/(pm_live_counts|pm_target_plan_counts)/.test(path))window.pmTellScreens?.(/\/rpc\/pm_scan/.test(path)?'scan':'data');
+    if(response.ok&&method!=='GET'&&method!=='HEAD'&&path.includes('/rest/v1/')&&!/\/rpc\/(pm_live_counts|pm_target_plan_counts|pm_fg_stock|pm_dispatch_list|pm_dispatch_detail)/.test(path))window.pmTellScreens?.(/\/rpc\/pm_([a-z]+_)?(dispatch|fg_count)/.test(path)?'dispatch':/\/rpc\/pm_scan/.test(path)?'scan':'data');
     return response;
   }}});
   window.pmSupabaseAuthClient=sb;
@@ -4168,6 +4176,138 @@ window.pmLoadReworkLookups=pmLoadReworkLookups;
   new MutationObserver(function(list){list.forEach(function(m){if(m.addedNodes.length)collect(m.target);});}).observe(document.body,{childList:true,subtree:true});
   collect(document.body);
   if(window.matchMedia('(min-width:861px)').matches)document.querySelectorAll('.overview-filter-details').forEach(function(d){d.open=true;});
+})();
+</script>
+<script>
+// ---- Dispatch: finished goods stock, loading by scan or typed quantity, finished dispatches ----
+(function(){
+ const $=id=>document.getElementById(id),esc=escapeHtml,n=countText,db=()=>pmRequireDb();
+ const FIELDS=[['customer','Customer',true],['destination','Destination'],['invoice_no','Invoice or challan number',true],['vehicle_no','Vehicle number'],['driver_name','Driver name'],['transporter','Transporter'],['lr_no','LR number'],['remarks','Remarks']];
+ let stock=null,list=[],current=null,missing=false,stockAt=0,queue=[],busy=false,saving=Promise.resolve();
+ const call=async(name,args)=>{const r=await db().rpc(name,args||{});if(r.error){if(pmMissingFunction(r.error)){missing=true;throw new Error('The dispatch update is not installed in the database yet.');}throw r.error;}missing=false;return r.data;};
+ const time=(v,o)=>new Intl.DateTimeFormat('en-IN',Object.assign({timeZone:'Asia/Kolkata',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hour12:true},o||{})).format(new Date(v));
+ const model=x=>'<span class="dsp-model"><i class="product-dot" style="background:'+productColor(x.product)+'"></i><span><b>'+esc(x.product)+'</b><small>'+esc([x.brand,x.model].filter(Boolean).join(' '))+'</small></span></span>';
+ const badge=s=>'<span class="pill '+(s==='open'?'dsp-open':s==='completed'?'published':'draft')+'">'+(s==='open'?'Loading':s==='completed'?'Dispatched':'Cancelled')+'</span>';
+ const canCount=()=>window.pmIsSuperAdmin||window.pmCurrentRole==='admin';
+ const total=d=>(d.items||d.lines||[]).reduce((a,x)=>a+Number(x.qty),0);
+
+ async function loadStock(){stock=await call('pm_fg_stock')||[];stockAt=Date.now();window.pmFgStock=stock;}
+ async function loadList(){list=await call('pm_dispatch_list',{p_from:$('dspFrom').value||null,p_to:$('dspTo').value||null,p_search:$('dspSearch').value.trim()||null})||[];}
+ function renderStock(){
+  const host=$('dspStock');if(!stock)return;
+  host.innerHTML=stock.length?'<table class="dsp-table"><thead><tr><th>Product</th><th>Stock count</th><th>Made since</th><th>In rework</th><th>Loading</th><th>Dispatched</th><th>In stock</th></tr></thead><tbody>'+stock.map(x=>{
+   const counted=x.counted_qty!=null;
+   return '<tr><td>'+model(x)+'</td><td data-label="Stock count">'+(counted?n(x.counted_qty)+'<small>'+esc(time(x.counted_at))+'</small>':'<span class="note-warn">Not counted yet</span>')+'</td><td data-label="Made since">'+(counted?n(x.made):'–')+'</td><td data-label="In rework">'+(counted?n(x.rework):'–')+'</td><td data-label="Loading">'+n(x.loading)+'</td><td data-label="Dispatched">'+n(x.dispatched)+'</td><td data-label="In stock"><strong class="'+(counted&&x.in_stock<0?'low':'')+'">'+(counted?n(x.in_stock):'–')+'</strong>'+(counted&&x.in_stock<0?'<small class="note-warn">Count again</small>':'')+'</td></tr>';
+  }).join('')+'</tbody></table>':'<div class="chart-empty">Stock appears here after the first production plan.</div>';
+ }
+ function renderList(){
+  $('dspCount').textContent=list.length?list.length+(list.length===1?' dispatch, ':' dispatches, ')+n(list.filter(d=>d.status==='completed').reduce((a,d)=>a+total(d),0))+' units dispatched':'';
+  $('dspCustomers').innerHTML=[...new Set(list.map(d=>d.customer).filter(Boolean))].map(x=>'<option value="'+esc(x)+'">').join('');
+  $('dspList').innerHTML=list.length?'<table class="dsp-table"><thead><tr><th>Dispatch</th><th>Customer</th><th>Invoice</th><th>Vehicle</th><th>Products</th><th>Units</th><th></th></tr></thead><tbody>'+list.map(d=>
+   '<tr class="'+d.status+'"><td><span class="dsp-no"><b>'+esc(d.dispatch_no)+'</b> '+badge(d.status)+'</span><small>'+esc(time(d.completed_at||d.created_at))+(d.created_name?', '+esc(d.created_name):'')+'</small></td><td data-label="Customer">'+esc(d.customer||'–')+(d.destination?'<small>'+esc(d.destination)+'</small>':'')+'</td><td data-label="Invoice">'+esc(d.invoice_no||'–')+'</td><td data-label="Vehicle">'+esc(d.vehicle_no||'–')+'</td><td data-label="Products">'+(d.lines.map(x=>esc([x.brand,x.product,x.model].filter(Boolean).join(' '))+(d.lines.length>1?' <b>'+n(x.qty)+'</b>':'')).join('<br>')||'–')+'</td><td data-label="Units"><strong>'+n(total(d))+'</strong></td><td><button class="btn'+(d.status==='open'?' primary':'')+'" type="button" data-dsp-open="'+esc(d.id)+'">'+(d.status==='open'?'Continue':'View')+'</button></td></tr>').join('')+'</tbody></table>'
+   :'<div class="chart-empty">'+($('dspSearch').value.trim()?'Nothing matches this search.':'No dispatch in these dates.')+'</div>';
+ }
+ // One dispatch: load on the left, details and what is on the vehicle on the right.
+ function grouped(){const m=new Map();current.items.forEach(x=>{const k=[x.brand,x.product,x.model].join('|'),g=m.get(k)||Object.assign({},x,{qty:0});g.qty+=Number(x.qty);m.set(k,g);});return [...m.values()];}
+ function renderLoaded(){
+  const open=current.status==='open';$('dspTotal').textContent=n(total(current));
+  $('dspGroups').innerHTML=grouped().map(x=>'<div>'+model(x)+'<strong>'+n(x.qty)+'</strong></div>').join('')||'<div class="sub">Nothing is loaded yet.</div>';
+  $('dspItems').innerHTML=current.items.map(x=>{
+   const range=x.labels.length>1?x.labels[0]+' to '+x.labels[x.labels.length-1]:'';
+   return '<li><span><b>'+esc(x.kind==='typed'?'Typed quantity':x.label)+'</b><small>'+esc(x.kind==='carton'?'Carton, '+range:[x.brand,x.product,x.model].filter(Boolean).join(' '))+'</small></span><em>'+n(x.qty)+'</em><time>'+esc(time(x.at,{day:undefined,month:undefined}))+'</time>'+(open?'<button type="button" class="dsp-x" data-dsp-remove="'+esc(x.id)+'" aria-label="Remove '+esc(x.kind==='typed'?n(x.qty)+' typed units':x.label)+'">×</button>':'')+'</li>';
+  }).join('');
+  $('dspItemsHead').hidden=!current.items.length;const finish=$('dspFinish');if(finish)finish.disabled=!current.items.length;
+ }
+ function qtyOptions(){const s=$('dspQtyModel');if(!s||!stock)return;const was=s.value;s.innerHTML='<option value="">Select product</option>'+stock.map((x,i)=>'<option value="'+[x.brand_id,x.product_id,x.model_id].join('|')+'"'+(x.counted_qty==null?' disabled':'')+'>'+esc([x.brand,x.product,x.model].filter(Boolean).join(' '))+(x.counted_qty==null?' (count stock first)':' ('+n(x.in_stock)+' in stock)')+'</option>').join('');s.value=was;}
+ function renderEditor(){
+  const d=current,open=d.status==='open',field=([k,label,must])=>'<label class="field"><span>'+label+(must?' *':'')+'</span><input class="input" data-dsp-field="'+k+'" value="'+esc(d[k]||'')+'" autocomplete="off"'+(k==='customer'?' list="dspCustomers"':'')+(open?'':' readonly')+'></label>';
+  $('dspEditor').innerHTML='<div class="pagehead"><div><button class="btn dsp-back" type="button" data-dsp-back>Back</button><h1>'+esc(d.dispatch_no)+' '+badge(d.status)+'</h1><div class="sub">'+esc(d.status==='completed'?'Dispatched '+time(d.completed_at)+(d.completed_name?' by '+d.completed_name:''):d.status==='cancelled'?'Cancelled '+time(d.cancelled_at)+'. Reason: '+(d.cancel_reason||'–'):'Started '+time(d.created_at)+(d.created_name?' by '+d.created_name:''))+'</div></div><div class="filters">'+
+   (d.status==='completed'&&window.pmIsSuperAdmin?'<button class="btn" type="button" data-dsp-reopen>Correct</button>':'')+(open||(d.status==='completed'&&window.pmIsSuperAdmin)?'<button class="btn danger" type="button" data-dsp-cancel>Cancel dispatch</button>':'')+(d.status!=='cancelled'?'<button class="btn" type="button" data-dsp-print>Print</button>':'')+(open?'<button class="btn primary" type="button" id="dspFinish" data-dsp-finish>Finish dispatch</button>':'')+'</div></div>'+
+   '<div class="dsp-grid'+(open?'':' closed')+'">'+(open?'<div class="dsp-load"><div class="dsp-scan" id="dspScan" data-state="ready"><h2>Scan master carton or product QR</h2><input class="input" id="dspScanInput" placeholder="Ready to scan" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Scan QR"><p id="dspScanText" role="status">Waiting for the first scan</p></div>'+
+   '<div class="panel dsp-typed"><h3>No QR on the product?</h3><div class="sub">Type the quantity of older stock.</div><div class="dsp-typed-row"><select class="select" id="dspQtyModel" aria-label="Product"></select><input class="input" id="dspQty" type="number" min="1" step="1" inputmode="numeric" placeholder="Quantity" aria-label="Quantity"><button class="btn" type="button" data-dsp-add>Add</button></div></div></div>':'')+
+   '<div class="dsp-side"><div class="panel"><div class="dsp-loaded-head"><h3>'+(open?'Loaded':'Units')+'</h3><strong id="dspTotal">0</strong></div><div id="dspGroups" class="dsp-groups"></div><div id="dspItemsHead" class="sub" hidden>'+(open?'Latest first. Remove a line if it was loaded by mistake.':'All lines')+'</div><ul id="dspItems" class="dsp-items"></ul></div></div>'+
+   '<div class="panel dsp-details"><h3>Dispatch details</h3><div class="dsp-fields">'+FIELDS.map(field).join('')+'</div>'+(open?'<div class="sub" id="dspSaved">Saved automatically. Fields with * are needed to finish.</div>':'')+'</div></div>';
+  renderLoaded();qtyOptions();if(open)$('dspScanInput').focus({preventScroll:true});
+ }
+ function show(editor){$('dspHome').hidden=editor;$('dspEditor').hidden=!editor;if(!editor){current=null;$('dspEditor').innerHTML='';}}
+ async function openDispatch(id){try{current=await call('pm_dispatch_detail',{p_id:id});if(!current)throw new Error('This dispatch no longer exists');show(true);renderEditor();window.scrollTo(0,0);if(!stock)await loadStock();qtyOptions();}catch(e){toast(e.message,'bad');}}
+ async function refreshCurrent(){const id=current&&current.id;if(!id)return;const d=await call('pm_dispatch_detail',{p_id:id});if(!current||current.id!==id)return;if(!d||d.status!==current.status){if(d){current=d;renderEditor();}else{show(false);window.pmLoadDispatch();}return;}current.items=d.items;renderLoaded();}
+ const after=()=>Promise.all([refreshCurrent(),loadStock()]).then(qtyOptions);
+
+ window.pmLoadDispatch=async function(){
+  if(current)return after().catch(e=>console.warn(e));
+  try{await Promise.all([loadStock(),loadList()]);$('dspNotReady').hidden=true;$('dspReady').hidden=false;$('dspNew').hidden=false;$('dspCountBtn').hidden=!canCount();renderStock();renderList();}
+  catch(e){if(missing){$('dspNotReady').hidden=false;$('dspReady').hidden=true;$('dspNew').hidden=true;$('dspCountBtn').hidden=true;}else toast('Could not load dispatch: '+e.message,'bad');}
+ };
+ // The Overview shows stock too. Read at most once in 20 seconds unless something changed.
+ window.pmOverviewStock=async function(force){if(missing&&!force||!window.pmAppAuthorized||(!force&&Date.now()-stockAt<20000))return;stockAt=Date.now();try{await loadStock();window.renderDispatchSummary();}catch(e){if(!missing)console.warn('Stock not loaded',e);}};
+ window.pmDispatchChanged=function(){const page=pmCurrentPage();if(page==='dispatch'){if(!busy)window.pmLoadDispatch();}else if(page==='overview')window.pmOverviewStock(true);};
+ window.renderDispatchSummary=function(){
+  const host=$('dispatchCards'),note=$('dispatchNote');if(!host)return;
+  if(!window.pmFgStock||!window.pmFgStock.length){note.textContent='Stock appears after dispatch is set up';host.innerHTML='';return;}
+  const by=new Map();window.pmFgStock.forEach(x=>{const k=countKey(x.product),g=by.get(k)||{name:x.product,stock:0,today:0,missing:0};if(x.counted_qty==null)g.missing++;else g.stock+=Number(x.in_stock);g.today+=Number(x.dispatched_today);by.set(k,g);});
+  const rows=[...by.values()],left=rows.reduce((a,g)=>a+g.missing,0);note.textContent=left?'Stock count missing for '+left+(left===1?' model':' models'):'Finished goods now';
+  host.innerHTML='<div class="dispatch-head"><span></span><b>In stock</b><b>Sent today</b></div>'+rows.map(g=>'<div><span><i class="product-dot" style="background:'+productColor(g.name)+'"></i>'+esc(g.name)+'</span><b>'+(g.stock||!g.missing?n(g.stock):'–')+'</b><b>'+n(g.today)+'</b></div>').join('');
+ };
+
+ // ---- Scanning. Scans are queued, so a quick second scan is never lost.
+ function scanState(state,text){const z=$('dspScan');if(!z)return;z.dataset.state=state;$('dspScanText').textContent=text;}
+ async function submitScan(){
+  const input=$('dspScanInput'),raw=input.value.trim();input.value='';input.focus();if(!raw||!current)return;
+  const gm=raw.includes('/')?pmReadLabel(raw):raw,codes=new Set([gm]);
+  if(!raw.includes('/')){raw.split(/[^A-Za-z0-9-]+/).map(x=>x.trim()).filter(x=>x.length>=5).forEach(x=>codes.add(x));if(/^(SN|P-|M-)?\s*\d+(-\d+)?$/i.test(raw))codes.add('SN'+raw.replace(/^(SN|P-|M-)\s*/i,''));}
+  queue.push({id:current.id,codes:[...codes],name:raw.includes('/')?pmSn(gm):raw});if(busy)return;busy=true;
+  try{while(queue.length){const s=queue.shift();scanState('checking','Checking '+s.name);
+   try{const r=await call('pm_dispatch_scan',{p_id:s.id,p_codes:s.codes});scanState('good',r.label+' loaded, '+n(r.qty)+(r.qty===1?' unit':' units')+(r.kind==='carton'&&r.qty<r.inside?'. '+(r.inside-r.qty)+' of this carton left earlier.':''));if(!queue.length)await refreshCurrent();}
+   catch(e){scanState('bad',s.name+': '+e.message);if(!queue.length)await refreshCurrent().catch(()=>{});}
+  }}finally{busy=false;$('dspScanInput')?.focus({preventScroll:true});loadStock().then(qtyOptions).catch(()=>{});}
+ }
+ function saveDetails(){
+  if(!current||current.status!=='open')return saving;const id=current.id,values={};document.querySelectorAll('#dspEditor [data-dsp-field]').forEach(x=>{values[x.dataset.dspField]=x.value.trim();});
+  if(FIELDS.every(([k])=>(current[k]||'')===values[k]))return saving;Object.assign(current,values);const note=$('dspSaved');if(note)note.textContent='Saving';
+  return saving=saving.catch(()=>{}).then(()=>call('pm_update_dispatch',{p_id:id,p_details:values})).then(()=>{if($('dspSaved'))$('dspSaved').textContent='Saved. Fields with * are needed to finish.';},e=>{if(current&&current.id===id)Object.assign(current,Object.fromEntries(FIELDS.map(([k])=>[k,null])));if($('dspSaved'))$('dspSaved').textContent='Not saved: '+e.message;throw e;});
+ }
+ async function back(){try{await saveDetails();const d=current;if(d&&d.status==='open'&&!d.items.length&&FIELDS.every(([k])=>!d[k]))await call('pm_cancel_dispatch',{p_id:d.id,p_reason:''});show(false);await window.pmLoadDispatch();}catch(e){toast(e.message,'bad');}}
+ async function finish(){
+  const need=FIELDS.find(([k,,must])=>must&&!document.querySelector('[data-dsp-field='+k+']').value.trim());
+  if(need){const el=document.querySelector('[data-dsp-field='+need[0]+']');el.setAttribute('aria-invalid','true');el.focus();return toast('Enter the '+need[1].toLowerCase()+' first','bad');}
+  try{await saveDetails();if(!await pmConfirm('Finish this dispatch?',n(total(current))+' units to '+current.customer+'. They leave the stock, and only the Super Admin can correct it afterwards.','Finish dispatch'))return;
+   await call('pm_finish_dispatch',{p_id:current.id});toast('Dispatch finished.');await openDispatch(current.id);await loadStock();}catch(e){toast(e.message,'bad');}
+ }
+ function countWindow(){
+  const modal=$('modal');modal.innerHTML='<div class="modal modal-wide dsp-count"><div class="paneltitle"><h2>Stock count</h2></div><p class="sub">Count the finished goods in the warehouse and enter the quantity per model. From now on, production adds to it and dispatch takes from it. Do not count units waiting in rework. Leave a model empty if you have not counted it.</p><div class="report-table-scroll"><table><thead><tr><th>Product</th><th>Stock in the app</th><th>Counted quantity</th></tr></thead><tbody>'+stock.map((x,i)=>'<tr><td data-label="">'+model(x)+'</td><td data-label="Stock in the app">'+(x.counted_qty==null?'–':n(x.in_stock))+'</td><td data-label="Counted quantity"><input class="input" data-dsp-counted="'+i+'" type="number" min="0" step="1" inputmode="numeric" aria-label="Counted quantity, '+esc([x.brand,x.product,x.model].join(' '))+'"></td></tr>').join('')+'</tbody></table></div><div class="modalactions"><button class="btn" type="button" onclick="closePlanModal()">Cancel</button><button class="btn primary" type="button" data-dsp-save-count>Save count</button></div></div>';modal.classList.remove('hidden');
+ }
+ async function saveCount(button){
+  const rows=[];for(const el of document.querySelectorAll('[data-dsp-counted]')){if(el.value===''&&!el.validity.badInput)continue;const q=Number(el.value);if(el.value===''||!Number.isInteger(q)||q<0){el.focus();return toast('Enter a whole number, 0 or more','bad');}const x=stock[el.dataset.dspCounted];rows.push({brand_id:x.brand_id,product_id:x.product_id,model_id:x.model_id,qty:q});}
+  if(!rows.length)return toast('Enter at least one quantity','bad');
+  if(!await pmConfirm('Save the stock count?',rows.length+(rows.length===1?' model starts':' models start')+' again from the counted quantity.','Save count'))return;
+  button.disabled=true;try{await call('pm_set_fg_count',{p_counts:rows});closePlanModal();await window.pmLoadDispatch();toast('Stock count saved.');}catch(e){button.disabled=false;toast(e.message,'bad');}
+ }
+ function printDispatch(){
+  const d=current,frame=document.createElement('iframe');frame.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';document.body.appendChild(frame);
+  const row=(a,b)=>b?'<tr><th>'+a+'</th><td>'+esc(b)+'</td></tr>':'',doc=frame.contentDocument;
+  doc.open();doc.write('<!DOCTYPE html><title>'+esc(d.dispatch_no)+'</title><style>@page{size:A4;margin:14mm}body{font:12px Arial,sans-serif;color:#111}h1{font-size:20px;margin:0 0 2px}p{margin:0 0 14px;color:#444}table{width:100%;border-collapse:collapse;margin:0 0 16px}th,td{padding:6px 8px;border:1px solid #999;text-align:left;vertical-align:top}.d th{width:170px;background:#f2f2f2}.r{text-align:right}tfoot td{font-weight:bold}.s{font-size:10.5px;line-height:1.55}.g{display:flex;justify-content:space-between;margin-top:46px}.g span{width:30%;border-top:1px solid #333;padding-top:5px;text-align:center}</style><h1>Dispatch '+esc(d.dispatch_no)+'</h1><p>'+(d.status==='completed'?'Dispatched '+esc(time(d.completed_at,{year:'numeric'})):'Loading, not finished')+'</p><table class="d">'+FIELDS.map(([k,l])=>row(l,d[k])).join('')+'</table><table><thead><tr><th>Brand</th><th>Product</th><th>Model</th><th class="r">Units</th></tr></thead><tbody>'+grouped().map(x=>'<tr><td>'+esc(x.brand)+'</td><td>'+esc(x.product)+'</td><td>'+esc(x.model)+'</td><td class="r">'+n(x.qty)+'</td></tr>').join('')+'</tbody><tfoot><tr><td colspan="3">Total</td><td class="r">'+n(total(d))+'</td></tr></tfoot></table>'+(d.items.some(x=>x.labels.length)?'<b>Serial numbers</b><div class="s">'+esc(d.items.slice().reverse().flatMap(x=>x.labels).join(', '))+'</div>':'')+'<div class="g"><span>Loaded by</span><span>Checked by</span><span>Driver</span></div>');doc.close();
+  setTimeout(()=>{frame.contentWindow.focus();frame.contentWindow.print();setTimeout(()=>frame.remove(),60000);},150);
+ }
+ document.addEventListener('click',async e=>{
+  const on=s=>e.target.closest(s);let b;
+  if(b=on('[data-dsp-open]'))return openDispatch(b.dataset.dspOpen);
+  if(on('[data-dsp-back]'))return back();
+  if(on('[data-dsp-finish]'))return finish();
+  if(on('[data-dsp-print]'))return printDispatch();
+  if(b=on('[data-dsp-save-count]'))return saveCount(b);
+  if(b=on('[data-dsp-remove]')){const x=current.items.find(i=>i.id===b.dataset.dspRemove);if(!x||!await pmConfirm('Remove this line?',(x.kind==='typed'?'Typed quantity':x.label)+', '+n(x.qty)+(Number(x.qty)===1?' unit':' units')+', goes back to stock.','Remove',true))return;try{await call('pm_dispatch_remove_item',{p_item:x.id});await after();}catch(err){toast(err.message,'bad');}return;}
+  if(b=on('[data-dsp-add]')){const key=$('dspQtyModel').value.split('|'),q=Number($('dspQty').value);if(key.length<3)return toast('Select a product','bad');if(!Number.isInteger(q)||q<1)return toast('Enter a quantity of 1 or more','bad');b.disabled=true;try{await call('pm_dispatch_add_qty',{p_id:current.id,p_brand:key[0],p_product:key[1],p_model:key[2],p_qty:q});$('dspQty').value='';await after();$('dspScanInput')?.focus({preventScroll:true});toast(n(q)+' units added.');}catch(err){toast(err.message,'bad');}finally{b.disabled=false;}return;}
+  if(on('[data-dsp-cancel]')){const d=current;if(d.status==='open'&&!d.items.length&&FIELDS.every(([k])=>!d[k]))return back();const why=await pmPrompt('Why is this dispatch cancelled?','Cancel dispatch');if(why==null)return;if(!why.trim())return toast('Enter the reason for cancelling','bad');try{await saveDetails().catch(()=>{});await call('pm_cancel_dispatch',{p_id:d.id,p_reason:why});show(false);await window.pmLoadDispatch();toast('Dispatch cancelled. The units are back in stock.');}catch(err){toast(err.message,'bad');}return;}
+  if(on('[data-dsp-reopen]')){if(!await pmConfirm('Correct this dispatch?','It opens again for changes. Finish it once more when it is right.','Open again'))return;try{await call('pm_reopen_dispatch',{p_id:current.id});await openDispatch(current.id);}catch(err){toast(err.message,'bad');}}
+ });
+ document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id==='dspScanInput'){e.preventDefault();submitScan();}else if(e.target.id==='dspQty'){e.preventDefault();document.querySelector('[data-dsp-add]').click();}else if(e.target.id==='dspSearch'){e.preventDefault();window.pmLoadDispatch();}});
+ document.addEventListener('change',e=>{if(e.target.matches('[data-dsp-field]')){e.target.removeAttribute('aria-invalid');saveDetails().catch(()=>{});}if(e.target.matches('#dspFrom,#dspTo'))window.pmLoadDispatch();});
+ let typing;$('dspSearch').addEventListener('input',()=>{clearTimeout(typing);typing=setTimeout(()=>window.pmLoadDispatch(),350);});
+ $('dspNew').addEventListener('click',async function(){this.disabled=true;try{await openDispatch(await call('pm_create_dispatch'));}catch(e){toast(e.message,'bad');}finally{this.disabled=false;}});
+ $('dspCountBtn').addEventListener('click',()=>{if(stock&&stock.length)countWindow();else toast('There is no production plan yet','bad');});
+ $('dspClear').addEventListener('click',()=>{$('dspFrom').value=todayLocalDate().slice(0,8)+'01';$('dspTo').value='';$('dspSearch').value='';window.pmLoadDispatch();});
+ $('dspFrom').value=todayLocalDate().slice(0,8)+'01';
 })();
 </script>
 </body></html>
