@@ -214,6 +214,32 @@ button.count-row[aria-pressed=true]{background:var(--teal-soft);font-weight:600}
 .plan-hour-chart-svg svg{min-width:0}
 .plan-hour-chart-list.single{gap:4px}.plan-hour-chart-list.single .plan-hour-chart-svg svg{max-width:760px;margin:10px auto 0}
 
+/* Overview layout: the day on the left, summaries on the right */
+#overview{display:grid;grid-template-columns:minmax(0,1fr) 316px;align-items:start}#overview.hidden{display:none}#overview>.pagehead{grid-column:1/-1}
+.ov-main,.ov-side{display:grid;gap:12px;min-width:0}
+.ov-charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.ov-charts>.overview-chart-panel{grid-column:1/-1}
+.ov-charts.one-plan>.overview-chart-panel{grid-column:auto}.ov-charts.one-plan>#monthPerfPanel{grid-column:1/-1}
+#overview .one-plan .plan-hour-chart-card{max-width:none;padding:0;border:0}#overview .one-plan .plan-hour-chart-list{grid-template-columns:1fr}
+#overview .plan-status-card{grid-template-columns:minmax(180px,230px) minmax(0,1fr);grid-template-areas:"head strip" "prod strip" "meta strip"}
+#overview .hour-strip{grid-auto-columns:minmax(0,1fr)}#overview .hour-strip b{height:38px;font-size:16px}
+#overview .count-cards{grid-template-columns:1fr;gap:6px}#overview .count-card{grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:0 10px;padding:8px 12px}
+#overview .count-card span{font-size:13px;font-weight:600}#overview .count-card b{grid-column:2}#overview .count-card small{grid-column:1/-1}
+#overview .count-detail{grid-template-columns:1fr}#overview .count-column{padding:10px 0 2px}#overview .count-column+.count-column{border-left:0;border-top:1px solid var(--line)}#overview .count-rows{max-height:190px}
+.side-title{margin:16px 0 8px;font-size:13px;font-weight:600}.side-title span{font-weight:400;color:var(--muted)}
+.side-lines{display:grid;gap:8px}
+.side-line{display:grid;gap:5px;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface);text-align:left;cursor:pointer}.side-line:hover{border-color:var(--teal)}
+.side-line-head,.side-line-count,.side-line-foot{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.side-line-head strong{font-size:13px;min-width:0}
+.side-line-head em{font-style:normal}#overview .side-line .plan-status-pill{min-height:19px;padding:0 8px;font-size:11px}
+.side-line-count{justify-content:flex-start;align-items:baseline;gap:5px;font-size:12.5px;color:var(--muted)}.side-line-count b{font-size:19px;color:var(--ink);font-stretch:94%}.side-line-count i{margin-left:auto;font-style:normal;font-weight:700;color:var(--ink)}
+.side-line-foot{font-size:11.5px;color:var(--muted)}#overview .side-line .plan-status-track{display:block;margin:0;height:6px}
+.dispatch-panel{background:#f3f7f9;border:1px dashed var(--line-strong)}.dispatch-soon{display:grid;gap:0;margin:0}.dispatch-soon div{display:flex;justify-content:space-between;padding:7px 0;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}.dispatch-soon dd{margin:0}
+.seg{display:inline-flex;padding:2px;border-radius:8px;background:#e6edf1}.seg button{min-height:27px;padding:0 12px;border:0;border-radius:6px;background:none;font-size:12.5px;font-weight:600;color:#34454f;cursor:pointer}.seg button[aria-pressed=true]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(16,36,61,.18)}
+.perf-chart .legend{margin:0 0 4px}.perf-plot{position:relative;overflow:hidden;touch-action:pan-y}.perf-plot svg{display:block;font-family:inherit;font-size:11px;fill:#5b6f7c}.perf-plot .perf-last{font-size:13px;font-weight:700;fill:var(--ink)}
+.perf-key{display:inline-block;width:14px;height:0;border-top:3px solid currentColor;border-radius:2px;vertical-align:middle}.perf-key.dash{border-top:2px dotted currentColor;border-radius:0}
+.perf-tip{position:absolute;top:4px;display:grid;gap:2px;padding:7px 10px;border-radius:8px;background:var(--navy);color:#fff;font-size:12px;white-space:nowrap;pointer-events:none}.perf-tip[hidden]{display:none}.perf-tip .perf-key{margin-right:6px}
+@media (max-width:1180px){#overview{grid-template-columns:minmax(0,1fr)}.ov-side{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:start}}
+@media (max-width:860px){.ov-side,.ov-charts{grid-template-columns:minmax(0,1fr)}.ov-charts.one-plan>#monthPerfPanel{grid-column:auto}}
+
 /* Overtime, target plan filters, live note */
 .live-note{margin-left:8px;font-size:12px;font-weight:400;color:var(--muted)}.live-note[hidden]{display:none}
 .live-note::before{content:"";display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;background:var(--ok-solid);vertical-align:1px}
@@ -432,7 +458,6 @@ dialog.sheet-ask{width:min(560px,calc(100vw - 24px));max-width:none}.sheet-file{
 @media(max-width:1380px){.user>div:not(.avatar){display:none}.appbar{gap:14px;padding:0 18px}.nav button{padding:0 11px}.user{padding-left:14px}}
 @media(max-width:1180px){
   .nav .ico{display:none}.factory-clock span{display:none}
-  #overview .plan-status-card{grid-template-columns:1fr 1fr;grid-template-areas:"head nums" "prod track" "meta foot" "strip strip"}.hour-strip{margin-top:10px}
   .plan{grid-template-columns:1fr 1fr}.planbottom{justify-content:flex-start}
   .target-plan-card{grid-template-columns:repeat(3,1fr)}.target-plan-card>:nth-child(1){grid-column:span 1}.target-plan-card>:nth-child(2){grid-column:span 2}.target-admin-actions{grid-column:1/-1;justify-content:flex-start}
   .pm-admin-tabs{grid-template-columns:repeat(2,max-content)}
@@ -535,3 +560,4 @@ dialog.sheet-ask{width:min(560px,calc(100vw - 24px));max-width:none}.sheet-file{
   .op-banner{flex-direction:column;align-items:stretch}.op-pick{flex:none}.operator-scan-zone{min-height:270px}.carton-inside ol{max-height:none}
   .op-stats{grid-template-columns:1fr 1fr}.op-stats .op-scanned{grid-row:auto;grid-column:1/-1}.operator-board:not(.has-carton) .op-stats>div:nth-child(4){grid-column:1/-1}
 }
+@media (max-width:860px){#overview .plan-status-card{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "prod" "meta" "strip"}#overview .hour-strip b{height:35px;font-size:14px}}
