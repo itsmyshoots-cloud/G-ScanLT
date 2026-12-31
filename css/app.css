@@ -219,7 +219,7 @@ button.count-card{cursor:pointer}button.count-card:hover{border-color:#19877b}.c
 .plan-qty-row{display:grid;grid-template-columns:minmax(0,1.32fr) minmax(0,1fr);gap:0 28px;align-items:center}
 .plan-available{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:9px 24px;border-radius:15px;background:#e01146;color:#fff}.plan-available span{font-size:14px;font-weight:500}.plan-available b{font-size:27px;line-height:1.2;font-weight:800}
 #planTotalNote{margin-left:10px;font-size:13px;color:var(--muted)}#planTotalNote.over{color:var(--bad);font-weight:650}#planTotal.over{color:var(--bad)}
-@media (max-width:640px){.plan-qty-row{grid-template-columns:minmax(0,1fr);gap:12px}#planTotalNote{display:block;margin:3px 0 0}}
+@media (max-width:640px){.plan-qty-row{grid-template-columns:minmax(0,1fr);gap:12px;margin-bottom:12px}#planTotalNote{display:block;margin:3px 0 0}}
 
 /* Overtime, target plan filters, live note */
 .live-note{margin-left:8px;font-size:12px;font-weight:400;color:var(--muted)}.live-note[hidden]{display:none}

@@ -1278,7 +1278,7 @@ async function savePlan(){
     var availableTarget=(window.pmTargetPlanCatalog||[]).find(function(x){return x.id===targetPlanId;});
     var usable=availableTarget?planLimit():0,wanted=Array.from(document.querySelectorAll('.targetqty,.ot-targetqty')).reduce(function(a,x){return a+Math.max(0,Number(x.value)||0);},0);
     if(usable<=0){toast('Selected Target Plan has no unallocated serials.');return;}
-    if(wanted>usable){toast('This plan needs '+countText(wanted)+' units, but the target plan has only '+countText(usable)+' available. Nothing was saved.');return;}
+    if(wanted>usable){toast('This plan needs '+countText(wanted)+' units, but the target plan has only '+countText(usable)+' available. Nothing was saved.','bad');return;}
     var breakError=validatePlanBreakTimes(start,end,breaks);
     if(breakError){toast(breakError);return;}
     if(!start||!end||end<=start){toast('Select a valid start and end time.');return;}
