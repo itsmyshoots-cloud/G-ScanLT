@@ -33,7 +33,7 @@
 <h4 class="side-title">Lines <span id="sideLineNote"></span></h4><div id="sideLineCards" class="side-lines"></div></div>
 </aside>
 </section>
-<section id="plans" class="page hidden"><div class="pagehead"><div><h1>Production plans</h1><div class="sub">Create, publish and follow each shift plan</div></div><div class="filters"><button class="btn primary" type="button" id="createProductionPlanBtn">Create plan</button></div></div><div class="filters plan-filters"><select class="select" id="planFilterStatus" aria-label="Plan status" onchange="renderPlans()"><option value="">All statuses</option><option>Draft</option><option>Published</option><option>Completed</option></select><select class="select" id="planFilterLine" aria-label="Production line" onchange="renderPlans()"><option value="">All lines</option><option>Line 1</option><option>Line 2</option><option>Line 3</option></select><input class="input" type="date" id="planFilterDate" aria-label="Production date" onchange="renderPlans()"/><button class="btn" type="button" onclick="clearPlanFilters()">Clear</button><span class="sub" id="planFilterCount"></span></div><div class="planlist" id="planlist"></div>
+<section id="plans" class="page hidden"><div class="pagehead"><div><h1>Production plans</h1><div class="sub">Create, publish and follow each shift plan</div></div><div class="filters"><button class="btn primary" type="button" id="createProductionPlanBtn">Create plan</button></div></div><div class="filters plan-filters"><select class="select" id="planFilterStatus" aria-label="Plan status" onchange="renderPlans()"><option value="">All statuses</option><option>Draft</option><option>Published</option><option>Completed</option></select><select class="select" id="planFilterLine" aria-label="Production line" onchange="renderPlans()"><option value="">All lines</option><option>Line 1</option><option>Line 2</option><option>Line 3</option></select><label class="date-pick"><span>From</span><input class="input" type="date" id="planFilterFrom" onchange="planRange('from')"/></label><label class="date-pick"><span>To</span><input class="input" type="date" id="planFilterTo" onchange="planRange('to')"/></label><button class="btn" type="button" onclick="clearPlanFilters()">Clear</button><span class="sub" id="planFilterCount"></span></div><div class="planlist" id="planlist"></div>
 </section>
 <section id="targetPlans" class="page hidden">
  <div class="pagehead"><div><h1>Target plans</h1><div class="sub">Batches of QR serial numbers, ready to be used in production plans</div></div><button class="btn primary" type="button" id="createTargetPlanBtn">Create target plan</button></div>
@@ -459,12 +459,18 @@ function installUniversalPopupControls(){
 }
 installUniversalPopupControls();
 
-function clearPlanFilters(){['planFilterStatus','planFilterLine','planFilterDate'].forEach(function(id){var el=document.getElementById(id);if(el)el.value='';});renderPlans();}
+function clearPlanFilters(){['planFilterStatus','planFilterLine','planFilterFrom','planFilterTo'].forEach(function(id){var el=document.getElementById(id);if(el)el.value='';});renderPlans();}
+// Either date can be left empty. If the two dates cross, the other one follows, so the range is always valid.
+function planRange(changed){
+  var from=document.getElementById('planFilterFrom'),to=document.getElementById('planFilterTo');
+  if(from.value&&to.value&&from.value>to.value){if(changed==='from')to.value=from.value;else from.value=to.value;}
+  renderPlans();
+}
 function renderPlans(){
   var el=document.getElementById('planlist');if(!el)return;
-  var val=function(id){return document.getElementById(id)?.value||'';},status=val('planFilterStatus'),line=val('planFilterLine'),date=val('planFilterDate');
-  var shown=plans.filter(function(p){return (!status||p.status===status)&&(!line||p.line===line)&&(!date||p.date===date);});
-  var count=document.getElementById('planFilterCount');if(count)count.textContent=shown.length+' of '+plans.length+' plans';
+  var val=function(id){return document.getElementById(id)?.value||'';},status=val('planFilterStatus'),line=val('planFilterLine'),from=val('planFilterFrom'),to=val('planFilterTo');
+  var shown=plans.filter(function(p){return (!status||p.status===status)&&(!line||p.line===line)&&(!from||p.date>=from)&&(!to||p.date<=to);});
+  var count=document.getElementById('planFilterCount');if(count)count.textContent=shown.length+' of '+plans.length+' plans, '+countText(shown.reduce(function(a,p){return a+(Number(p.actual)||0);},0))+' of '+countText(shown.reduce(function(a,p){return a+(Number(p.qty)||0);},0))+' units made';
   el.innerHTML=shown.map(function(p){
     var breakText=(p.breakTimes||[]).map(function(x){
       return formatTime12(x.start_time||x.start)+'–'+formatTime12(x.end_time||x.end);

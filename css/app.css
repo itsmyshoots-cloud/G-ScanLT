@@ -269,6 +269,7 @@ dialog.sheet-ask{width:min(560px,calc(100vw - 24px));max-width:none}.sheet-file{
 
 /* ---------- Production plans, target plans ---------- */
 .plan-filters .select,.plan-filters .input{width:auto;min-width:170px}
+.date-pick{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600}
 .planlist{background:var(--surface);border-radius:var(--r-panel);overflow:hidden}
 .plan{display:grid;grid-template-columns:minmax(210px,1.2fr) minmax(210px,1.1fr) minmax(170px,1fr) 326px;gap:8px 22.5px;align-items:center;padding:13px 17.5px}
 .plan+.plan{border-top:1px solid var(--line)}
@@ -499,7 +500,7 @@ dialog.sheet-ask{width:min(560px,calc(100vw - 24px));max-width:none}.sheet-file{
   .overview-filter-controls,.report-filter-grid,.rework-advanced-filters,.rework-filter-panel .rework-primary-filters{grid-template-columns:1fr 1fr;gap:10.5px}
   .report-mode-field{grid-column:1/-1}
   .rework-entry-panel .rework-primary-filters{grid-template-columns:1fr}
-  .plan-filters{display:grid;grid-template-columns:1fr 1fr}.plan-filters .select,.plan-filters .input{width:100%;min-width:0}.plan-filters .sub{grid-column:1/-1}
+  .plan-filters{display:grid;grid-template-columns:1fr 1fr}.date-pick{flex-direction:column;align-items:stretch;gap:4px}.plan-filters .select,.plan-filters .input{width:100%;min-width:0}.plan-filters .sub{grid-column:1/-1}
   #overview .plan-status-card{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "prod" "meta" "strip" "nums" "track" "foot";row-gap:4px;padding:14px 0}
   .plan-status-heading{justify-content:space-between}.hour-strip{gap:3px;margin:9px 0}.hour-strip b{height:37px;font-size:14px}.hour-strip small{font-size:10px;font-stretch:80%;letter-spacing:-.02em}
   .plan-status-track{margin-top:6px}
