@@ -195,7 +195,7 @@ body:has(#overview:not(.hidden)){background:#eefaf8}
 .perf-chart .legend{margin:0 0 2px}.perf-plot{position:relative;overflow:hidden;touch-action:pan-y}.perf-plot svg{display:block;font-family:inherit;font-size:11px;fill:#55788f}.perf-plot .perf-last{font-size:13px;font-weight:700;fill:#0b1726}
 .perf-key{display:inline-block;width:14px;height:0;border-top:3px solid currentColor;border-radius:2px;vertical-align:middle}.perf-key.dash{border-top:2px dotted currentColor;border-radius:0}
 .perf-tip{position:absolute;top:4px;display:grid;gap:2px;padding:7px 10px;border-radius:8px;background:var(--navy);color:#fff;font-size:12px;white-space:nowrap;pointer-events:none}.perf-tip[hidden]{display:none}.perf-tip .perf-key{margin-right:6px}
-.plan-chart{font-size:12px;fill:#24485a}.plan-chart .soft{fill:#55788f}.plan-chart .now{fill:#0b1726;font-weight:700}.plan-chart .made{fill:#0b1726;font-weight:700}
+.plan-chart{font-size:12px;fill:#24485a}.plan-chart .soft{fill:#55788f}.plan-chart .now{fill:#0b1726;font-weight:700}.plan-chart .made{fill:#0b1726;font-weight:700}.plan-chart .key{fill:#0b1726;font-weight:600}
 .chart-tools{display:flex;flex:none;align-items:center;gap:8px;justify-content:flex-end}.period-chart{overflow-x:auto;overflow-y:hidden}.period-chart svg{display:block;font-family:inherit}.chart[hidden],.period-chart[hidden]{display:none}
 .ov-charts{display:grid;gap:12px;min-width:0}.ov-charts>.panel{min-width:0}.ov-charts.one-plan:not(.wide){grid-template-columns:minmax(0,1.12fr) minmax(0,1fr)}#overview .one-plan .plan-hour-chart-card{padding:0;border:0}
 .product-dot{display:inline-block;flex:none;width:11px;height:11px;margin-right:6px;border-radius:3px;vertical-align:-1px}

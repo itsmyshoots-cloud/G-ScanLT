@@ -2025,21 +2025,22 @@ function planChartSvg(p,W){
     return {label:time,short:time.replace(':00',''),title:label,planned:Number(targets[i])||0,parts:[{name:'Actual',value:made,color:color}],now:i===nowHour,waiting:nowHour>=0&&i>nowHour,shade:i>=ot};
   }),'Hourly plan versus actual for '+p.line);
 }
-// Grey is the plan, the colour is what was made. Several products are stacked in their own colours.
+// Two bars side by side: grey is planned, the colour is what was made. Several products are stacked in their own colours.
 function planBars(W,cols,name){
-  var made=function(c){return c.parts.reduce(function(a,x){return a+x.value;},0);},H=214,L=58,R=4,T=8,B=62,pw=W-L-R,ph=H-T-B;
+  var made=function(c){return c.parts.reduce(function(a,x){return a+x.value;},0);},H=240,L=76,R=4,T=8,B=68,grey='#7d98a9',pw=W-L-R,ph=H-T-B;
   var max=Math.max.apply(null,[1].concat(cols.map(function(c){return Math.max(c.planned,made(c));}))),raw=max/4,unit=Math.pow(10,Math.floor(Math.log10(raw))),step=Math.max(1,[1,2,2.5,5,10].map(function(m){return m*unit;}).find(function(v){return v>=raw&&v%1===0;})||Math.ceil(raw)),top=Math.ceil(max/step)*step;
-  var slot=pw/Math.max(1,cols.length),bar=Math.min(46,slot*.62),base=T+ph,tight=slot<44,digits=String(max).length,small=' style="font-size:'+Math.min(13,Math.max(9.5,slot*.92/(digits*.6))).toFixed(1)+'px"',svg='';
+  var slot=pw/Math.max(1,cols.length),gap=slot<40?1:3,bar=Math.min(34,(slot*.8-gap)/2),base=T+ph,tight=slot<44,digits=String(max).length,small=' style="font-size:'+Math.min(13,Math.max(9.5,slot*.92/(digits*.6))).toFixed(1)+'px"',svg='';
   var block=function(x,v,from,fill,round){if(!v)return '';var h=ph*v/top,y=base-ph*from/top,r=round?Math.min(4,h,bar/2):0;return '<path d="M'+x+' '+y+'V'+(y-h+r)+'q0 '+-r+' '+r+' '+-r+'H'+(x+bar-r)+'q'+r+' 0 '+r+' '+r+'V'+y+'Z" fill="'+fill+'"/>';};
   for(var v=0;v<=top;v+=step)svg+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+(base-ph*v/top)+'" y2="'+(base-ph*v/top)+'" stroke="#e6ecf0"/><text x="'+(L-8)+'" y="'+(base-ph*v/top+4)+'" text-anchor="end" class="soft">'+v+'</text>';
-  svg+='<text x="0" y="'+(base+36)+'" class="soft">Actual</text><text x="0" y="'+(base+53)+'" class="soft">Planned</text>';
+  // The names of the two rows of numbers are also the key to the bars.
+  var colors=Array.from(new Set([].concat.apply([],cols.map(function(c){return c.parts.map(function(q){return q.color;});})))),key=function(y,fill,text){return '<rect x="0" y="'+(y-10)+'" width="11" height="11" rx="3" fill="'+fill+'"/><text x="16" y="'+y+'" class="key">'+text+'</text>';};
+  svg+=key(base+38,grey,'Planned')+key(base+58,colors.length===1?colors[0]:'#0b1726','Actual');
   cols.forEach(function(c,i){
-    var cx=L+slot*(i+.5),x=cx-bar/2,sum=made(c),from=0,parts=c.parts.filter(function(q){return q.value>0;});
+    var cx=L+slot*(i+.5),x=cx+gap/2,sum=made(c),from=0,parts=c.parts.filter(function(q){return q.value>0;});
     if(c.shade)svg+='<rect x="'+(L+slot*i)+'" y="'+T+'" width="'+slot+'" height="'+ph+'" fill="#fdf0dc"/>';
-    svg+='<g><title>'+escapeHtml(c.title)+': '+countText(sum)+' of '+countText(c.planned)+(parts.length>1?'\n'+escapeHtml(parts.map(function(q){return q.name+' '+countText(q.value);}).join('\n')):'')+'</title><rect x="'+(L+slot*i)+'" y="'+T+'" width="'+slot+'" height="'+(H-T)+'" fill="transparent"/>'+block(x,c.planned,0,'#dbe4e9',true);
+    svg+='<g><title>'+escapeHtml(c.title)+': '+countText(sum)+' of '+countText(c.planned)+(parts.length>1?'\n'+escapeHtml(parts.map(function(q){return q.name+' '+countText(q.value);}).join('\n')):'')+'</title><rect x="'+(L+slot*i)+'" y="'+T+'" width="'+slot+'" height="'+(H-T)+'" fill="transparent"/>'+block(cx-gap/2-bar,c.planned,0,grey,true);
     parts.forEach(function(q,k){svg+=block(x,q.value,from,q.color,k===parts.length-1);from+=q.value;if(k<parts.length-1)svg+='<line x1="'+x+'" x2="'+(x+bar)+'" y1="'+(base-ph*from/top)+'" y2="'+(base-ph*from/top)+'" stroke="#fff" stroke-width="2"/>';});
-    if(sum>c.planned&&c.planned)svg+='<line x1="'+(x-3)+'" x2="'+(x+bar+3)+'" y1="'+(base-ph*c.planned/top)+'" y2="'+(base-ph*c.planned/top)+'" stroke="#10243d" stroke-width="2"/>';
-    svg+='<text x="'+cx+'" y="'+(base+17)+'" text-anchor="middle" class="'+(c.now?'now':'soft')+'">'+escapeHtml(tight&&c.short?c.short:c.label)+'</text>'+('<text x="'+cx+'" y="'+(base+36)+'" text-anchor="middle" class="made"'+small+'>'+(sum||(c.waiting?'–':0))+'</text><text x="'+cx+'" y="'+(base+53)+'" text-anchor="middle"'+small+'>'+c.planned+'</text>')+'</g>';
+    svg+='<text x="'+cx+'" y="'+(base+17)+'" text-anchor="middle" class="'+(c.now?'now':'soft')+'">'+escapeHtml(tight&&c.short?c.short:c.label)+'</text>'+'<text x="'+cx+'" y="'+(base+38)+'" text-anchor="middle"'+small+'>'+c.planned+'</text><text x="'+cx+'" y="'+(base+58)+'" text-anchor="middle" class="made"'+small+'>'+(sum||(c.waiting?'–':0))+'</text>'+'</g>';
   });
   return '<svg class="plan-chart" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+escapeHtml(name+'. '+cols.map(function(c){return c.title+' '+made(c)+' of '+c.planned;}).join(', '))+'">'+svg+'</svg>';
 }
@@ -2050,7 +2051,7 @@ function drawPeriodChart(){
   document.querySelectorAll('[data-chart-mode]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.chartMode===chartMode);});
   hours.hidden=chartMode!=='hour';host.hidden=chartMode==='hour';document.getElementById('overviewCharts').classList.toggle('wide',chartMode==='day');
   var f=getOverviewPlanFilters(),today=todayLocalDate(),chosen=f.date||today,month=chosen.slice(0,7),note=document.getElementById('planChartNote'),title=document.getElementById('planChartTitle'),text=function(k,o){return new Intl.DateTimeFormat('en-GB',Object.assign({timeZone:'UTC'},o)).format(new Date((k.length===7?k+'-01':k)+'T00:00:00Z'));};
-  if(chartMode==='hour'){title.textContent='Hourly plan vs actual';note.textContent=text(chosen,{weekday:'long',day:'numeric',month:'long'})+'. Grey is the plan.';return;}
+  if(chartMode==='hour'){title.textContent='Hourly plan vs actual';note.textContent=text(chosen,{weekday:'long',day:'numeric',month:'long'});return;}
   var groups=new Map();plans.forEach(function(p){
     if(p.status==='Draft'||(!byMonth&&p.date.slice(0,7)!==month)||(f.shift!=='All shifts'&&p.shift!==f.shift)||(f.line!=='All lines'&&p.line!==f.line)||(f.brand!=='All brands'&&p.brand!==f.brand)||(f.product!=='All products'&&p.product!==f.product))return;
     var k=byMonth?p.date.slice(0,7):p.date,g=groups.get(k);if(!g)groups.set(k,g={planned:0,made:0,parts:new Map()});g.planned+=Number(p.qty)||0;g.made+=Number(p.actual)||0;
