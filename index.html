@@ -65,19 +65,13 @@
 </section>
 <section id="operator" class="page hidden"><h1 class="op-title">Operator</h1>
 <div class="operator-board" id="operatorScanRow">
-<div class="op-banner"><div id="operatorLivePlanMeta" class="op-plan" role="status">Select a production plan to begin scanning.</div><label class="op-pick"><span>Plan running on this line</span><select class="select" id="operatorQrPlan"></select></label></div>
+<div class="op-banner"><div id="operatorLivePlanMeta" class="op-plan" role="status">Select a production plan to begin scanning.</div><label class="op-pick"><span>Plan running on this line</span><select class="select" id="operatorQrPlan"></select></label><button class="btn op-close" id="operatorCloseShiftBtn" type="button" disabled onclick="pmOpenShiftCloseReview(document.getElementById('operatorQrPlan').value)">Close shift</button></div>
 <div class="operator-scan-zone" id="operatorScanZone"><div class="operator-scan-icon" id="operatorScanIcon">⌗</div><h2 id="operatorScanTitle">Scan product QR code</h2><input class="input operator-scan-input" id="operatorQrSerial" placeholder="Ready to scan" aria-label="Scanner input" autocomplete="off" autocapitalize="off" spellcheck="false"/><div id="operatorQrFeedback" class="operator-scan-feedback" role="status" aria-live="assertive">Waiting for first scan…</div></div>
 <div class="op-last"><span>Last scanned serial</span><strong id="operatorLastSerial">—</strong><small id="operatorLastSerialTime">No scans yet</small></div>
 <aside class="carton-inside" id="operatorCartonInside" aria-live="polite" hidden></aside>
 <div class="op-stats"><div class="op-scanned"><span>Scanned quantity</span><strong id="operatorScannedQty">0</strong></div><div><span>Planned quantity</span><strong id="operatorPlanQty">0</strong></div><div><span>Remaining</span><strong id="operatorRemainingQty">0</strong></div><div><span>Progress</span><strong id="operatorProgressPct">0%</strong></div><div id="operatorCartonStat" hidden><span>Cartons packed</span><strong id="operatorCartonsPacked">0</strong></div></div>
 <div class="operator-progress-track"><i id="operatorProgressBar"></i></div>
 </div>
-<div class="panel operator-close-panel"><div class="operator-shift-close">
- <div class="operator-shift-row">
-  <div><h3>Close the shift</h3><div id="operatorShiftCloseInfo" class="sub">Select a published production plan to review and close the shift at any time.</div></div>
-  <button class="btn" id="operatorCloseShiftBtn" type="button" disabled onclick="pmOpenShiftCloseReview(document.getElementById('operatorQrPlan').value)">Close shift</button>
- </div>
-</div></div>
 <div class="panel operator-recent-panel"><div class="paneltitle"><div><h3>Recent scans</h3><span>The last 20 accepted for this plan</span></div><span class="pill" id="operatorRecentCount">0 scans</span></div><div class="operator-recent-wrap"><table class="operator-recent-table"><thead><tr><th>Serial number</th><th>Scanned at (IST)</th><th>Status</th></tr></thead><tbody id="operatorRecentRows"><tr><td colspan="3" class="sub">No scans yet.</td></tr></tbody></table></div></div></section>
 <section id="reports" class="page hidden">
 <div class="pagehead report-pagehead"><div><h1>Reports</h1><div class="sub">Production, quality and serial records you can export or print</div></div><div class="report-actions"><button class="btn" type="button" onclick="exportReportCSV()">Export CSV</button><button class="btn primary" type="button" onclick="printReportPDF()">Print or save PDF</button></div></div>
@@ -92,7 +86,7 @@
 
 <section id="rework" class="page hidden"><div class="pagehead rework-pagehead"><div><h1>Rework</h1><div class="sub">Mark rejected units, record repairs and close them out</div></div><button class="btn" id="reworkSettingsBtn" type="button" onclick="openReworkSettings()" hidden>Rework settings</button></div>
 <div class="cards" id="reworkKpis"></div>
-<div class="panel rework-entry-panel" id="reworkEntryPanel"><div class="paneltitle"><div><h3>Mark rejected units</h3><span class="sub">Enter the rejected quantity for each hour. Actual production does not change.</span></div></div><div class="rework-primary-filters"><div class="rework-filter-field"><label for="reworkEntryPlan">Today's active production plan</label><select class="select" id="reworkEntryPlan" onchange="renderReworkEntry()"><option value="">Select today's active plan</option></select></div><div class="rework-filter-field rework-entry-save"><button class="btn primary" type="button" onclick="saveStandaloneRework()">Save rejected quantities</button></div></div><div id="reworkEntryHours" class="report-table-scroll"><div class="sub">Only today's active published production plans are available here.</div></div></div><div class="panel rework-filter-panel">
+<div class="panel rework-entry-panel" id="reworkEntryPanel"><div class="paneltitle"><div><h3>Mark rejected units</h3><span class="sub">Fill in every hour, with 0 if there was no rework. When all hours are saved, the rework entry of the plan is closed. Actual production does not change.</span></div></div><div class="rework-primary-filters"><div class="rework-filter-field"><label for="reworkEntryPlan">Production plan</label><select class="select" id="reworkEntryPlan" onchange="renderReworkEntry()"><option value="">Select a production plan</option></select></div><div class="rework-filter-field rework-entry-save"><button class="btn" type="button" id="reworkFillZero" onclick="fillReworkZero()" hidden>Fill empty hours with 0</button><button class="btn primary" type="button" id="reworkEntrySave" onclick="saveStandaloneRework()">Save rework hours</button></div></div><div id="reworkEntryHours" class="report-table-scroll"><div class="sub">Select a production plan to see its hours.</div></div></div><div class="panel rework-filter-panel">
 <div class="paneltitle rework-filter-heading"><div><h3>Production plans with rejection</h3><span id="reworkCount"></span></div><button class="btn rework-reset" type="button" onclick="resetReworkFilters()">Clear filters</button></div>
 <div class="rework-primary-filters">
 <div class="rework-filter-field"><label for="reworkDate">Production date</label><input class="input" type="date" id="reworkDate" onchange="renderRework()"></div>
@@ -229,7 +223,7 @@ async function pmLoadProductionData(client){
   // each network round-trip before the next group of queries could even start.
   const [
     brandResult,productResult,modelResult,planResult,
-    targetResult,hourResult,overtimeResult,reworkResult,scannedSerials
+    targetResult,hourResult,overtimeResult,reworkResult,scannedSerials,reworkHourResult
   ]=await Promise.all([
     db.from('pm_brands').select('id,name').order('name'),
     db.from('pm_products').select('id,brand_id,name').order('name'),
@@ -239,7 +233,8 @@ async function pmLoadProductionData(client){
     pmAllRows(opts=>db.from('pm_hourly_production').select('*',opts).order('hour_index').order('id')),
     pmAllRows(opts=>db.from('pm_plan_overtime').select('*',opts).order('plan_id')),
     pmAllRows(opts=>db.from('pm_rework_units').select('*',opts).order('unit_number').order('id')),
-    pmLoadScans(db)
+    pmLoadScans(db),
+    pmAllRows(opts=>db.from('pm_rework_hours').select('plan_id,hour_index,rejected_qty',opts).order('plan_id').order('hour_index'))
   ]);
   if(run<pmLoadRun&&pmProductionDataLoaded)return {plans:plans.length}; // a newer refresh is already on its way
   const brands=pmThrowDbError(brandResult,'Loading brands')||[];
@@ -268,6 +263,10 @@ async function pmLoadProductionData(client){
     targetsByPlan.get(t.plan_id)[Number(t.hour_index)]=t;
   });
   const reworkByHour=new Map();
+  // Hours whose rework is saved. Without the database update the table is missing and the earlier way of entering stays.
+  window.pmReworkHoursReady=!reworkHourResult.error;
+  const reworkHoursByPlan=new Map();
+  (reworkHourResult.data||[]).forEach(x=>{if(!reworkHoursByPlan.has(x.plan_id))reworkHoursByPlan.set(x.plan_id,{});reworkHoursByPlan.get(x.plan_id)[x.hour_index]=Number(x.rejected_qty)||0;});
   const standaloneReworkByPlan=new Map();
   rework.forEach(unit=>{
     if(unit.hourly_production_id){
@@ -360,6 +359,7 @@ async function pmLoadProductionData(client){
       hourLabels:hourLabels,
       entries:entriesByPlan.get(row.id)||{},
       scans:scansByPlan.get(row.id)||[],
+      reworkHours:reworkHoursByPlan.get(row.id)||{},
       standaloneReworkByHour:(()=>{
         const result={};
         (targetsByPlan.get(row.id)||[]).filter(Boolean).forEach(t=>{
@@ -484,7 +484,7 @@ function renderPlans(){
       '<div class="planbottom">'+
       '<button class="btn" onclick="viewPlan(\''+p.id+'\')">View</button>'+
       (draft||window.pmIsSuperAdmin||canManageOvertime(p)?'<button class="btn" onclick="editPlan(\''+p.id+'\')">Edit</button>':'')+
-      (draft?'<button class="btn primary" onclick="publishPlan(\''+p.id+'\')">Publish</button>':'')+(pmNotClosed(p)?'<button class="btn primary" onclick="pmOpenShiftCloseReview(\''+p.id+'\')">Close shift</button>':'')+
+      (draft?'<button class="btn primary" onclick="publishPlan(\''+p.id+'\')">Publish</button>':'')+(pmCanCloseShift(p)?'<button class="btn'+(pmNotClosed(p)?' primary':'')+'" onclick="pmOpenShiftCloseReview(\''+p.id+'\')">Close shift</button>':'')+
       (window.pmIsSuperAdmin?'<button class="btn danger" onclick="pmAdminDeleteProductionPlan(\''+p.id+'\')">Delete</button>':'')+
       '</div></div>';
   }).join('')||'<div class="panel empty">'+(plans.length?'No plans match these filters.':'No production plans yet. Create the first one to get started.')+'</div>';
@@ -804,6 +804,8 @@ function closeEffect(id){
  var x=window.pmPlanSerials?window.pmPlanSerials(id):{waiting:0};if(!x.target||!(x.waiting||x.scanned))return '';
  return '<p class="close-effect"><b>'+countText(x.scanned)+' scanned</b> stay recorded in this plan. '+(x.waiting?'<b>'+countText(x.waiting)+' unscanned</b> go back to '+escapeHtml(x.target.name)+(x.target.is_expired?', which is outdated.':', so its available quantity becomes <b>'+countText(x.target.available_serials+x.waiting)+'</b>.'):'')+'</p>';
 }
+// The shift of a running or earlier plan can be closed; a plan of a coming day cannot.
+function pmCanCloseShift(p){return p.status==='Published'&&p.date<=todayLocalDate();}
 function pmNotClosed(p){return p.status==='Published'&&p.date<todayLocalDate();}
 function pmOpenShiftCloseReview(id){
  var p=plans.find(function(x){return String(x.id)===String(id);});if(!p)return;
@@ -829,7 +831,7 @@ async function closeShift(id,overlay){
   var allocated=(allocation.data||[]).length,scanned=(allocation.data||[]).filter(function(x){return x.scanned_at;}).length;
   if(allocated&&!await pmConfirm('Close this shift?',scanned+' scanned serials stay recorded. '+(allocated-scanned)+' unscanned serials go back to the target plan and can be used in a new production plan.','Close shift')){btn.disabled=false;btn.textContent='Close shift';return;}
   var result=await pmRequireDb().rpc('pm_close_plan_with_review',{p_plan_id:id,p_hour_details:details,p_closing_remark:null});if(result.error)throw result.error;
-  overlay.remove();document.getElementById('execution')?.classList.add('hidden');await pmReloadProductionData();toast('Shift closed. Hourly shortage remarks saved.');
+  overlay.remove();document.getElementById('execution')?.classList.add('hidden');await pmReloadProductionData();toast('Shift closed. Now enter the rework of each hour in the Rework tab.');
  }catch(err){toast('Could not close shift: '+err.message);btn.disabled=false;btn.textContent='Close shift';}
 }
 
@@ -1329,7 +1331,7 @@ async function publishPlan(id){
   }catch(error){toast('Could not publish plan: '+error.message);}
 }
 // Plans without QR serials: every hour is typed by hand, so it can be filled in or corrected later, all hours in one table.
-function canEditHours(p){return !!window.pmCanEditSavedHours&&p.status!=='Draft'&&!pmIsScanPlan(p)&&!(window.pmPlanSerials&&window.pmPlanSerials(p.id).waiting);}
+function canEditHours(p){return !!window.pmIsSuperAdmin&&p.status!=='Draft'&&!pmIsScanPlan(p)&&!(window.pmPlanSerials&&window.pmPlanSerials(p.id).waiting);}
 // How many numbers a range holds, when both ends share the same letters: SN100 to SN149 is 50.
 function serialRangeCount(a,b){
   var x=/^(.*?)(\d+)$/.exec(String(a).trim()),y=/^(.*?)(\d+)$/.exec(String(b).trim());
@@ -1515,7 +1517,7 @@ async function closeShift(id,overlay){
     var allocated=(allocation.data||[]).length,scanned=(allocation.data||[]).filter(function(x){return x.scanned_at;}).length;
     if(allocated&&!await pmConfirm('Close this shift?',scanned+' scanned serials stay recorded. '+(allocated-scanned)+' unscanned serials go back to the target plan and can be used in a new production plan.','Close shift')){btn.disabled=false;btn.textContent='Close shift';return;}
     var result=await pmRequireDb().rpc('pm_close_plan_with_review',{p_plan_id:id,p_hour_details:details,p_closing_remark:null});if(result.error)throw result.error;
-    overlay.remove();document.getElementById('execution')?.classList.add('hidden');await pmReloadProductionData();toast('Shift closed. Hourly shortage remarks saved.');
+    overlay.remove();document.getElementById('execution')?.classList.add('hidden');await pmReloadProductionData();toast('Shift closed. Now enter the rework of each hour in the Rework tab.');
   }catch(err){toast('Could not close shift: '+err.message);btn.disabled=false;btn.textContent='Close shift';}
 }
 function clearReworkDate(){const field=window.document.querySelector('#reworkDate');if(field)field.value='';renderRework();}
@@ -1595,60 +1597,68 @@ function renderRework(){
   table.querySelector('thead').innerHTML='<tr><th>Production</th><th>Product</th><th>Output</th><th>Rejected</th><th>Pending</th><th>Completed</th><th>Finally rejected</th><th></th></tr>';
   table.querySelector('tbody').innerHTML=filtered.map(p=>{
     const units=planReworkUnits(p),rej=units.length,pend=units.filter(x=>(x.unit.status||'Pending')==='Pending').length,done=units.filter(x=>x.unit.status==='Completed').length,final=units.filter(x=>x.unit.status==='Finally Rejected').length;
-    return `<tr><td><div class="rw-production-cell"><strong>${escapeHtml(p.date||'—')}</strong><span>${escapeHtml(p.line||'—')} · ${escapeHtml(p.brand||'—')}</span><small>${escapeHtml(p.status||'—')}</small></div></td><td><div class="rw-product-cell"><strong>${escapeHtml(p.product||'—')}</strong><span>${escapeHtml(p.model||'—')}</span></div></td><td><div class="rw-output-cell"><strong>${getPlanActual(p)}</strong><span>of ${Number(p.qty)||0} planned · gross ${getPlanGrossProduced(p)}</span></div></td><td><span class="rw-count-pill rejected">${rej}</span></td><td><span class="rw-count-pill pending">${pend}</span></td><td><span class="rw-count-pill completed">${done}</span></td><td><span class="rw-count-pill final">${final}</span></td><td><button class="btn primary" onclick="openReworkPlan('${p.id}')">Resolve</button></td></tr>`;
+    return `<tr><td><div class="rw-production-cell"><strong>${escapeHtml(p.date||'—')}</strong><span>${escapeHtml(p.line||'—')} · ${escapeHtml(p.brand||'—')}</span><small>${escapeHtml(p.status||'—')}${window.pmReworkHoursReady&&reworkHoursLeft(p)?`, ${reworkHoursLeft(p)} rework hours to fill in`:''}</small></div></td><td><div class="rw-product-cell"><strong>${escapeHtml(p.product||'—')}</strong><span>${escapeHtml(p.model||'—')}</span></div></td><td><div class="rw-output-cell"><strong>${getPlanActual(p)}</strong><span>of ${Number(p.qty)||0} planned · gross ${getPlanGrossProduced(p)}</span></div></td><td><span class="rw-count-pill rejected">${rej}</span></td><td><span class="rw-count-pill pending">${pend}</span></td><td><span class="rw-count-pill completed">${done}</span></td><td><span class="rw-count-pill final">${final}</span></td><td><button class="btn primary" onclick="openReworkPlan('${p.id}')">Resolve</button></td></tr>`;
   }).join('')||'<tr><td colspan="8" class="rework-empty">No rejected production matches these filters.</td></tr>'
   var advanced=document.getElementById('reworkAdvancedCount');
   if(advanced){var active=[brandForProducts!=='all',selectedProduct!=='all',selectedModel!=='all',shift!=='all'].filter(Boolean).length;advanced.textContent=active?active+' active':'Optional filters';}
 }
-function renderReworkEntry(){
-  var select=document.getElementById('reworkEntryPlan'),host=document.getElementById('reworkEntryHours');
-  if(!select||!host)return;
-  var previous=select.value;
-  var now=new Date(),todayKey=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
-  var available=plans.filter(function(p){return p.status==='Published'&&p.date===todayKey;});
-  select.innerHTML='<option value="">Select today\'s active production plan</option>'+available.map(function(p){
-    return '<option value="'+escapeHtml(p.id)+'">'+escapeHtml(p.date)+' · '+escapeHtml(p.shift)+' · '+escapeHtml(p.line)+' · '+escapeHtml(p.brand)+' · '+escapeHtml(p.product)+' · '+escapeHtml(p.model||'')+'</option>';
-  }).join('');
-  if(available.some(function(p){return String(p.id)===String(previous);}))select.value=previous;
-  var p=available.find(function(x){return String(x.id)===String(select.value);});
-  if(!p){host.innerHTML='<div class="sub">No active published production plan is available for today, or select one above.</div>';return;}
-  var targets=planHourTargets(p),labels=p.hourLabels||[];
-  host.innerHTML='<table><thead><tr><th>Scheduled hour</th><th>Planned quantity</th><th>Rejected quantity</th><th>Already entered</th></tr></thead><tbody>'+
-    targets.map(function(target,index){
-      var units=(p.standaloneReworkByHour&&p.standaloneReworkByHour[index])||[];
-      var current=units.length;
-      var resolved=units.filter(function(u){return u.status!=='Pending';}).length;
-      return '<tr><td>'+escapeHtml(labels[index]||hours[index]||('Hour '+(index+1)))+'</td><td>'+Number(target||0)+'</td><td><input class="input rw-hour-qty" type="number" min="'+resolved+'" step="1" id="rw-entry-qty-'+index+'" value="'+current+'"></td><td>'+current+(getHourlyRejected(p,index)?'<div class="sub">+ '+getHourlyRejected(p,index)+' already recorded in hourly production</div>':'')+'</td></tr>';
-    }).join('')+'</tbody></table>';
+// How many scheduled hours of a plan still need a rework quantity.
+function reworkHoursLeft(p){return planHourTargets(p).filter(function(t,i){return !(i in (p.reworkHours||{}));}).length;}
+// While the shift runs, an hour that has not started cannot be entered yet.
+function reworkHourOpen(p,i){
+ if(p.status==='Completed'||p.date<todayLocalDate())return true;if(p.date>todayLocalDate())return false;
+ var clock=function(x){var m=/(\d{1,2}):(\d{2})\s*([AP]M)?/i.exec(x||'');if(!m)return null;var h=Number(m[1]);if(m[3])h=h%12+(/pm/i.test(m[3])?12:0);return h*60+Number(m[2]);};
+ var labels=p.hourLabels||[],from=clock(labels[i]),first=clock(labels[0]),now=new Date(Date.now()+330*60000);if(from===null)return true;
+ return now.getUTCHours()*60+now.getUTCMinutes()>=from+(from<first?1440:0);
 }
+function renderReworkEntry(){
+ var select=document.getElementById('reworkEntryPlan'),host=document.getElementById('reworkEntryHours'),zero=document.getElementById('reworkFillZero'),save=document.getElementById('reworkEntrySave');if(!select||!host)return;
+ var ready=!!window.pmReworkHoursReady,superAdmin=!!window.pmIsSuperAdmin,previous=select.value,today=todayLocalDate();
+ var open=plans.filter(function(p){return ready?(p.status==='Published'||p.status==='Completed')&&p.date<=today&&reworkHoursLeft(p)>0:p.status==='Published';});
+ // Only the Super Admin sees plans whose rework entry is closed.
+ var closed=ready&&superAdmin?plans.filter(function(p){return (p.status==='Published'||p.status==='Completed')&&planHourTargets(p).length&&!reworkHoursLeft(p);}):[];
+ var option=function(p){var n=planHourTargets(p).length,left=ready?reworkHoursLeft(p):0;return '<option value="'+escapeHtml(p.id)+'">'+escapeHtml([p.date,p.shift,p.line,p.brand,p.product,p.model].filter(Boolean).join(' · '))+(ready&&left?' ('+(n-left)+' of '+n+' hours saved)':'')+'</option>';};
+ select.innerHTML='<option value="">'+(open.length?'Select a production plan ('+open.length+' waiting)':'No plan is waiting for rework entry')+'</option>'+(closed.length?(open.length?'<optgroup label="Waiting for rework entry">'+open.map(option).join('')+'</optgroup>':'')+'<optgroup label="Closed, Super Admin can correct">'+closed.map(option).join('')+'</optgroup>':open.map(option).join(''));
+ var available=open.concat(closed);
+ if(available.some(function(p){return String(p.id)===String(previous);}))select.value=previous;
+ var p=available.find(function(x){return String(x.id)===String(select.value);});
+ zero.hidden=true;save.hidden=!p;
+ if(!p){host.dataset.plan='';host.innerHTML='<div class="sub">'+(open.length?'Select a production plan to see its hours.':'Every plan has its rework hours saved.')+(!ready&&superAdmin?' Completed plans appear here after gscanlt_rework_hours_update.sql is run in the Supabase SQL Editor.':'')+'</div>';return;}
+ // A refresh in the background must not wipe what is being typed.
+ var typed={},active=document.activeElement&&host.contains(document.activeElement)?document.activeElement.id:'';
+ if(host.dataset.plan===String(p.id))host.querySelectorAll('.rw-hour-qty[data-typed]').forEach(function(x){typed[x.id]=x.value;});
+ host.dataset.plan=p.id;
+ var targets=planHourTargets(p),labels=p.hourLabels||[],empty=0;
+ host.innerHTML='<table><thead><tr><th>Hour</th><th>Planned</th><th>Rejected quantity</th><th>Status</th></tr></thead><tbody>'+targets.map(function(target,index){
+  var units=(p.standaloneReworkByHour&&p.standaloneReworkByHour[index])||[],resolved=units.filter(function(u){return u.status!=='Pending';}).length,saved=ready&&index in (p.reworkHours||{}),id='rw-entry-qty-'+index,name=escapeHtml(labels[index]||hours[index]||('Hour '+(index+1)));
+  var locked=saved&&!superAdmin,started=saved||reworkHourOpen(p,index),value=saved||units.length||!ready?units.length:'';if(id in typed)value=typed[id];if(!saved&&started&&value==='')empty++;
+  return '<tr><td data-label="">'+name+'</td><td data-label="Planned">'+Number(target||0)+'</td><td data-label="Rejected quantity">'+(locked?'<strong class="rw-hour-fixed">'+units.length+'</strong>':'<input class="input rw-hour-qty" type="number" inputmode="numeric" min="'+resolved+'" max="'+Number(target||0)+'" step="1" id="'+id+'" aria-label="Rejected quantity, '+name+'" value="'+value+'"'+(id in typed?' data-typed="1"':'')+(started?'':' disabled')+' oninput="this.dataset.typed=1">')+
+   (getHourlyRejected(p,index)?'<div class="sub">+ '+getHourlyRejected(p,index)+' already recorded in hourly production</div>':'')+'</td><td data-label="Status">'+(saved?'<span class="pill published">Saved</span>':started?'<span class="note-warn">Not saved</span>':'<span class="sub">Not started</span>')+'</td></tr>';
+ }).join('')+'</tbody></table>';
+ zero.hidden=!ready||!empty;if(active)document.getElementById(active)?.focus();
+}
+function fillReworkZero(){document.querySelectorAll('#reworkEntryHours .rw-hour-qty:not(:disabled)').forEach(function(x){if(x.value===''&&!x.validity.badInput){x.value='0';x.dataset.typed='1';}});document.getElementById('reworkFillZero').hidden=true;}
 async function saveStandaloneRework(){
-  var select=document.getElementById('reworkEntryPlan'),id=select&&select.value;
-  var p=plans.find(function(x){return String(x.id)===String(id);});
-  var now=new Date(),todayKey=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
-  if(!p||p.status!=='Published'||p.date!==todayKey)return toast('Select an active published production plan for today');
-  var targets=planHourTargets(p),changes=[];
-  for(var h=0;h<targets.length;h++){
-    var qtyInput=document.getElementById('rw-entry-qty-'+h);
-    if(!qtyInput)continue;
-    var qty=Number(qtyInput.value),units=(p.standaloneReworkByHour&&p.standaloneReworkByHour[h])||[];
-    var resolved=units.filter(function(u){return u.status!=='Pending';}).length;
-    if(!Number.isInteger(qty)||qty<resolved||qty<0)return toast('Hour '+(h+1)+': quantity must be a whole number and cannot be below '+resolved+' resolved units');
-    if(qty>Number(targets[h]||0))return toast('Rejected quantity cannot exceed planned quantity for hour '+(h+1));
-    if(qty!==units.length)changes.push({hour:h,qty:qty});
-  }
-  if(!changes.length)return toast('No rejected quantities were changed.');
-  try{
-    for(var c of changes){
-      var result=await pmRequireDb().rpc('pm_save_standalone_rework',{
-        p_plan_id:p.id,p_hour_index:c.hour,p_rejected_qty:c.qty,p_reason:null
-      });
-      if(result.error)throw result.error;
-    }
-    await pmReloadProductionData();
-    renderRework();
-    renderReworkEntry();
-    toast('Hourly rejected quantities saved separately. Operator actual production is unchanged.');
-  }catch(error){toast('Could not save hourly rework quantities: '+error.message);}
+ var select=document.getElementById('reworkEntryPlan'),id=select&&select.value,p=plans.find(function(x){return String(x.id)===String(id);}),ready=!!window.pmReworkHoursReady,superAdmin=!!window.pmIsSuperAdmin;
+ if(!p)return toast('Select a production plan','bad');
+ var targets=planHourTargets(p),labels=p.hourLabels||[],changes=[];
+ for(var h=0;h<targets.length;h++){var q=document.getElementById('rw-entry-qty-'+h);if(!q||q.disabled)continue;
+  var name=labels[h]||'Hour '+(h+1),qty=Number(q.value),units=(p.standaloneReworkByHour&&p.standaloneReworkByHour[h])||[],resolved=units.filter(function(u){return u.status!=='Pending';}).length,saved=ready&&h in (p.reworkHours||{});
+  if(q.value===''&&!q.validity.badInput&&!saved&&ready)continue;
+  if(q.value===''||!Number.isInteger(qty)||qty<0){q.focus();return toast(name+': enter a whole number, or 0 if there was no rework','bad');}
+  if(qty<resolved){q.focus();return toast(name+': the quantity cannot be below '+resolved+' units that are already resolved','bad');}
+  if(qty>Number(targets[h]||0)){q.focus();return toast(name+': rejected quantity cannot be more than the planned '+targets[h],'bad');}
+  if(ready?!saved||qty!==units.length:qty!==units.length)changes.push({hour_index:h,rejected_qty:qty,saved:saved});}
+ if(!changes.length)return toast(ready&&reworkHoursLeft(p)?'Enter a quantity for at least one hour. Use 0 if there was no rework.':'Nothing was changed.','bad');
+ var fresh=changes.filter(function(c){return !c.saved;}).length,left=ready?reworkHoursLeft(p)-fresh:0,button=document.getElementById('reworkEntrySave');
+ if(ready&&fresh&&!superAdmin&&!await pmConfirm('Save these hours?',(left?fresh+(fresh===1?' hour':' hours')+' will be saved, '+left+' still to fill in.':'All hours are filled in, so the rework entry of this plan will be closed.')+' After saving, only the Super Admin can change them.','Save'))return;
+ button.disabled=true;
+ try{
+  if(ready){var result=await pmRequireDb().rpc('pm_save_rework_hours',{p_plan_id:p.id,p_hours:changes.map(function(c){return {hour_index:c.hour_index,rejected_qty:c.rejected_qty};})});if(result.error)throw result.error;}
+  else for(var c of changes){var one=await pmRequireDb().rpc('pm_save_standalone_rework',{p_plan_id:p.id,p_hour_index:c.hour_index,p_rejected_qty:c.rejected_qty,p_reason:null});if(one.error)throw one.error;}
+  document.getElementById('reworkEntryHours').dataset.plan='';
+  await pmReloadProductionData();renderRework();renderReworkEntry();toast(!ready?'Rejected quantities saved.':left?'Saved. '+left+(left===1?' hour is':' hours are')+' still to fill in.':fresh?'All hours saved. The rework entry of this plan is closed.':'Rework hours corrected.');
+ }catch(error){toast('Could not save the rework hours: '+error.message,'bad');}finally{button.disabled=false;}
 }
 function reworkStatusLabel(status){return status==='Completed'?'Reworked / Completed':status==='Finally Rejected'?'Finally Rejected':'Pending';}
 function openReworkPlan(id){
@@ -3084,7 +3094,7 @@ let targetPlans=[],targetSerials=[];
   document.getElementById('targetPlanUses').textContent=list.length;
   document.getElementById('targetPlanUsesList').innerHTML=list.length?'<table class="target-uses"><thead><tr><th>Date</th><th>Line</th><th>Status</th><th>Planned</th><th>Serials given</th><th>Scanned</th><th>Waiting</th><th>Serial range</th><th></th></tr></thead><tbody>'+list.map(x=>{
    const p=x.plan,waiting=x.serials.length-x.scanned,late=waiting&&p&&p.date<todayLocalDate();
-   return '<tr><td data-label="Date"><strong>'+esc(p?p.date:'Deleted plan')+'</strong><small>'+esc(p?p.shift:'')+'</small></td><td data-label="Line">'+esc(p?p.line:'—')+'</td><td data-label="Status">'+(p?'<span class="pill '+esc(p.status.toLowerCase())+'">'+esc(p.status)+'</span>':'—')+'</td><td data-label="Planned">'+(p?n(p.qty):'—')+'</td><td data-label="Serials given">'+n(x.serials.length)+'</td><td data-label="Scanned"><strong>'+n(x.scanned)+'</strong></td><td data-label="Waiting"'+(late?' class="late" title="This plan date has passed, but these serials are still reserved for it"':'')+'>'+n(waiting)+'</td><td data-label="Serial range">'+esc(pmSn(x.serials[0].serial_number))+' to '+esc(pmSn(x.serials[x.serials.length-1].serial_number))+'</td><td>'+(p?'<button class="btn" type="button" onclick="viewPlan(\''+esc(p.id)+'\')">View plan</button>'+(waiting&&pmNotClosed(p)?' <button class="btn primary" type="button" onclick="pmOpenShiftCloseReview(\''+esc(p.id)+'\')">Close shift</button>':''):'')+'</td></tr>';
+   return '<tr><td data-label="Date"><strong>'+esc(p?p.date:'Deleted plan')+'</strong><small>'+esc(p?p.shift:'')+'</small></td><td data-label="Line">'+esc(p?p.line:'—')+'</td><td data-label="Status">'+(p?'<span class="pill '+esc(p.status.toLowerCase())+'">'+esc(p.status)+'</span>':'—')+'</td><td data-label="Planned">'+(p?n(p.qty):'—')+'</td><td data-label="Serials given">'+n(x.serials.length)+'</td><td data-label="Scanned"><strong>'+n(x.scanned)+'</strong></td><td data-label="Waiting"'+(late?' class="late" title="This plan date has passed, but these serials are still reserved for it"':'')+'>'+n(waiting)+'</td><td data-label="Serial range">'+esc(pmSn(x.serials[0].serial_number))+' to '+esc(pmSn(x.serials[x.serials.length-1].serial_number))+'</td><td>'+(p?'<button class="btn" type="button" onclick="viewPlan(\''+esc(p.id)+'\')">View plan</button>'+(waiting&&pmCanCloseShift(p)?' <button class="btn primary" type="button" onclick="pmOpenShiftCloseReview(\''+esc(p.id)+'\')">Close shift</button>':''):'')+'</td></tr>';
   }).join('')+'</tbody><tfoot><tr><td colspan="4">Total</td><td data-label="Serials given">'+n(sum(x=>x.serials.length))+'</td><td data-label="Scanned">'+n(sum(x=>x.scanned))+'</td><td data-label="Waiting">'+n(sum(x=>x.serials.length-x.scanned))+'</td><td colspan="2">'+n(free)+' not used by any plan</td></tr></tfoot></table>':'<div class="chart-empty">No production plan uses this target plan yet.</div>';
  }
  window.pmSetTargetPlanStatusFilter=function(status){window.pmTargetDetailStatusFilter=status;document.querySelectorAll('#targetDetailStats [data-status]').forEach(b=>b.classList.toggle('active',b.dataset.status===status));pmFilterTargetPlanRows();};
@@ -3368,33 +3378,6 @@ async function pmLoadReworkLookups(force){
   return {problemTypes:pmReworkProblemTypes,components:pmReworkComponents,operators:pmReworkOperators};
 }
 
-function renderReworkEntry(){
- var select=document.getElementById('reworkEntryPlan'),host=document.getElementById('reworkEntryHours');if(!select||!host)return;
- var previous=select.value,available=plans.filter(function(p){return p.status==='Published';});
- select.innerHTML='<option value="">Select an active production plan</option>'+available.map(function(p){return '<option value="'+escapeHtml(p.id)+'">'+escapeHtml(p.date)+' · '+escapeHtml(p.shift)+' · '+escapeHtml(p.line)+' · '+escapeHtml(p.brand)+' · '+escapeHtml(p.product)+' · '+escapeHtml(p.model||'')+'</option>';}).join('');
- if(available.some(function(p){return String(p.id)===String(previous);}))select.value=previous;
- var p=available.find(function(x){return String(x.id)===String(select.value);});
- if(!p){host.innerHTML='<div class="sub">Select a published plan to view its scheduled hours.</div>';return;}
- var targets=planHourTargets(p),labels=p.hourLabels||[];
- host.innerHTML='<table><thead><tr><th>Scheduled hour</th><th>Planned quantity</th><th>Rejected quantity</th><th>Already entered</th></tr></thead><tbody>'+targets.map(function(target,index){
- var units=(p.standaloneReworkByHour&&p.standaloneReworkByHour[index])||[],current=units.length,resolved=units.filter(function(u){return u.status!=='Pending';}).length;
- return '<tr><td>'+escapeHtml(labels[index]||hours[index]||('Hour '+(index+1)))+'</td><td>'+Number(target||0)+'</td><td><input class="input rw-hour-qty" type="number" min="'+resolved+'" max="'+Number(target||0)+'" step="1" id="rw-entry-qty-'+index+'" value="'+current+'"></td><td>'+current+(getHourlyRejected(p,index)?'<div class="sub">+ '+getHourlyRejected(p,index)+' already recorded in hourly production</div>':'')+'</td></tr>';
- }).join('')+'</tbody></table>';
-}
-async function saveStandaloneRework(){
- var select=document.getElementById('reworkEntryPlan'),id=select&&select.value,p=plans.find(function(x){return String(x.id)===String(id);});
- if(!p||p.status!=='Published')return toast('Select an active published production plan');
- var targets=planHourTargets(p),changes=[];
- for(var h=0;h<targets.length;h++){var q=document.getElementById('rw-entry-qty-'+h);if(!q)continue;
- var qty=Number(q.value),units=(p.standaloneReworkByHour&&p.standaloneReworkByHour[h])||[],resolved=units.filter(function(u){return u.status!=='Pending';}).length;
- if(!Number.isInteger(qty)||qty<resolved||qty<0)return toast('Hour '+(h+1)+': quantity cannot be below '+resolved+' resolved units');
- if(qty>Number(targets[h]||0))return toast('Rejected quantity cannot exceed planned quantity for hour '+(h+1));
- if(qty!==units.length)changes.push({hour:h,qty:qty});}
- if(!changes.length)return toast('No rejected quantities were changed.');
- try{for(var c of changes){var result=await pmRequireDb().rpc('pm_save_standalone_rework',{p_plan_id:p.id,p_hour_index:c.hour,p_rejected_qty:c.qty,p_reason:null});if(result.error)throw result.error;}
- await pmReloadProductionData();renderRework();renderReworkEntry();toast('Hourly rejected quantities saved separately. Operator actual production is unchanged.');
- }catch(error){toast('Could not save hourly rework quantities: '+error.message);}
-}
 function planReworkUnits(plan){
   var result=[],seen=new Set();
   Object.keys(plan.entries||{}).map(Number).sort(function(a,b){return a-b;}).forEach(function(hourIndex){
@@ -3468,7 +3451,7 @@ function renderRework(){
   table.querySelector('thead').innerHTML='<tr><th>Production</th><th>Product</th><th>Output</th><th>Rejected</th><th>Pending</th><th>Completed</th><th>Finally rejected</th><th></th></tr>';
   table.querySelector('tbody').innerHTML=filtered.map(p=>{
     const units=planReworkUnits(p),rej=units.length,pend=units.filter(x=>(x.unit.status||'Pending')==='Pending').length,done=units.filter(x=>x.unit.status==='Completed').length,final=units.filter(x=>x.unit.status==='Finally Rejected').length;
-    return `<tr><td><div class="rw-production-cell"><strong>${escapeHtml(p.date||'—')}</strong><span>${escapeHtml(p.line||'—')} · ${escapeHtml(p.brand||'—')}</span><small>${escapeHtml(p.status||'—')}</small></div></td><td><div class="rw-product-cell"><strong>${escapeHtml(p.product||'—')}</strong><span>${escapeHtml(p.model||'—')}</span></div></td><td><div class="rw-output-cell"><strong>${getPlanActual(p)}</strong><span>of ${Number(p.qty)||0} planned · gross ${getPlanGrossProduced(p)}</span></div></td><td><span class="rw-count-pill rejected">${rej}</span></td><td><span class="rw-count-pill pending">${pend}</span></td><td><span class="rw-count-pill completed">${done}</span></td><td><span class="rw-count-pill final">${final}</span></td><td><button class="btn primary" onclick="openReworkPlan('${p.id}')">Resolve</button></td></tr>`;
+    return `<tr><td><div class="rw-production-cell"><strong>${escapeHtml(p.date||'—')}</strong><span>${escapeHtml(p.line||'—')} · ${escapeHtml(p.brand||'—')}</span><small>${escapeHtml(p.status||'—')}${window.pmReworkHoursReady&&reworkHoursLeft(p)?`, ${reworkHoursLeft(p)} rework hours to fill in`:''}</small></div></td><td><div class="rw-product-cell"><strong>${escapeHtml(p.product||'—')}</strong><span>${escapeHtml(p.model||'—')}</span></div></td><td><div class="rw-output-cell"><strong>${getPlanActual(p)}</strong><span>of ${Number(p.qty)||0} planned · gross ${getPlanGrossProduced(p)}</span></div></td><td><span class="rw-count-pill rejected">${rej}</span></td><td><span class="rw-count-pill pending">${pend}</span></td><td><span class="rw-count-pill completed">${done}</span></td><td><span class="rw-count-pill final">${final}</span></td><td><button class="btn primary" onclick="openReworkPlan('${p.id}')">Resolve</button></td></tr>`;
   }).join('')||'<tr><td colspan="8" class="rework-empty">No rejected production matches these filters.</td></tr>'
   var advanced=document.getElementById('reworkAdvancedCount');
   if(advanced){var active=[brandForProducts!=='all',selectedProduct!=='all',selectedModel!=='all',shift!=='all'].filter(Boolean).length;advanced.textContent=active?active+' active':'Optional filters';}
