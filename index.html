@@ -11,19 +11,29 @@
 <link rel="stylesheet" href="/css/app.css"></head><body>
 <div class="app"><header class="appbar"><img class="appbar-logo" src="/gsons-logo-light.svg" alt="GSONS" width="95" height="40"><nav class="nav" aria-label="Main navigation"><button type="button" class="active" data-page="overview"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg><span>Overview</span></button><button type="button" data-page="plans"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4M8 15l2.5 2.5L16 13"/></svg><span>Plans</span></button><button type="button" data-page="targetPlans"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 19v1"/></svg><span>Targets</span></button><button type="button" data-page="operator"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M4 12h16"/></svg><span>Operator</span></button><button type="button" data-page="reports"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l4 4v16H6zM14 2v5h5M9 12h7M9 16h7"/></svg><span>Reports</span></button><button type="button" data-page="rework"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6"/></svg><span>Rework</span></button></nav><div class="factory-clock" id="sidebarLiveClock" aria-label="Factory time, India"><strong id="sidebarClockTime">--:--:-- --</strong><span id="sidebarClockDate">-- --- ----</span></div><div class="user"></div><span class="visually-hidden" id="crumb">Overview</span></header>
 <main class="main"><div class="content">
-<section id="overview" class="page"><div class="ov-head"><h1>Overview</h1><span class="live-note" id="overviewLive" hidden></span><details class="overview-filter-details"><summary>Filters</summary><div class="overview-filter-controls">
+<section id="overview" class="page"><h1 class="visually-hidden">Overview</h1>
+<div class="ov-main">
+<div class="panel day-panel"><div class="day-head"><h3>Daily status <span class="live-note" id="overviewLive" hidden></span></h3><details class="overview-filter-details"><summary>Filters</summary><div class="overview-filter-controls">
   <input class="input" id="overviewDateFilter" type="date" value="" aria-label="Production date" onchange="refreshOverview()"/>
   <select class="select" id="overviewShiftFilter" aria-label="Shift" onchange="refreshOverview()"><option>All shifts</option><option>Shift 1</option><option>Shift 2</option><option>Shift 3</option></select>
   <select class="select" id="lineFilter" aria-label="Line" onchange="refreshOverview()"><option>All lines</option><option>Line 1</option><option>Line 2</option><option>Line 3</option></select>
   <select class="select" id="overviewBrandFilter" aria-label="Brand" onchange="refreshOverview()"><option>All brands</option></select>
   <select class="select" id="overviewProductFilter" aria-label="Product" onchange="refreshOverview()"><option>All products</option></select>
-</div></details><button class="btn chart-export-trigger" type="button" onclick="shareOverviewReport()">Share</button></div>
-<div id="overviewLines" class="ov-lines" aria-live="off"></div>
-<div class="ov-row">
-<div class="panel perf-panel"><div class="paneltitle"><div><h3>Manpower productivity</h3><span id="perfNote"></span></div><div class="ov-switch" role="group" aria-label="Show productivity by"><button type="button" data-perf="hour" aria-pressed="true">Hours</button><button type="button" data-perf="day" aria-pressed="false">Days</button></div></div><div id="perfChart" class="perf-chart"></div></div>
-<div class="panel count-panel"><div class="paneltitle"><div><h3>Total production</h3><span id="productCountNote"></span></div></div><div id="productCountCards" class="count-list"></div><div id="productCountDetail" class="count-detail" hidden></div></div>
-</div>
-<div id="chartExportMenu" class="chart-export-menu hidden" role="menu"><button type="button" onclick="downloadOverviewReport()">Download WhatsApp PNG</button><button type="button" onclick="shareOverviewReport()">Share report</button></div>
+</div></details></div>
+<div class="cards day-figures"><div class="card"><div class="klabel">Planned</div><div class="kvalue">–</div><div class="kfoot">&nbsp;</div></div><div class="card"><div class="klabel">Produced</div><div class="kvalue">–</div><div class="kfoot good">&nbsp;</div></div><div class="card"><div class="klabel">Remaining</div><div class="kvalue">–</div><div class="kfoot">&nbsp;</div></div><div class="card"><div class="klabel">Rejected</div><div class="kvalue">–</div><div class="kfoot">&nbsp;</div></div></div>
+<div class="line-head"><h4>Lines by hour <span id="overviewPlanStatusCount"></span></h4><div class="hour-key" aria-hidden="true"><span><i class="ok"></i>On plan</span><span><i class="near"></i>70–94%</span><span><i class="low"></i>Below 70%</span><span><i class="now"></i>Now</span><span><i></i>Not started</span></div></div>
+<div id="overviewPlanStatusCards" class="plan-status-grid"></div></div>
+
+<div class="ov-charts" id="overviewCharts">
+<div class="panel overview-chart-panel"><div class="paneltitle"><div><h3 id="planChartTitle">Hourly plan vs actual</h3><span id="planChartNote"></span></div><div class="chart-tools"><button class="btn chart-export-trigger" type="button" onclick="shareOverviewReport()">Share</button></div></div><div id="overviewBarChart" class="chart" tabindex="0"></div><div id="overviewPeriodChart" class="period-chart" hidden></div><div id="overviewChartPlanDetails" class="overview-chart-plan-details"></div><div id="chartExportMenu" class="chart-export-menu hidden" role="menu"><button type="button" onclick="downloadOverviewReport()">Download WhatsApp PNG</button><button type="button" onclick="shareOverviewReport()">Share report</button></div></div>
+<div class="panel perf-panel"><div class="paneltitle"><div><h3 id="perfTitle">Manpower productivity by hour</h3><span id="perfNote"></span></div><div class="ov-switch" role="group" aria-label="Show productivity by"><button type="button" data-perf="hour" aria-pressed="true">Hours</button><button type="button" data-perf="day" aria-pressed="false">Days</button></div></div><div id="perfChart" class="perf-chart"></div></div>
+</div></div>
+<aside class="ov-side">
+<div class="panel"><div class="paneltitle"><div><h3>Production summary</h3><span id="productCountNote"></span></div></div>
+<div id="productCountCards" class="count-cards"></div><div id="productCountDetail" class="count-detail" hidden></div>
+<div id="sideLineCards" class="side-lines"></div></div>
+<div class="panel ov-dispatch"><div class="paneltitle"><div><h3>Dispatch summary</h3><span>Starts when dispatch scanning is added</span></div></div><div id="dispatchCards" class="dispatch-list"></div></div>
+</aside>
 </section>
 <section id="plans" class="page hidden"><div class="pagehead"><div><h1>Production plans</h1><div class="sub">Create, publish and follow each shift plan</div></div><div class="filters"><button class="btn primary" type="button" id="createProductionPlanBtn">Create plan</button></div></div><div class="filters plan-filters"><select class="select" id="planFilterStatus" aria-label="Plan status" onchange="renderPlans()"><option value="">All statuses</option><option>Draft</option><option>Published</option><option>Completed</option></select><select class="select" id="planFilterLine" aria-label="Production line" onchange="renderPlans()"><option value="">All lines</option><option>Line 1</option><option>Line 2</option><option>Line 3</option></select><label class="date-pick"><span>From</span><input class="input" type="date" id="planFilterFrom" onchange="planRange('from')"/></label><label class="date-pick"><span>To</span><input class="input" type="date" id="planFilterTo" onchange="planRange('to')"/></label><button class="btn" type="button" onclick="clearPlanFilters()">Clear</button><span class="sub" id="planFilterCount"></span></div><div class="planlist" id="planlist"></div>
 </section>
@@ -1674,7 +1684,7 @@ function pmDialog(title,message,action,options){
 }
 function pmConfirm(title,message,action,danger){return pmDialog(title,message,action,{danger:danger});}
 function pmPrompt(title,action){return pmDialog(title,'',action||'Add',{input:true});}
-function refreshOverview(){refreshProductOptions();renderOverviewChart();}
+function refreshOverview(){refreshProductOptions();renderOverviewChart();updateOverviewKpis();}
 
 function getOverviewPlanFilters(){
   var line=document.getElementById('lineFilter')?.value||'All lines';
@@ -1745,15 +1755,15 @@ function renderProductCounts(){
   var productKey=function(p){return countKey(p.product)||'—';},brandKey=function(p){return countKey(p.brand)||'—';};
   if(!made.length){host.innerHTML='<div class="sub">Counts appear here after the first plan is published.</div>';detail.hidden=true;if(note)note.textContent='';return;}
   var first=made.reduce(function(a,p){return p.date<a?p.date:a;},made[0].date);
+  if(note)note.textContent='Total since '+date(first,{day:'numeric',month:'short',year:'numeric'})+'. Select a product for details.';
   var products=countGroups(made,productKey,function(p){return p.product||'No product';}).sort(function(a,b){return b.actual-a.actual||a.name.localeCompare(b.name);});
   if(!products.some(function(g){return g.key===countDrill.product;}))countDrill={product:'',brand:'',month:''};
-  var everything=products.reduce(function(a,g){return a+g.actual;},0);
-  if(note)note.textContent=countText(everything)+' units since '+date(first,{day:'numeric',month:'short',year:'numeric'});
   host.innerHTML=products.map(function(g){
-    var share=everything?g.actual/everything*100:0;
-    return '<button type="button" class="count-item" data-count-level="product" data-count-key="'+escapeHtml(g.key)+'" aria-pressed="'+(g.key===countDrill.product)+'" style="--product:'+productColor(g.name)+'"><span>'+escapeHtml(g.name)+'</span><b>'+countText(g.actual)+'</b><i><u style="width:'+share.toFixed(1)+'%"></u></i></button>';
+    var now=made.reduce(function(n,p){return n+(p.date===today&&productKey(p)===g.key?Number(p.actual)||0:0);},0);
+    return '<button type="button" class="count-card" data-count-level="product" data-count-key="'+escapeHtml(g.key)+'" aria-pressed="'+(g.key===countDrill.product)+'" style="--product:'+productColor(g.name)+'"><span>'+escapeHtml(g.name)+'</span><b>'+countText(g.actual)+'</b><small>'+(now?'+'+countText(now)+' today':'None today')+'</small></button>';
   }).join('');
   detail.style.setProperty('--product',countDrill.product?productColor(countDrill.product):'');
+  var dispatch=document.getElementById('dispatchCards');if(dispatch)dispatch.innerHTML=products.map(function(g){return '<div><i class="product-dot" style="background:'+productColor(g.name)+'"></i>'+escapeHtml(g.name)+'<b>–</b></div>';}).join('');
   detail.hidden=!countDrill.product;if(!countDrill.product){detail.innerHTML='';return;}
   var inProduct=made.filter(function(p){return productKey(p)===countDrill.product;});
   var brands=countGroups(inProduct,brandKey,function(p){return p.brand||'No brand';}).sort(function(a,b){return b.actual-a.actual||a.name.localeCompare(b.name);});
@@ -1774,59 +1784,79 @@ function renderProductCounts(){
 document.addEventListener('click',function(event){
   var button=event.target.closest('[data-count-level]');if(button)pickCount(button.dataset.countLevel,button.dataset.countKey);
 });
-function updateOverviewKpis(){renderProductCounts();renderPerformance();}
-// How an hour went against its plan: ok, near, low, now, or nothing while it is still to come.
-function hourState(p,i){
-  var target=planHourTargets(p)[i],made=getHourlyActual(p,i),today=todayLocalDate();
-  if(!target||p.status==='Draft'||p.date>today)return '';
-  var pct=made/target*100,reached=pct>=95?'ok':pct>=70?'near':'low';
-  if(p.date<today||p.status==='Completed')return reached;
-  var ended=endedHours(p).some(function(h){return h.index===i;});
-  if(ended||pct>=95)return reached;
-  return i===pmScanHourIndex(p,new Date().toISOString())&&hourStarted(p,i)?'now':'';
+function updateOverviewKpis(){
+  var f=getOverviewPlans(),planned=f.reduce(function(a,p){return a+(Number(p.qty)||0);},0);
+  var actual=f.reduce(function(a,p){return a+(Number(p.actual)||0);},0);
+  var rej=f.reduce(function(a,p){return a+(Number(p.rejection)||0);},0);
+  var cards=document.querySelectorAll('#overview .cards .card');
+  if(cards.length>=4){
+    var lines=new Set(f.map(function(p){return p.line;})).size,set=function(i,value,foot){cards[i].querySelector('.kvalue').textContent=countText(value);cards[i].querySelector('.kfoot').textContent=foot;};
+    set(0,planned,lines+(lines===1?' line':' lines')+' running');
+    set(1,actual,(planned?Math.round(actual/planned*100):0)+'% of plan');
+    set(2,Math.max(0,planned-actual),'to reach the plan');
+    set(3,rej,'recorded by hour');
+  }
+  document.getElementById('overviewCharts')?.classList.toggle('one-plan',f.length<2);
+  renderOverviewSummary(f);renderOverviewPlanStatusCards();renderProductCounts();renderPerformance();
 }
-function hourStarted(p,i){
-  var from=parseTime24(String((p.hourLabels||[])[i]||'').split('–')[0]),now=new Date(Date.now()+330*60000);if(!from)return true;
-  from=from.split(':').map(Number);return now.getUTCHours()*60+now.getUTCMinutes()>=from[0]*60+from[1];
+// One cell per scheduled hour, coloured by how much of that hour's plan was made.
+function hourStripMarkup(p){
+  var targets=planHourTargets(p),labels=p.hourLabels||timeSlots(p.start,p.end,p.breakTimes||[]),today=todayLocalDate();
+  var nowHour=p.date===today?pmScanHourIndex(p,new Date().toISOString()):-1,first=parseTime24(String(labels[0]||'').split('–')[0]),now=new Date(Date.now()+330*60000);
+  var beforeShift=p.date===today&&first&&(now.getUTCHours()*60+now.getUTCMinutes())<Number(first.split(':')[0])*60+Number(first.split(':')[1]);
+  var end=parseTime24(String(labels[labels.length-1]||'').split('–')[1]),minuteNow=now.getUTCHours()*60+now.getUTCMinutes(),afterShift=end&&first&&end>first&&minuteNow>=Number(end.split(':')[0])*60+Number(end.split(':')[1]);
+  return '<div class="hour-strip">'+targets.map(function(target,i){
+    var actual=getHourlyActual(p,i),pct=target?actual/target*100:0;
+    var waiting=p.status==='Draft'||p.date>today||(p.date===today&&(beforeShift||i>nowHour)&&!actual);
+    var state=waiting||!target?'':pct>=95?'ok':pct>=70?'near':'low';
+    if(p.date===today&&i===nowHour&&!beforeShift&&!afterShift&&p.status==='Published'&&pct<95)state='now';
+    var label=labels[i]||('Hour '+(i+1));
+    var isOt=planOvertime(p)&&i>=planOvertime(p).startHourIndex;if(isOt)state+=' ot';
+    return '<span class="'+state+'" title="'+(isOt?'Overtime, ':'')+escapeHtml(label)+': '+actual+' of '+target+'"><b>'+(waiting?'–':actual)+'</b><small>'+escapeHtml(label.split('–')[0].replace(/:00 /,' ').replace(/^0/,''))+'</small></span>';
+  }).join('')+'</div>';
 }
-// One card per line: what runs, how far it is, and every hour. Nothing here is repeated further down.
-function renderOverviewLines(){
-  var host=document.getElementById('overviewLines');if(!host)return;
-  var date=getOverviewPlanFilters().date||todayLocalDate(),active=getOverviewStatusPlans().filter(function(p){return p.status!=='Draft';}),live=active.filter(function(p){return p.status==='Published';});
-  if(date===todayLocalDate()&&live.length)active=live;
-  var rows=active;
-  if(!rows.length){host.innerHTML='<div class="panel ov-empty"><b>No production plan is running.</b><span>Publish a plan to see it here, or choose another date.</span></div>';return;}
-  var qty=active.reduce(function(a,p){return a+(Number(p.qty)||0);},0),made=active.reduce(function(a,p){return a+(Number(p.actual)||0);},0);
-  host.innerHTML=(active.length>1?'<div class="ov-total"><b>'+countText(made)+'</b> of '+countText(qty)+' units made on '+active.length+' plans<span class="plan-status-track"><i style="width:'+Math.min(100,qty?made/qty*100:0).toFixed(1)+'%"></i></span><b>'+(qty?Math.round(made/qty*100):0)+'%</b></div>':'')+
-    rows.map(function(p){
-      var q=Number(p.qty)||0,a=Number(p.actual)||0,pct=q?Math.min(100,a/q*100):0,status=getPlanStatusLabel(p),ended=endedHours(p),gap=ended.reduce(function(n,h){return n+h.made-h.plan;},0),rejected=Number(p.rejection)||0,id=String(p.id).replace(/'/g,'');
-      var pace=!ended.length?'':p.date<todayLocalDate()||p.status==='Completed'?'':gap<0?'<span class="behind">'+countText(-gap)+' behind plan</span>':gap>0?'<span class="ahead">'+countText(gap)+' ahead of plan</span>':'<span class="ahead">On plan</span>';
-      return '<article class="panel line-card" style="--product:'+productColor(p.product)+'" role="button" tabindex="0" aria-label="Open '+escapeHtml(p.line)+' plan" onclick="viewPlan(\''+id+'\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();viewPlan(\''+id+'\')}">'+
-        '<div class="line-info"><div class="line-name"><h2>'+escapeHtml(p.line)+'</h2><span class="plan-status-pill '+(status==='In Progress'?'in-progress':status.toLowerCase())+'">'+status+'</span></div>'+
-        '<div class="line-product"><i class="product-dot"></i><b>'+escapeHtml(p.product||'—')+'</b><span>'+escapeHtml([p.brand,p.model].filter(Boolean).join(' '))+'</span></div>'+
-        '<div class="line-made"><b>'+countText(a)+'</b><span>of '+countText(q)+'</span><em>'+Math.round(pct)+'%</em></div><div class="line-track"><i style="width:'+pct.toFixed(1)+'%"></i></div>'+
-        '<div class="line-facts"><span>'+(q>a?countText(q-a)+(p.status==='Completed'||p.date<todayLocalDate()?' short of plan':' to go'):'Plan reached')+'</span>'+pace+(rejected?'<span class="behind">'+countText(rejected)+' rejected</span>':'')+'</div>'+
-        '<div class="line-when">'+escapeHtml(p.shift)+', '+escapeHtml(formatTime12(p.start))+' to '+escapeHtml(formatTime12(p.end))+(p.manpowerCount?', '+p.manpowerCount+' people':'')+(planOvertime(p)?'<br><span class="ot-note">'+escapeHtml(overtimeText(p))+'</span>':'')+'</div></div>'+
-        '<div class="line-hours" data-chart-plan="'+escapeHtml(p.id)+'"></div></article>';
-    }).join('');
+function renderOverviewPlanStatusCards(){
+  var host=document.getElementById('overviewPlanStatusCards'),count=document.getElementById('overviewPlanStatusCount');
+  if(!host)return;
+  var rows=getOverviewStatusPlans();
+  if(count)count.textContent=rows.length+(rows.length===1?' plan':' plans');
+  renderSideLines(rows);
+  if(!rows.length){host.innerHTML='<div class="sub plan-status-empty">No production plans match the selected date and filters.</div>';return;}
+  host.innerHTML=rows.map(function(p){
+    var qty=Number(p.qty)||0,actual=Number(p.actual)||0,rejected=Number(p.rejection)||0;
+    var pct=qty?Math.max(0,Math.min(100,actual/qty*100)):0,status=getPlanStatusLabel(p);
+    var statusClass=status==='In Progress'?'in-progress':status.toLowerCase();
+    return '<article class="plan-status-card" role="button" tabindex="0" onclick="viewPlan(\''+String(p.id).replace(/'/g,'')+'\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();viewPlan(\''+String(p.id).replace(/'/g,'')+'\')}"><div class="plan-status-heading"><strong>'+escapeHtml(p.line)+' · '+escapeHtml(p.brand||'Unbranded')+'</strong><span class="plan-status-pill '+statusClass+'">'+status+'</span></div>'+
+      '<div class="plan-status-product"><i class="product-dot" style="background:'+productColor(p.product)+'"></i>'+escapeHtml(p.product||'—')+' <span>· Model '+escapeHtml(p.model||'—')+'</span></div>'+
+      '<div class="plan-status-meta"><span>'+escapeHtml(p.date||'—')+'</span><span>'+escapeHtml(p.shift||'—')+'</span>'+(planOvertime(p)?'<span class="ot-note">+ Overtime</span>':'')+'</div>'+
+      hourStripMarkup(p)+
+      '</article>';
+  }).join('');
+}
+function renderSideLines(rows){
+  var host=document.getElementById('sideLineCards');if(!host)return;
+  host.innerHTML=rows.map(function(p){
+    var qty=Number(p.qty)||0,actual=Number(p.actual)||0,pct=qty?Math.min(100,actual/qty*100):0,status=getPlanStatusLabel(p),cell=function(l,v){return '<span><small>'+l+'</small><b>'+countText(v)+'</b></span>';};
+    return '<button type="button" class="side-line" style="--product:'+productColor(p.product)+'" onclick="viewPlan(\''+String(p.id).replace(/'/g,'')+'\')"><span class="side-line-head"><strong>'+escapeHtml(p.line)+' · '+escapeHtml(p.brand||'Unbranded')+'</strong><em class="plan-status-pill '+(status==='In Progress'?'in-progress':status.toLowerCase())+'">'+status+'</em></span>'+
+      '<span class="side-line-what"><b>'+escapeHtml(p.product||'—')+'</b> · '+escapeHtml(p.model||'—')+'</span><span class="side-line-numbers">'+cell('Planned',qty)+cell('Produced',actual)+cell('Accepted',Math.max(0,getPlanAccepted(p)))+cell('Rejected',Number(p.rejection)||0)+'</span>'+
+      '<span class="plan-status-track"><i style="width:'+pct.toFixed(1)+'%"></i></span><span class="side-line-foot"><span>'+Math.round(pct)+'% complete</span><span>'+countText(Math.max(0,qty-actual))+' remaining</span></span></button>';
+  }).join('');
 }
 // ---- Manpower productivity: units made per person in one working hour ----
 // An hour is counted only after it has ended, and only for plans with a manpower count.
 // Overtime hours use the number of workers who stayed.
 var perfMode='hour';
-function endedHours(p){
-  var labels=p.hourLabels&&p.hourLabels.length?p.hourLabels:timeSlots(p.start,p.end,p.breakTimes||[]),targets=planHourTargets(p),today=todayLocalDate();
+function perfHours(p){
+  var labels=p.hourLabels&&p.hourLabels.length?p.hourLabels:timeSlots(p.start,p.end,p.breakTimes||[]),targets=planHourTargets(p),ot=planOvertime(p),today=todayLocalDate();
   var now=new Date(Date.now()+330*60000),minuteNow=now.getUTCHours()*60+now.getUTCMinutes(),minutes=function(x){var t=parseTime24(x);if(!t)return null;t=t.split(':').map(Number);return t[0]*60+t[1];},previous=-1;
   if(p.status==='Draft'||p.date>today)return [];
   return labels.map(function(label,i){
     var part=String(label).split('–'),from=minutes(part[0]),to=minutes(part[1]);if(from==null||to==null)return null;
     while(from<previous)from+=1440;while(to<=from)to+=1440;previous=from;
-    return p.date===today&&minuteNow<to?null:{index:i,from:from,label:part[0],made:getHourlyActual(p,i),plan:Number(targets[i])||0,length:(to-from)/60};
+    var men=ot&&i>=ot.startHourIndex?ot.retainedManpower:p.manpowerCount;
+    if(!(men>0)||(p.date===today&&minuteNow<to))return null;
+    return {from:from,label:part[0],made:getHourlyActual(p,i),plan:Number(targets[i])||0,hours:men*(to-from)/60,men:men};
   }).filter(Boolean);
-}
-function perfHours(p){
-  var ot=planOvertime(p);
-  return endedHours(p).map(function(h){var men=ot&&h.index>=ot.startHourIndex?ot.retainedManpower:p.manpowerCount;return men>0?Object.assign(h,{hours:men*h.length,men:men}):null;}).filter(Boolean);
 }
 function perfRate(x){return x.hours?x.made/x.hours:0;}
 function perfText(n){return (Math.round(n*10)/10).toFixed(1);}
@@ -1844,14 +1874,15 @@ function renderPerformance(){
   var used={},lineColor={},fixed={'Line 1':'#19877b','Line 2':'#b44100','Line 3':'#5a55c8'};names.forEach(function(n){var on=list.filter(function(p){return p.line===n;}),c=hourly&&on.length?productColor(on[0].product):fixed[n]||'#3d6275';lineColor[n]=used[c]?'#0b1726':c;used[c]=1;});
   var series=names.map(function(n){return {name:n,color:lineColor[n],points:keys.map(function(k){var x=byLine.get(n).get(k);return x?{y:perfRate(x),tip:perfText(perfRate(x))+' ('+countText(x.made)+' units)'}:null;})};});
   if(names.length===1||!hourly)series.unshift({name:'Planned',color:'#7da0b8',dash:true,points:keys.map(function(k){var x=total.get(k);return x&&x.plan?{y:x.plan/x.hours,tip:perfText(x.plan/x.hours)}:null;})});
-    document.getElementById('perfNote').textContent=(sum.hours?'Average '+perfText(sum.made/sum.hours)+' units per person per hour.':'Units per person per hour.')+(missing?' '+missing+(missing===1?' plan has':' plans have')+' no manpower count.':'');
+  document.getElementById('perfTitle').textContent='Manpower productivity by '+(hourly?'hour':'day');
+  document.getElementById('perfNote').textContent=(sum.hours?'Average '+perfText(sum.made/sum.hours)+' units per person per hour.':'Units per person per hour.')+(missing?' '+missing+(missing===1?' plan has':' plans have')+' no manpower count.':'');
   document.querySelectorAll('[data-perf]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.perf===perfMode);});
   drawPerf(host,keys.map(function(k){return slots.get(k);}),series,!list.length?'No published plans for this date and filters.':missing===list.length?'Add the manpower count to the plan to see this graph.':'The first point appears when the first hour ends.');
 }
 document.addEventListener('click',function(e){var b=e.target.closest('[data-perf]');if(b){perfMode=b.dataset.perf;renderPerformance();}});
 function drawPerf(host,xs,series,empty){
   if(!series.some(function(s){return s.points.some(Boolean);})){host.innerHTML='<div class="chart-empty">'+escapeHtml(empty)+'</div>';return;}
-  var W=Math.max(280,host.clientWidth||520),H=178,L=38,R=24,T=16,B=24,pw=W-L-R,ph=H-T-B,all=[];
+  var W=Math.max(280,host.clientWidth||520),H=(document.getElementById('overviewCharts').classList.contains('one-plan')&&window.innerWidth>1180?262:230),L=38,R=24,T=16,B=24,pw=W-L-R,ph=H-T-B,all=[];
   series.forEach(function(s){s.points.forEach(function(p){if(p)all.push(p.y);});});
   var raw=Math.max(.4,Math.max.apply(null,all))/4,unit=Math.pow(10,Math.floor(Math.log10(raw))),step=[1,2,2.5,5,10].map(function(m){return m*unit;}).find(function(v){return v>=raw*.9999;}),top=step*4;
   var x=function(i){return xs.length===1?L+pw/2:L+pw*i/(xs.length-1);},y=function(v){return T+ph-ph*v/top;},every=Math.ceil(xs.length/Math.max(1,Math.floor(pw/40))),svg='';
@@ -1875,36 +1906,110 @@ function drawPerf(host,xs,series,empty){
   };
   plot.onpointerleave=function(){tip.hidden=true;cross.style.display='none';};
 }
-// One column per hour, drawn at the real width of its box so the numbers never shrink or overlap.
-// The pale column is the plan, the solid part is what was made; anything above the plan sits on top of a gap.
+function renderOverviewSummary(f){
+  var summary=document.getElementById('lineSummaryBody'),cards=document.getElementById('overviewLineCards');
+  if(summary)summary.innerHTML=f.map(function(p){
+    var pct=p.qty?Math.round(p.actual/p.qty*100):0;
+    return '<tr role="button" tabindex="0" title="Open production plan details" onclick="viewPlan(\''+String(p.id).replace(/'/g,'')+'\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();viewPlan(\''+String(p.id).replace(/'/g,'')+'\')}"><td>'+escapeHtml(p.line)+'</td><td>'+escapeHtml(p.brand||'—')+' · '+escapeHtml(p.product)+' <small>'+escapeHtml(p.model||'')+'</small></td><td>'+p.qty+'</td><td>'+p.actual+'</td><td>'+pct+'%</td><td><span class="pill '+(pct<80?'warn':'')+'">'+(pct<80?'Behind plan':'On track')+'</span></td></tr>';
+  }).join('')||'<tr><td colspan="6">No active published plans match the selected filters.</td></tr>';
+  if(cards)cards.innerHTML=f.map(function(p){
+    var pct=p.qty?Math.min(100,p.actual/p.qty*100):0,remaining=Math.max(0,p.qty-p.actual);
+    return '<div class="linecard"><div class="linehead">'+escapeHtml(p.line)+' <span class="pill '+(pct<80?'warn':'')+'">'+(pct<80?'Behind plan':'On track')+'</span></div>'+
+      '<div class="sub">'+escapeHtml(p.brand||'—')+' · '+escapeHtml(p.product)+' · '+escapeHtml(p.model||'—')+' · '+p.actual+' / '+p.qty+' units</div>'+
+      '<div class="progress"><i style="width:'+pct+'%"></i></div><div class="linemeta"><span>'+(p.qty?Math.round(p.actual/p.qty*100):0)+'% complete</span><span>'+remaining+' remaining</span></div></div>';
+  }).join('')||'<div class="sub">No active plans for the selected filters.</div>';
+}
+// Drawn at the real width of its box, so text always keeps its normal size. The numbers sit in rows
+// under the bars and can never overlap.
 function planChartSvg(p,W){
   var labels=p.hourLabels||timeSlots(p.start,p.end,p.breakTimes||[]),targets=planHourTargets(p),color=productColor(p.product),ot=planOvertime(p)?planOvertime(p).startHourIndex:labels.length;
   var nowHour=p.date===todayLocalDate()&&p.status==='Published'?pmScanHourIndex(p,new Date().toISOString()):-1;
-  var H=216,L=40,T=10,B=68,n=Math.max(1,labels.length),slot=(W-L)/n,bar=Math.min(74,slot*.7),ph=H-T-B,base=T+ph,tight=slot<46;
-  var rows=labels.map(function(label,i){var time=String(label).split('–')[0].replace(/^0/,'').replace(/ ?[AP]M$/i,'');return {title:label,time:tight?time.replace(':00',''):time,plan:Number(targets[i])||0,made:getHourlyActual(p,i)||0,now:i===nowHour,state:hourState(p,i),ot:i>=ot};});
-  var max=Math.max.apply(null,[1].concat(rows.map(function(r){return Math.max(r.plan,r.made);}))),y=function(v){return base-ph*v/max;};
-  var box=function(x,top,bottom,r,extra){var h=Math.max(0,bottom-top);r=Math.min(r,h,bar/2);return '<path d="M'+x+' '+bottom+'V'+(top+r)+'q0 '+-r+' '+r+' '+-r+'H'+(x+bar-r)+'q'+r+' 0 '+r+' '+r+'V'+bottom+'Z" fill="'+color+'"'+(extra||'')+'/>';};
-  var big=Math.min(17,Math.max(11.5,slot*.42)).toFixed(1),chip=Math.min(50,slot*.9);
-  var svg='<text x="0" y="'+(base+38)+'" class="soft">Plan</text><text x="0" y="'+(base+60)+'" class="soft">Gap</text>';
-  rows.forEach(function(r,i){
-    var cx=L+slot*(i+.5),x=cx-bar/2,gap=r.made-r.plan,over=gap>0&&r.plan>0,done=r.state==='ok'||r.state==='near'||r.state==='low';
-    svg+='<g><title>'+escapeHtml(r.title)+': '+countText(r.made)+' of '+countText(r.plan)+'</title>';
-    if(r.now)svg+='<rect x="'+(L+slot*i+1)+'" y="0" width="'+(slot-2)+'" height="'+H+'" rx="10" class="now-col"/>';
-    if(r.plan)svg+=box(x,y(r.plan),base,7,' opacity=".15"');
-    if(over)svg+=box(x,y(r.plan),base,0)+box(x,Math.min(y(r.made),y(r.plan)-5),y(r.plan)-2,7);else if(r.made)svg+=box(x,y(r.made),base,7);
-    // The number sits inside the bar; a bar too short to hold it carries it on top.
-    var top=over?y(r.plan):y(r.made),inside=base-top>=28;
-    if(r.made||done)svg+='<text x="'+cx+'" y="'+(inside?top+22:Math.min(y(r.made),top)-7)+'" text-anchor="middle" class="'+(inside?'made-in':'made')+'" style="font-size:'+big+'px">'+countText(r.made)+'</text>';
-    svg+='<text x="'+cx+'" y="'+(base+18)+'" text-anchor="middle" class="'+(r.now?'now':'time')+'">'+escapeHtml(r.time)+(r.ot&&!tight?' OT':'')+'</text><text x="'+cx+'" y="'+(base+38)+'" text-anchor="middle">'+countText(r.plan)+'</text>';
-    if(r.now&&!done)svg+='<text x="'+cx+'" y="'+(base+60)+'" text-anchor="middle" class="now">Now</text>';
-    else if(done)svg+='<rect x="'+(cx-chip/2)+'" y="'+(base+46)+'" width="'+chip+'" height="19" rx="9.5" class="cell-'+r.state+'"/><text x="'+cx+'" y="'+(base+60)+'" text-anchor="middle" class="gap on-'+r.state+'">'+(gap>0?'+':gap<0?'−':'')+countText(Math.abs(gap))+'</text>';
-    svg+='</g>';
-  });
-  return '<svg class="plan-chart" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+escapeHtml('Hourly plan versus actual for '+p.line+'. '+rows.map(function(r){return r.title+' '+r.made+' of '+r.plan;}).join(', '))+'"><line x1="'+L+'" x2="'+W+'" y1="'+(base+.5)+'" y2="'+(base+.5)+'" stroke="#cfe0e4"/>'+svg+'</svg>';
+  return planBars(W,labels.map(function(label,i){
+    var made=getHourlyActual(p,i),time=String(label).split('–')[0].replace(/^0/,'').replace(/ ?[AP]M$/i,'');
+    return {label:time,short:time.replace(':00',''),title:label,planned:Number(targets[i])||0,parts:[{name:'Actual',value:made,color:color}],now:i===nowHour,waiting:nowHour>=0&&i>nowHour,shade:i>=ot};
+  }),'Hourly plan versus actual for '+p.line);
 }
-function drawPlanCharts(){document.querySelectorAll('#overviewLines [data-chart-plan]').forEach(function(el){var p=plans.find(function(x){return String(x.id)===el.dataset.chartPlan;});if(p)el.innerHTML=planChartSvg(p,Math.max(290,el.clientWidth||480));});}
+// Grey is the plan, the colour is what was made. Several products are stacked in their own colours.
+function planBars(W,cols,name){
+  var made=function(c){return c.parts.reduce(function(a,x){return a+x.value;},0);},H=214,L=58,R=4,T=8,B=62,pw=W-L-R,ph=H-T-B;
+  var max=Math.max.apply(null,[1].concat(cols.map(function(c){return Math.max(c.planned,made(c));}))),raw=max/4,unit=Math.pow(10,Math.floor(Math.log10(raw))),step=Math.max(1,[1,2,2.5,5,10].map(function(m){return m*unit;}).find(function(v){return v>=raw&&v%1===0;})||Math.ceil(raw)),top=Math.ceil(max/step)*step;
+  var slot=pw/Math.max(1,cols.length),bar=Math.min(46,slot*.62),base=T+ph,tight=slot<44,digits=String(max).length,small=' style="font-size:'+Math.min(13,Math.max(9.5,slot*.92/(digits*.6))).toFixed(1)+'px"',svg='';
+  var block=function(x,v,from,fill,round){if(!v)return '';var h=ph*v/top,y=base-ph*from/top,r=round?Math.min(4,h,bar/2):0;return '<path d="M'+x+' '+y+'V'+(y-h+r)+'q0 '+-r+' '+r+' '+-r+'H'+(x+bar-r)+'q'+r+' 0 '+r+' '+r+'V'+y+'Z" fill="'+fill+'"/>';};
+  for(var v=0;v<=top;v+=step)svg+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+(base-ph*v/top)+'" y2="'+(base-ph*v/top)+'" stroke="#e6ecf0"/><text x="'+(L-8)+'" y="'+(base-ph*v/top+4)+'" text-anchor="end" class="soft">'+v+'</text>';
+  svg+='<text x="0" y="'+(base+36)+'" class="soft">Actual</text><text x="0" y="'+(base+53)+'" class="soft">Planned</text>';
+  cols.forEach(function(c,i){
+    var cx=L+slot*(i+.5),x=cx-bar/2,sum=made(c),from=0,parts=c.parts.filter(function(q){return q.value>0;});
+    if(c.shade)svg+='<rect x="'+(L+slot*i)+'" y="'+T+'" width="'+slot+'" height="'+ph+'" fill="#fdf0dc"/>';
+    svg+='<g><title>'+escapeHtml(c.title)+': '+countText(sum)+' of '+countText(c.planned)+(parts.length>1?'\n'+escapeHtml(parts.map(function(q){return q.name+' '+countText(q.value);}).join('\n')):'')+'</title><rect x="'+(L+slot*i)+'" y="'+T+'" width="'+slot+'" height="'+(H-T)+'" fill="transparent"/>'+block(x,c.planned,0,'#dbe4e9',true);
+    parts.forEach(function(q,k){svg+=block(x,q.value,from,q.color,k===parts.length-1);from+=q.value;if(k<parts.length-1)svg+='<line x1="'+x+'" x2="'+(x+bar)+'" y1="'+(base-ph*from/top)+'" y2="'+(base-ph*from/top)+'" stroke="#fff" stroke-width="2"/>';});
+    if(sum>c.planned&&c.planned)svg+='<line x1="'+(x-3)+'" x2="'+(x+bar+3)+'" y1="'+(base-ph*c.planned/top)+'" y2="'+(base-ph*c.planned/top)+'" stroke="#10243d" stroke-width="2"/>';
+    svg+='<text x="'+cx+'" y="'+(base+17)+'" text-anchor="middle" class="'+(c.now?'now':'soft')+'">'+escapeHtml(tight&&c.short?c.short:c.label)+'</text>'+('<text x="'+cx+'" y="'+(base+36)+'" text-anchor="middle" class="made"'+small+'>'+(sum||(c.waiting?'–':0))+'</text><text x="'+cx+'" y="'+(base+53)+'" text-anchor="middle"'+small+'>'+c.planned+'</text>')+'</g>';
+  });
+  return '<svg class="plan-chart" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+escapeHtml(name+'. '+cols.map(function(c){return c.title+' '+made(c)+' of '+c.planned;}).join(', '))+'">'+svg+'</svg>';
+}
+// Days of the chosen month, or months, with the products stacked in their own colours. The filters apply.
+var chartMode='hour';
+function drawPeriodChart(){
+  var hours=document.getElementById('overviewBarChart'),host=document.getElementById('overviewPeriodChart'),byMonth=chartMode==='month';if(!hours||!host)return;
+  document.querySelectorAll('[data-chart-mode]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.chartMode===chartMode);});
+  hours.hidden=chartMode!=='hour';host.hidden=chartMode==='hour';document.getElementById('overviewCharts').classList.toggle('wide',chartMode==='day');
+  var f=getOverviewPlanFilters(),today=todayLocalDate(),chosen=f.date||today,month=chosen.slice(0,7),note=document.getElementById('planChartNote'),title=document.getElementById('planChartTitle'),text=function(k,o){return new Intl.DateTimeFormat('en-GB',Object.assign({timeZone:'UTC'},o)).format(new Date((k.length===7?k+'-01':k)+'T00:00:00Z'));};
+  if(chartMode==='hour'){title.textContent='Hourly plan vs actual';note.textContent=text(chosen,{weekday:'long',day:'numeric',month:'long'})+'. Grey is the plan.';return;}
+  var groups=new Map();plans.forEach(function(p){
+    if(p.status==='Draft'||(!byMonth&&p.date.slice(0,7)!==month)||(f.shift!=='All shifts'&&p.shift!==f.shift)||(f.line!=='All lines'&&p.line!==f.line)||(f.brand!=='All brands'&&p.brand!==f.brand)||(f.product!=='All products'&&p.product!==f.product))return;
+    var k=byMonth?p.date.slice(0,7):p.date,g=groups.get(k);if(!g)groups.set(k,g={planned:0,made:0,parts:new Map()});g.planned+=Number(p.qty)||0;g.made+=Number(p.actual)||0;
+    var n=countKey(p.product)||'—',q=g.parts.get(n);if(!q)g.parts.set(n,q={name:p.product||'No product',value:0,color:productColor(p.product)});q.value+=Number(p.actual)||0;
+  });
+  var keys=Array.from(groups.keys()).sort();if(byMonth)keys=keys.slice(-12);
+  var sum=function(x){return keys.reduce(function(a,k){return a+groups.get(k)[x];},0);},planned=sum('planned'),made=sum('made');
+  title.textContent=byMonth?'Monthly plan vs actual':'Daily plan vs actual, '+text(month,{month:'long',year:'numeric'});
+  note.textContent=keys.length?countText(made)+' made of '+countText(planned)+' planned, '+(planned?Math.round(made/planned*100):0)+'%':'';
+  if(!keys.length){host.innerHTML='<div class="chart-empty">No published plans for this period and filters.</div>';return;}
+  var seen=host.dataset.shown===chartMode+month?host.scrollLeft:null;
+  host.innerHTML=planBars(Math.max(host.clientWidth||520,62+keys.length*36),keys.map(function(k){var g=groups.get(k);return {label:text(k,byMonth?{month:'short',year:'numeric'}:{day:'numeric',month:'short'}),short:byMonth?text(k,{month:'short'}):String(Number(k.slice(8))),title:text(k,byMonth?{month:'long',year:'numeric'}:{weekday:'short',day:'numeric',month:'short'}),now:k===(byMonth?month:chosen),planned:g.planned,waiting:k>today,parts:Array.from(g.parts.values()).sort(function(a,b){return a.name.localeCompare(b.name);})};}),title.textContent);
+  host.dataset.shown=chartMode+month;host.scrollLeft=seen==null?host.scrollWidth:seen;
+}
+document.addEventListener('click',function(e){var b=e.target.closest('[data-chart-mode]');if(b){chartMode=b.dataset.chartMode;drawPeriodChart();renderPerformance();}});
+function drawPlanCharts(){document.querySelectorAll('#overviewBarChart [data-chart-plan]').forEach(function(el){var p=plans.find(function(x){return String(x.id)===el.dataset.chartPlan;});if(p)el.innerHTML=planChartSvg(p,Math.max(290,el.clientWidth||480));});drawPeriodChart();}
 (function(){var t;window.addEventListener('resize',function(){clearTimeout(t);t=setTimeout(function(){if(pmCurrentPage()==='overview'){drawPlanCharts();renderPerformance();}},150);});})();
-function renderOverviewChart(){renderOverviewLines();updateOverviewKpis();drawPlanCharts();}
+function renderOverviewChart(){
+  var host=document.getElementById('overviewBarChart');if(!host)return;
+  var filtered=getOverviewPlans();
+  renderOverviewChartPlanDetails([]);
+  if(!filtered.length){
+    host.innerHTML='<div class="chart-empty">No active published plans for the selected date and filters.</div>';
+    updateOverviewKpis();drawPeriodChart();return;
+  }
+  function renderPlanGraph(p){
+    var pct=p.qty?Math.round(p.actual/p.qty*100):0;
+    var breakText=(p.breakTimes||[]).map(function(x){
+      return formatTime12(x.start_time||x.start)+'–'+formatTime12(x.end_time||x.end);
+    }).join(', ');
+    return '<article class="plan-hour-chart-card" role="button" tabindex="0" title="Click to enlarge hourly chart" onclick="pmOpenPlanGraphDetail(\''+String(p.id).replace(/'/g,'')+'\',this)" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();pmOpenPlanGraphDetail(\''+String(p.id).replace(/'/g,'')+'\',this)}"><div class="plan-hour-chart-heading"><div><strong>'+escapeHtml(p.line)+' · '+escapeHtml(p.shift)+'</strong><small>'+escapeHtml(p.brand)+' · '+escapeHtml(p.product)+' · '+escapeHtml(p.model)+'</small></div><span>'+escapeHtml(getPlanStatusLabel(p))+'</span></div>'+
+      '<div class="plan-hour-chart-meta"><span>Planned <b>'+p.qty+'</b></span><span>Actual <b>'+p.actual+'</b></span><span>'+pct+'% complete</span></div>'+
+      (breakText?'<div class="plan-break-visible plan-chart-breaks">Breaks: '+escapeHtml(breakText)+'</div>':'')+
+      (planOvertime(p)?'<div class="plan-break-visible ot-note">'+escapeHtml(overtimeText(p))+'</div>':'')+
+      '<div class="plan-hour-chart-svg" data-chart-plan="'+escapeHtml(p.id)+'"></div></article>';
+  }
+  host.innerHTML='<div class="plan-hour-chart-list">'+filtered.map(renderPlanGraph).join('')+'</div>';
+  updateOverviewKpis();drawPlanCharts();
+}
+function pmOpenPlanGraphDetail(planId,sourceCard){
+  var p=plans.find(function(x){return String(x.id)===String(planId);});if(!p)return;
+  var overlay=document.getElementById('planGraphDetailOverlay');
+  if(!overlay){overlay=document.createElement('div');overlay.id='planGraphDetailOverlay';overlay.className='overlay';document.body.appendChild(overlay);}
+  var chartMarkup=sourceCard?sourceCard.innerHTML:'<p>Chart details are unavailable. Please close and reopen the graph.</p>';
+  overlay.innerHTML='<div class="sheet" role="dialog" aria-modal="true"><div class="paneltitle"><div><h2>Hourly plan vs actual</h2><div class="sub">'+escapeHtml(p.line+' · '+p.brand+' · '+p.product+' · '+p.model+' · '+p.date+' · '+p.shift)+'</div></div><button class="btn" type="button" data-close-plan-graph>Close</button></div><div class="detailgrid"><div class="detailbox"><div class="klabel">Planned quantity</div><div class="num">'+p.qty+'</div></div><div class="detailbox"><div class="klabel">Actual quantity</div><div class="num">'+p.actual+'</div></div><div class="detailbox"><div class="klabel">Achievement</div><div class="num">'+(p.qty?Math.round(p.actual/p.qty*100):0)+'%</div></div></div><div class="plan-hour-chart-list single">'+chartMarkup+'</div></div>';
+  var big=overlay.querySelector('.plan-hour-chart-svg');if(big)big.innerHTML=planChartSvg(p,Math.max(300,Math.min(860,big.clientWidth||760)));
+  var card=overlay.querySelector('.plan-hour-chart-card');if(card){card.removeAttribute('role');card.removeAttribute('tabindex');card.removeAttribute('onclick');card.removeAttribute('onkeydown');}
+  overlay.querySelector('[data-close-plan-graph]').onclick=function(){overlay.remove();};
+  overlay.onclick=function(event){if(event.target===overlay)overlay.remove();};
+  if(!window.pmPlanGraphEscapeBound){window.pmPlanGraphEscapeBound=true;window.addEventListener('keydown',function(event){if(event.key==='Escape'){var active=document.getElementById('planGraphDetailOverlay');if(active)active.remove();}});}
+}
+function renderOverviewChartPlanDetails(){
+  var host=document.getElementById('overviewChartPlanDetails');
+  if(host)host.innerHTML='';
+}
 function makeOverviewReportCanvas(){
   var graphPlans=getOverviewPlans(),W=1200,header=230,chartCard=350,gap=18;
   var H=header+Math.max(1,graphPlans.length)*(chartCard+gap)+70;
@@ -1986,9 +2091,9 @@ function setupChartExportGestures(){
   host.addEventListener('pointerdown',function(event){if(event.pointerType!=='touch')return;startX=event.clientX;startY=event.clientY;timer=setTimeout(function(){openChartExportMenu(startX,startY);},650);});
   ['pointerup','pointercancel','pointerleave'].forEach(function(name){host.addEventListener(name,function(){if(timer){clearTimeout(timer);timer=null;}});});
   host.addEventListener('pointermove',function(event){if(timer&&Math.abs(event.clientX-startX)+Math.abs(event.clientY-startY)>14){clearTimeout(timer);timer=null;}});
-  document.addEventListener('click',function(event){if(!event.target.closest('#chartExportMenu'))closeChartExportMenu();});
+  document.addEventListener('click',function(event){if(!event.target.closest('#chartExportMenu')&&!event.target.closest('#overviewBarChart'))closeChartExportMenu();});
 }
-function refreshOverview(){refreshProductOptions();renderOverviewChart();}
+function refreshOverview(){refreshProductOptions();renderOverviewChart();updateOverviewKpis();}
 function clearReportFilters(){
   ['reportFrom','reportTo'].forEach(function(id){var el=document.getElementById(id);if(el)el.value='';});
   ['reportShift','reportLine','reportBrand','reportProduct','reportModel'].forEach(function(id){var el=document.getElementById(id);if(el)el.value='all';});
