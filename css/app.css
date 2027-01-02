@@ -342,6 +342,8 @@ dialog.sheet-ask{width:min(560px,calc(100vw - 24px));max-width:none}.sheet-file{
 .report-mode-field{grid-column:span 2}
 .report-filter-foot{margin-top:11px;color:var(--muted);font-size:12px}
 #reportTable td,#reportTable th{white-space:nowrap}
+/* Reports with many columns wrap their text, so the last column stays in view. */
+@media(min-width:861px){#reportTable.many-columns{width:100%}#reportTable.many-columns :is(td,th){white-space:normal;padding-inline:6px}#reportTable.many-columns :is(td,th):is(:first-child,:nth-child(2),:nth-child(3)){white-space:nowrap}}
 .report-table-scroll{max-height:70vh}
 .report-mobile-cards:empty,.overview-chart-plan-details:empty{display:none}
 .report-empty,.rework-empty{padding:25.5px;text-align:center;color:var(--muted)}
