@@ -356,7 +356,7 @@ dialog.sheet-ask{width:min(560px,calc(100vw - 24px));max-width:none}.sheet-file{
 .rw-output-cell strong{font-size:15px}
 .rw-count-pill{display:inline-grid;place-items:center;min-width:34px;height:24px;padding:0 7px;border-radius:7px;background:#e4ebef;font-weight:650}
 .rw-count-pill.pending:not(:empty){background:var(--warn-soft);color:var(--warn)}.rw-count-pill.completed{background:var(--ok-soft);color:var(--ok)}.rw-count-pill.final{background:var(--bad-soft);color:var(--bad)}
-#reworkTable td:last-child{text-align:right}
+#reworkTable td:last-child:not(.rework-empty){text-align:right}
 .pm-admin-note{padding:10.5px 14.5px;border-radius:10px;background:var(--teal-soft);color:#123f45;font-size:12px}
 .pm-admin-message:empty{display:none}.pm-admin-message{padding:9.5px 14.5px;border-radius:10px;background:var(--navy);color:#fff}
 .pm-admin-table td{vertical-align:top;padding-block:14.5px}

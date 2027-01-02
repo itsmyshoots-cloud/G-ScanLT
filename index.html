@@ -102,7 +102,8 @@
 <div class="panel rework-entry-panel" id="reworkEntryPanel"><div class="paneltitle"><div><h3>Mark rejected units</h3><span class="sub">Fill in every hour, with 0 if there was no rework. When all hours are saved, the rework entry of the plan is closed. Actual production does not change.</span></div></div><div class="rework-primary-filters"><div class="rework-filter-field"><label for="reworkEntryPlan">Production plan</label><select class="select" id="reworkEntryPlan" onchange="renderReworkEntry()"><option value="">Select a production plan</option></select></div><div class="rework-filter-field rework-entry-save"><button class="btn" type="button" id="reworkFillZero" onclick="fillReworkZero()" hidden>Fill empty hours with 0</button><button class="btn primary" type="button" id="reworkEntrySave" onclick="saveStandaloneRework()">Save rework hours</button></div></div><div id="reworkEntryHours" class="report-table-scroll"><div class="sub">Select a production plan to see its hours.</div></div></div><div class="panel rework-filter-panel">
 <div class="paneltitle rework-filter-heading"><div><h3>Production plans with rejection</h3><span id="reworkCount"></span></div><button class="btn rework-reset" type="button" onclick="resetReworkFilters()">Clear filters</button></div>
 <div class="rework-primary-filters">
-<div class="rework-filter-field"><label for="reworkDate">Production date</label><input class="input" type="date" id="reworkDate" onchange="renderRework()"></div>
+<div class="rework-filter-field"><label for="reworkDate">From date</label><input class="input" type="date" id="reworkDate" onchange="renderRework()"></div>
+<div class="rework-filter-field"><label for="reworkDateTo">To date</label><input class="input" type="date" id="reworkDateTo" onchange="renderRework()"></div>
 <div class="rework-filter-field"><label for="reworkLine">Production line</label><select class="select" id="reworkLine" onchange="renderRework()"><option value="all">All lines</option></select></div>
 <div class="rework-filter-field"><label for="reworkResolutionStatus">Resolution</label><select class="select" id="reworkResolutionStatus" onchange="renderRework()"><option value="all">All resolutions</option><option value="Pending">Pending</option><option value="Completed">Rework completed</option><option value="Finally Rejected">Finally Rejected</option></select></div>
 <div class="rework-filter-field"><label for="reworkPlanStatus">Plan status</label><select class="select" id="reworkPlanStatus" onchange="renderRework()"><option value="all">All plan statuses</option><option value="Published">Published</option><option value="Completed">Completed</option><option value="Draft">Draft</option></select></div>
@@ -1534,7 +1535,7 @@ async function closeShift(id,overlay){
     overlay.remove();document.getElementById('execution')?.classList.add('hidden');await pmReloadProductionData();toast('Shift closed. Now enter the rework of each hour in the Rework tab.');
   }catch(err){toast('Could not close shift: '+err.message);btn.disabled=false;btn.textContent='Close shift';}
 }
-function clearReworkDate(){const field=window.document.querySelector('#reworkDate');if(field)field.value='';renderRework();}
+function clearReworkDate(){window.document.querySelectorAll('#reworkDate,#reworkDateTo').forEach(field=>{field.value='';});renderRework();}
 function normalizeReworkItems(entry){
   if(!entry||!Array.isArray(entry.reworkItems))return [];
   return entry.reworkItems;
@@ -1568,7 +1569,7 @@ function reworkSelectOptions(select,items,allLabel,selected){
 function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
 function renderRework(){
   const doc=window.document;
-  const date=doc.querySelector('#reworkDate')?.value||'';
+  const date=doc.querySelector('#reworkDate')?.value||'',dateTo=doc.querySelector('#reworkDateTo')?.value||'';
   const planStatus=doc.querySelector('#reworkPlanStatus')?.value||'all';
   const line=doc.querySelector('#reworkLine')?.value||'all';
   const brand=doc.querySelector('#reworkBrand')?.value||'all';
@@ -1589,7 +1590,7 @@ function renderRework(){
   const selectedModel=doc.querySelector('#reworkModel')?.value||'all';
   reworkSelectOptions(doc.querySelector('#reworkShift'),allWithRejection.map(p=>p.shift),'All shifts',shift);
   const filtered=allWithRejection.filter(p=>{
-    if(date&&p.date!==date)return false;
+    if((date&&p.date<date)||(dateTo&&p.date>dateTo))return false;
     if(planStatus!=='all'&&p.status!==planStatus)return false;
     if(line!=='all'&&p.line!==line)return false;
     if(brandForProducts!=='all'&&p.brand!==brandForProducts)return false;
@@ -1611,13 +1612,16 @@ function renderRework(){
   table.querySelector('thead').innerHTML='<tr><th>Production</th><th>Product</th><th>Output</th><th>Rejected</th><th>Pending</th><th>Completed</th><th>Finally rejected</th><th></th></tr>';
   table.querySelector('tbody').innerHTML=filtered.map(p=>{
     const units=planReworkUnits(p),rej=units.length,pend=units.filter(x=>(x.unit.status||'Pending')==='Pending').length,done=units.filter(x=>x.unit.status==='Completed').length,final=units.filter(x=>x.unit.status==='Finally Rejected').length;
-    return `<tr><td><div class="rw-production-cell"><strong>${escapeHtml(p.date||'—')}</strong><span>${escapeHtml(p.line||'—')} · ${escapeHtml(p.brand||'—')}</span><small>${escapeHtml(p.status||'—')}${window.pmReworkHoursReady&&reworkHoursLeft(p)?`, ${reworkHoursLeft(p)} rework hours to fill in`:''}</small></div></td><td><div class="rw-product-cell"><strong>${escapeHtml(p.product||'—')}</strong><span>${escapeHtml(p.model||'—')}</span></div></td><td><div class="rw-output-cell"><strong>${getPlanActual(p)}</strong><span>of ${Number(p.qty)||0} planned · gross ${getPlanGrossProduced(p)}</span></div></td><td><span class="rw-count-pill rejected">${rej}</span></td><td><span class="rw-count-pill pending">${pend}</span></td><td><span class="rw-count-pill completed">${done}</span></td><td><span class="rw-count-pill final">${final}</span></td><td><button class="btn primary" onclick="openReworkPlan('${p.id}')">Resolve</button></td></tr>`;
+    return `<tr><td><div class="rw-production-cell"><strong>${escapeHtml(p.date||'—')}</strong><span>${escapeHtml(p.line||'—')} · ${escapeHtml(p.brand||'—')}</span><small>${escapeHtml(p.status||'—')}${window.pmReworkHoursReady&&reworkHoursLeft(p)?`, ${reworkHoursLeft(p)} rework hours to fill in`:''}</small></div></td><td><div class="rw-product-cell"><strong>${escapeHtml(p.product||'—')}</strong><span>${escapeHtml(p.model||'—')}</span></div></td><td><div class="rw-output-cell"><strong>${getPlanActual(p)}</strong><span>of ${Number(p.qty)||0} planned · gross ${getPlanGrossProduced(p)}</span></div></td><td><span class="rw-count-pill rejected">${rej}</span></td><td><span class="rw-count-pill pending">${pend}</span></td><td><span class="rw-count-pill completed">${done}</span></td><td><span class="rw-count-pill final">${final}</span></td><td><button class="btn${pend?" primary":""}" onclick="openReworkPlan('${p.id}')">${pend?"Resolve":"View details"}</button></td></tr>`;
   }).join('')||'<tr><td colspan="8" class="rework-empty">No rejected production matches these filters.</td></tr>'
   var advanced=document.getElementById('reworkAdvancedCount');
   if(advanced){var active=[brandForProducts!=='all',selectedProduct!=='all',selectedModel!=='all',shift!=='all'].filter(Boolean).length;advanced.textContent=active?active+' active':'Optional filters';}
 }
 // How many scheduled hours of a plan still need a rework quantity.
-function reworkHoursLeft(p){return planHourTargets(p).filter(function(t,i){return !(i in (p.reworkHours||{}));}).length;}
+// Saving every hour started with the QR records on 30 Dec 2026. The rework of earlier plans was recorded with their hourly production.
+var REWORK_HOURS_FROM='2026-12-30';
+function reworkHourSaved(p,i){return p.date<REWORK_HOURS_FROM||i in (p.reworkHours||{});}
+function reworkHoursLeft(p){return planHourTargets(p).filter(function(t,i){return !reworkHourSaved(p,i);}).length;}
 // While the shift runs, an hour that has not started cannot be entered yet.
 function reworkHourOpen(p,i){
  if(p.status==='Completed'||p.date<todayLocalDate())return true;if(p.date>todayLocalDate())return false;
@@ -1644,7 +1648,7 @@ function renderReworkEntry(){
  host.dataset.plan=p.id;
  var targets=planHourTargets(p),labels=p.hourLabels||[],empty=0;
  host.innerHTML='<table><thead><tr><th>Hour</th><th>Planned</th><th>Rejected quantity</th><th>Status</th></tr></thead><tbody>'+targets.map(function(target,index){
-  var units=(p.standaloneReworkByHour&&p.standaloneReworkByHour[index])||[],resolved=units.filter(function(u){return u.status!=='Pending';}).length,saved=ready&&index in (p.reworkHours||{}),id='rw-entry-qty-'+index,name=escapeHtml(labels[index]||hours[index]||('Hour '+(index+1)));
+  var units=(p.standaloneReworkByHour&&p.standaloneReworkByHour[index])||[],resolved=units.filter(function(u){return u.status!=='Pending';}).length,saved=ready&&reworkHourSaved(p,index),id='rw-entry-qty-'+index,name=escapeHtml(labels[index]||hours[index]||('Hour '+(index+1)));
   var locked=saved&&!superAdmin,started=saved||reworkHourOpen(p,index),value=saved||units.length||!ready?units.length:'';if(id in typed)value=typed[id];if(!saved&&started&&value==='')empty++;
   return '<tr><td data-label="">'+name+'</td><td data-label="Planned">'+Number(target||0)+'</td><td data-label="Rejected quantity">'+(locked?'<strong class="rw-hour-fixed">'+units.length+'</strong>':'<input class="input rw-hour-qty" type="number" inputmode="numeric" min="'+resolved+'" max="'+Number(target||0)+'" step="1" id="'+id+'" aria-label="Rejected quantity, '+name+'" value="'+value+'"'+(id in typed?' data-typed="1"':'')+(started?'':' disabled')+' oninput="this.dataset.typed=1">')+
    (getHourlyRejected(p,index)?'<div class="sub">+ '+getHourlyRejected(p,index)+' already recorded in hourly production</div>':'')+'</td><td data-label="Status">'+(saved?'<span class="pill published">Saved</span>':started?'<span class="note-warn">Not saved</span>':'<span class="sub">Not started</span>')+'</td></tr>';
@@ -1657,7 +1661,7 @@ async function saveStandaloneRework(){
  if(!p)return toast('Select a production plan','bad');
  var targets=planHourTargets(p),labels=p.hourLabels||[],changes=[];
  for(var h=0;h<targets.length;h++){var q=document.getElementById('rw-entry-qty-'+h);if(!q||q.disabled)continue;
-  var name=labels[h]||'Hour '+(h+1),qty=Number(q.value),units=(p.standaloneReworkByHour&&p.standaloneReworkByHour[h])||[],resolved=units.filter(function(u){return u.status!=='Pending';}).length,saved=ready&&h in (p.reworkHours||{});
+  var name=labels[h]||'Hour '+(h+1),qty=Number(q.value),units=(p.standaloneReworkByHour&&p.standaloneReworkByHour[h])||[],resolved=units.filter(function(u){return u.status!=='Pending';}).length,saved=ready&&reworkHourSaved(p,h);
   if(q.value===''&&!q.validity.badInput&&!saved&&ready)continue;
   if(q.value===''||!Number.isInteger(qty)||qty<0){q.focus();return toast(name+': enter a whole number, or 0 if there was no rework','bad');}
   if(qty<resolved){q.focus();return toast(name+': the quantity cannot be below '+resolved+' units that are already resolved','bad');}
@@ -2335,8 +2339,9 @@ function renderReports(){
   setReportTable('Manpower vs Production','One row per production plan · output per person uses net actual production',['Date','Shift','Line','Brand','Product','Model','Manpower','Planned','Gross produced','Actual output','Output / person','Achievement'],rows,r=>[r.date,r.shift,r.line,r.brand,r.product,r.model,r.manpower||'Not recorded',r.planned,r.gross,r.actual,r.per===null?'—':r.per.toFixed(1),r.achievement+'%']);return;
  }
  if(type==='rework'){
-  filtered.forEach(p=>planReworkUnits(p).forEach(x=>{if(hour!=='all'&&String(x.hour)!==hour)return;const u=x.unit;rows.push({date:p.date,shift:p.shift,line:p.line,brand:p.brand,product:p.product,model:p.model,hour:x.hour,serial:u.serial||'—',reason:u.reason||x.entry.reason||'—',problem:u.problemType||'—',details:u.reworkDetails||'—',materials:Array.isArray(u.materialChanged)?u.materialChanged.join(', '):(u.materialChanged||'—'),kind:u.reworkType||'—',operator:u.operatorName||'—',status:u.status||'Pending'});}));
-  setReportTable('Rework report','Individual rework and repair traceability',['Date','Shift','Line','Brand','Product','Model','Hour','Unit / serial','Original rejection','Problem type','Rework details','Material changed','Rework type','Operator','Outcome'],rows,r=>[r.date,r.shift,r.line,r.brand,r.product,r.model,r.hour,r.serial,r.reason,r.problem,r.details,r.materials,r.kind,r.operator,r.status]);return;
+  filtered.forEach(p=>planReworkUnits(p).forEach(x=>{if(hour!=='all'&&String(x.hour)!==hour)return;const u=x.unit;rows.push({date:p.date,shift:p.shift,line:p.line,brand:p.brand,product:p.product,model:p.model,hour:x.hour,serial:u.serial||'—',reason:u.reason||x.entry.reason||'—',problem:u.problemType||'—',details:u.reworkDetails||'—',materials:(Array.isArray(u.materialChanged)?u.materialChanged.join(', '):u.materialChanged)||'—',kind:u.reworkType||'—',operator:u.operatorName||'—',status:u.status||'Pending'});}));
+  setReportTable('Rework report','Individual rework and repair traceability',['Date','Shift','Line','Brand','Product','Model','Hour','Unit / serial','Original rejection','Problem type','Rework details','Material changed','Rework type','Operator','Outcome'],rows,r=>[r.date,r.shift,r.line,r.brand,r.product,r.model,r.hour,r.serial,r.reason,r.problem,r.details,r.materials,r.kind,r.operator,r.status]);
+  const tally=x=>rows.filter(r=>r.status===x).length;reportKpis([['Originally rejected',rows.length],['Pending rework',tally('Pending')],['Rework completed',tally('Completed')],['Finally rejected',tally('Finally Rejected')]]);return;
  }
  if(type==='sticker'){
   filtered.forEach(p=>Object.entries(p.entries||{}).forEach(([h,e])=>{const label=(p.hourLabels||hours)[Number(h)]||('Hour '+(Number(h)+1));if(hour!=='all'&&hour!==label)return;const ex=Array.isArray(e.serialExceptions)?e.serialExceptions:[];if(ex.length)ex.forEach(x=>rows.push({date:p.date,shift:p.shift,line:p.line,product:p.product,model:p.model,hour:label,missing:1,serial:x.missing_serial_number||'',replacement:x.alternate_serial_number||'',remark:x.remark||x.remarks||e.remarks||''}));else if(Number(e.missingSerialQty)>0)rows.push({date:p.date,shift:p.shift,line:p.line,product:p.product,model:p.model,hour:label,missing:Number(e.missingSerialQty),serial:e.missingSerialStart||'',replacement:e.alternateSerialStart||'',remark:e.remarks||''});}));
@@ -3513,7 +3518,7 @@ function reworkSelectOptions(select,items,allLabel,selected){
 function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
 function renderRework(){
   const doc=window.document;
-  const date=doc.querySelector('#reworkDate')?.value||'';
+  const date=doc.querySelector('#reworkDate')?.value||'',dateTo=doc.querySelector('#reworkDateTo')?.value||'';
   const planStatus=doc.querySelector('#reworkPlanStatus')?.value||'all';
   const line=doc.querySelector('#reworkLine')?.value||'all';
   const brand=doc.querySelector('#reworkBrand')?.value||'all';
@@ -3534,7 +3539,7 @@ function renderRework(){
   const selectedModel=doc.querySelector('#reworkModel')?.value||'all';
   reworkSelectOptions(doc.querySelector('#reworkShift'),allWithRejection.map(p=>p.shift),'All shifts',shift);
   const filtered=allWithRejection.filter(p=>{
-    if(date&&p.date!==date)return false;
+    if((date&&p.date<date)||(dateTo&&p.date>dateTo))return false;
     if(planStatus!=='all'&&p.status!==planStatus)return false;
     if(line!=='all'&&p.line!==line)return false;
     if(brandForProducts!=='all'&&p.brand!==brandForProducts)return false;
@@ -3556,15 +3561,15 @@ function renderRework(){
   table.querySelector('thead').innerHTML='<tr><th>Production</th><th>Product</th><th>Output</th><th>Rejected</th><th>Pending</th><th>Completed</th><th>Finally rejected</th><th></th></tr>';
   table.querySelector('tbody').innerHTML=filtered.map(p=>{
     const units=planReworkUnits(p),rej=units.length,pend=units.filter(x=>(x.unit.status||'Pending')==='Pending').length,done=units.filter(x=>x.unit.status==='Completed').length,final=units.filter(x=>x.unit.status==='Finally Rejected').length;
-    return `<tr><td><div class="rw-production-cell"><strong>${escapeHtml(p.date||'—')}</strong><span>${escapeHtml(p.line||'—')} · ${escapeHtml(p.brand||'—')}</span><small>${escapeHtml(p.status||'—')}${window.pmReworkHoursReady&&reworkHoursLeft(p)?`, ${reworkHoursLeft(p)} rework hours to fill in`:''}</small></div></td><td><div class="rw-product-cell"><strong>${escapeHtml(p.product||'—')}</strong><span>${escapeHtml(p.model||'—')}</span></div></td><td><div class="rw-output-cell"><strong>${getPlanActual(p)}</strong><span>of ${Number(p.qty)||0} planned · gross ${getPlanGrossProduced(p)}</span></div></td><td><span class="rw-count-pill rejected">${rej}</span></td><td><span class="rw-count-pill pending">${pend}</span></td><td><span class="rw-count-pill completed">${done}</span></td><td><span class="rw-count-pill final">${final}</span></td><td><button class="btn primary" onclick="openReworkPlan('${p.id}')">Resolve</button></td></tr>`;
+    return `<tr><td><div class="rw-production-cell"><strong>${escapeHtml(p.date||'—')}</strong><span>${escapeHtml(p.line||'—')} · ${escapeHtml(p.brand||'—')}</span><small>${escapeHtml(p.status||'—')}${window.pmReworkHoursReady&&reworkHoursLeft(p)?`, ${reworkHoursLeft(p)} rework hours to fill in`:''}</small></div></td><td><div class="rw-product-cell"><strong>${escapeHtml(p.product||'—')}</strong><span>${escapeHtml(p.model||'—')}</span></div></td><td><div class="rw-output-cell"><strong>${getPlanActual(p)}</strong><span>of ${Number(p.qty)||0} planned · gross ${getPlanGrossProduced(p)}</span></div></td><td><span class="rw-count-pill rejected">${rej}</span></td><td><span class="rw-count-pill pending">${pend}</span></td><td><span class="rw-count-pill completed">${done}</span></td><td><span class="rw-count-pill final">${final}</span></td><td><button class="btn${pend?" primary":""}" onclick="openReworkPlan('${p.id}')">${pend?"Resolve":"View details"}</button></td></tr>`;
   }).join('')||'<tr><td colspan="8" class="rework-empty">No rejected production matches these filters.</td></tr>'
   var advanced=document.getElementById('reworkAdvancedCount');
   if(advanced){var active=[brandForProducts!=='all',selectedProduct!=='all',selectedModel!=='all',shift!=='all'].filter(Boolean).length;advanced.textContent=active?active+' active':'Optional filters';}
 }
 function resetReworkFilters(){
-  ['reworkDate','reworkPlanStatus','reworkLine','reworkBrand','reworkProduct','reworkModel','reworkShift','reworkResolutionStatus'].forEach(function(id){
+  ['reworkDate','reworkDateTo','reworkPlanStatus','reworkLine','reworkBrand','reworkProduct','reworkModel','reworkShift','reworkResolutionStatus'].forEach(function(id){
     var el=document.getElementById(id);
-    if(el)el.value=id==='reworkDate'?'':'all';
+    if(el)el.value=id.indexOf('reworkDate')===0?'':'all';
   });
   var details=document.getElementById('reworkAdvancedFilters');
   if(details)details.open=false;
